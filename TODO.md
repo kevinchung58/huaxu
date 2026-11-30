@@ -536,4 +536,24 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
   等不到）。先數 `__walk.ticks`。
 - 慢幀的根因是**瀏覽器軟體光柵化**；真正的槓桿是少畫像素，但在這個世界裡距離剔除沒有對象（§5.6）。
 
-> 最後更新：2026-11-15 · 零依賴、純靜態、所有 HTML 由 `_gen_html.py` 產生。
+## 4. 下一輪計畫（arena/c7574775-huaxu）
+
+- **本輪交付：可走的 3D 房間新增「一天時刻」滑桿（time-of-day scrubber）。** 訪客拖動滑桿即連續改變
+  `hourPhaseSet`，場景透過既有的 `skyLight`/PMREM/`DAY`/`NIGHT` 管線重新打光，且畫師的日影
+  （`sunAz`/`sunAlt`）隨太陽移動——太陽走、影子拉長轉向、路燈與窗光隨之夜起。這是「功能／互動／
+  美感／更像真實環境」的直接補強，完全複用已通過閘門的渲染路徑：不新增紋理、不改場景點擊模型
+  （滑桿是 HUD 而非畫面點擊，符合 walk-input 的「畫面只看、不按」）。
+  - 範圍：6 個有日/夜鈕的頁面（street / fukuoka / toronto / niagara / goat / journey）。`rooms` 與
+    `cntower` 為夜間定格（`laneNight`），依既有規則不加控制。
+  - 驗證（本機能跑的閘門全綠）：`verify-gen` 7/7、`verify-sources` 10/10、`verify-skills` 95/95、
+    `verify-csslive` DEAD 0（新 `.walk-time*` 選擇器為 LIVE）、`verify-shapes` 248/248、
+    `verify-geometry` OK、`verify-clash` 0、`node --test` 177/177、`impeccable` []。需獨佔瀏覽器的閘門
+    （`verify-feel`/`verify-collision`/`verify-island`/`verify-box`/`verify-motion`/`verify-rooms-e2e`/
+    `verify-hour`/`verify-ux`/`verify-overlay`/`verify-exit` 等）本機無 Chromium，留待整段 `bin/gate-all.py`。
+- **下一輪優先項（按價值排序）：**
+  1. 日/夜鈕改為約 1.5 s 平滑過渡（太陽掃過天空、燈光漸起），複用既有 `tick`/rAF，對齊 Little Canada 的 sunset。
+  2. 評估為主要實體加 real-time 柔影（soft contact shadow）；確認 `verify-feel`/`verify-hour` 的紋理與轉向門檻不受影響。
+  3. 把「一天時刻」擴展到夜間定格頁（rooms / cntower），以夜間範圍（深夜↔凌晨）滑動，先確認不失真。
+  4. 大氣/天氣（霧濃度）目前烘焙進 lane 頂點色，運行期改需重建 geometry；列為評估項，不急。
+
+> 最後更新：2026-11-30 · 零依賴、純靜態、所有 HTML 由 `_gen_html.py` 產生；本輪於可走房間加時間滑桿。
