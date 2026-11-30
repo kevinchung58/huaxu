@@ -712,7 +712,10 @@ def walk_html(d, drawer):
             ' stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round"'
             ' stroke-linejoin="round" d="M21.752 15.002A9.719 9.719 0 0118 15.75c-5.385 0-9.75-4.365'
             '-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21'
-            'a9.753 9.753 0 009.002-5.998z" /></svg></button>')
+            'a9.753 9.753 0 009.002-5.998z" /></svg></button>'
+            '<span class="walk-time"><input type="range" class="walk-time-range" data-walk-time min="0"'
+            ' max="1" step="0.005" value="0.5"'
+            ' aria-label="Time of day. Drag to move the sun across the sky."></span>')
     if day:
         opts = day if isinstance(day, dict) else {}
         # Round 76: `data-lane-day-cycle` is gone -- the site has no page clock for it to set (the hour
