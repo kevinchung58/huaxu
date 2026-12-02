@@ -275,7 +275,11 @@
      photograph's arrival; 7000 cm/s puts the longest authored jump (Goat Island's Terrapin
      Point, 155 m) at the same 1.4 s instead of 94. */
   const GLIDE_T = 1.4, GLIDE_SPEED_MAX = 7000;
-  let zoom = 1, yaw = -4, pitch = -2, x = 0, depth = 60, height = 0, vy = 0;
+  /* The page's default head. Every stop either authors its own view (`data-view-yaw`/
+     `data-view-pitch`, measured in gen/districts.py) or returns here on click -- a stop never
+     keeps the head you happened to arrive with. */
+  const DEFAULT_YAW = -4, DEFAULT_PITCH = -2;
+  let zoom = 1, yaw = DEFAULT_YAW, pitch = DEFAULT_PITCH, x = 0, depth = 60, height = 0, vy = 0;
   let vx = 0, vd = 0, phase = 0, bob = 0, raf = 0, last = 0, here = -1, reach = null;
   let tickMs = 0;
   let tickCount = 0;   // every pass of `tick`, whoever asked for it (`__walk.ticks`; see `verify-demo` 5)
@@ -8683,8 +8687,10 @@
   const drawerClose = layer.querySelector("[data-walk-list-close]");
   if (drawerClose) drawerClose.addEventListener("click", () => toggleList(false));
   stops.forEach((el, i) => el.addEventListener("click", () => {
-    if (stopView[i].yaw !== null) yaw = wrapYaw(stopView[i].yaw);
-    if (stopView[i].pitch !== null) pitch = clamp(stopView[i].pitch, -MAX_PITCH, MAX_PITCH);
+    // Authored view if the stop has one, the page default if it does not (never the head you
+    // arrived with -- the owner's reset decision; the default lives with DEFAULT_YAW above).
+    yaw = stopView[i].yaw !== null ? wrapYaw(stopView[i].yaw) : DEFAULT_YAW;
+    pitch = stopView[i].pitch !== null ? clamp(stopView[i].pitch, -MAX_PITCH, MAX_PITCH) : DEFAULT_PITCH;
     // a stop authored on a deck you cannot walk onto arrives there outright (round 52: the
     // Fallsview overlook; its h is the record's, its stair is the incline)
     if (stopView[i].h !== null) {

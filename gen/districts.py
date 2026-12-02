@@ -431,17 +431,35 @@ DISTRICTS = [
         # shutters, and the last door on the left. Six became eight because the far half is now a
         # quarter with furniture in it rather than a stretch of wall, and a place worth dressing is
         # worth a stop. The walk is the same length; nothing moved.
+        # Every stop's view is authored now: yaw/pitch measured from the stop's own position to
+        # the label's subject (the bearing), with the pitch that centres it. The lane runs +z, so
+        # yaw -4 is the walk's own heading; the doors sit due side (bearing +/-90) and are framed
+        # obliquely at +/-75 so the street's line keeps receding past them instead of going flat.
         "stations": [
-            {"z": 0, "label": "the mouth of the street"},
-            {"z": 160, "label": "by the Toronto door"},
-            {"z": 300, "label": "the middle of the street, under the wires"},
-            {"z": 470, "label": "by the Tokyo door, under the lanterns"},
-            {"z": 620, "label": "the boards and the bicycles"},
-            {"z": 780, "label": "by the Fukuoka door"},
-            {"z": 880, "label": "the last shops before the water"},
-            {"z": 1040, "label": "the end of the street"},
-            {"z": 1240, "label": "out on the quay"},
-            {"z": 1420, "label": "the rail at the water's edge"},
+            # Measured: the walk's own heading down the lane; the mouth frames the street itself.
+            {"z": 0, "yaw": -4, "pitch": -2, "label": "the mouth of the street"},
+            # Measured: door-toronto bears -90 (due west, 346 cm out); -75 keeps the shops' line
+            # running north past the door and the ferry water at the street's end.
+            {"z": 160, "yaw": -75, "pitch": -2, "label": "by the Toronto door"},
+            # Measured: the wires run overhead and read at about +24 deg from here, above the
+            # default frame's top edge; -12 lifts the catenary across the frame's middle.
+            {"z": 300, "yaw": -4, "pitch": -12, "label": "the middle of the street, under the wires"},
+            # Measured: door-tokyo bears +90; +75 holds the door (rel -15) and the lanterns at
+            # its lintel (rel +15) together, and -8 drops the lanterns off the top edge into frame.
+            {"z": 470, "yaw": 75, "pitch": -8, "label": "by the Tokyo door, under the lanterns"},
+            # Measured: the boards bear +90 and the bicycles +70; +75 splits them, and +10 brings
+            # the bicycles (51 cm centre, 18 deg below the eye at 340 cm) off the frame's bottom.
+            {"z": 620, "yaw": 75, "pitch": 10, "label": "the boards and the bicycles"},
+            # Measured: door-fukuoka bears -90; oblique like stop 1, the street's own heading.
+            {"z": 780, "yaw": -75, "pitch": -2, "label": "by the Fukuoka door"},
+            # Measured: the walk's heading; the shops thin toward the water.
+            {"z": 880, "yaw": -4, "pitch": -2, "label": "the last shops before the water"},
+            # Measured: the walk's heading; the street's own end.
+            {"z": 1040, "yaw": -4, "pitch": -2, "label": "the end of the street"},
+            # Measured: the walk's heading; the quay opens ahead.
+            {"z": 1240, "yaw": -4, "pitch": -2, "label": "out on the quay"},
+            # Measured: the walk's heading; the rail and the water beyond it.
+            {"z": 1420, "yaw": -4, "pitch": -2, "label": "the rail at the water's edge"},
         ],
         "exit": {"id": "door-back", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "title": "The door at your back", "hint": "It opens onto the album, where the "
@@ -629,11 +647,14 @@ DISTRICTS = [
         "stations": [
             # 1.2 m in from the first shops and 3.8 m from the gate, so turning round frames Kaminarimon
             # -- its pillars and its lantern -- instead of a wall of passage at arm's length.
-            {"z": 40, "label": "inside Kaminarimon, its lantern at your back"},
-            {"z": 255, "label": "where the Shin-Nakamise arcade crosses"},
-            {"z": 480, "label": "between the shuttered rows"},
-            {"z": 724, "label": "where Denboin-dori crosses"},
-            {"z": 1000, "label": "the last shops before the plaza"},
+            # The authored views (measured): the street runs +z and every subject of stops 0-4 is
+            # the street itself -- the rows, the arcades, the lanterns overhead -- so the walk's
+            # own heading (yaw -4) is each stop's bearing; the gate behind stop 0 stays behind.
+            {"z": 40, "yaw": -4, "pitch": -2, "label": "inside Kaminarimon, its lantern at your back"},
+            {"z": 255, "yaw": -4, "pitch": -2, "label": "where the Shin-Nakamise arcade crosses"},
+            {"z": 480, "yaw": -4, "pitch": -2, "label": "between the shuttered rows"},
+            {"z": 724, "yaw": -4, "pitch": -2, "label": "where Denboin-dori crosses"},
+            {"z": 1000, "yaw": -4, "pitch": -2, "label": "the last shops before the plaza"},
             # Round 69i: the final stop stood 17 m from a 22.7 m gate. A 45-degree lens holds 2*17*
             # tan(22.5) = 14.1 m at that distance, so 22.7 m could not fit whatever the heading --
             # the frame was the gate's lower storey over forty per cent empty paving, and the pagoda
@@ -642,9 +663,11 @@ DISTRICTS = [
             # 16 deg: the gate's ridge is at atan((2270-168)/2800) = 36.9 deg, inside the 38.5 deg
             # top edge, with paving still under it. `pitch` is POSITIVE DOWN in this codebase
             # (scene3d lookAt subtracts sin(pitch) from the eye height), so looking up is negative.
-            # The stop's view is authored data (`data-view-pitch`, applied by site.js); no field of
-            # view was widened and no geometry was moved to suit the camera.
-            {"z": 1103, "label": "the plaza before Hozomon, the gate at its full height", "pitch": -16},
+            # The stop's view is authored data (`data-view-yaw`/`data-view-pitch`, applied by site.js);
+            # no field of view was widened and no geometry was moved to suit the camera. The yaw is
+            # written out too (-4, the street's own heading) so the stop's view never depends on
+            # what the head was doing before the click.
+            {"z": 1103, "yaw": -4, "pitch": -16, "label": "the plaza before Hozomon, the gate at its full height"},
         ],
         # Kaminarimon at your back: the gate the street is entered through and left by. The wiring
         # block decides the href; the street outside is the hub.
@@ -1080,23 +1103,67 @@ DISTRICTS = [
         # 22 cm the e2e gate measures) is what the rail now rides: out to the aisle mouth before the
         # table's near face, up past the flank at 405, round the far corner, and in onto the quay
         # behind the table, where every hop is a straight line no stand crosses.
+        # Every stop's view is authored: yaw/pitch measured from the stop's own position to the
+        # label's subject (the bearing with atan2(dx, dz)), the pitch that centres it. Scene
+        # coordinates below are the built ones (z scaled by Z_SCALE); the model table spans
+        # x +/-370, z 2230-2606, the strait pool sits on it at z 2515-2605, and the hall's
+        # north end opens straight onto the harbour water.
         "stations": [
-            {"z": 60, "x": 0, "label": "the door of the hall"},
-            {"z": round(640 / Z_SCALE, 2), "x": -100, "label": "the station, on your left"},
-            {"z": round(990 / Z_SCALE, 2), "x": 110, "label": "the old customhouse, on your right"},
-            {"z": round(1290 / Z_SCALE, 2), "x": -110, "label": "the Osaka Shosen building, on your left"},
-            {"z": round(1590 / Z_SCALE, 2), "x": 115, "label": "the Dalian hall, on your right"},
+            # Measured: the walk's own heading; the hall's door is behind you.
+            {"z": 60, "x": 0, "yaw": -4, "pitch": -2, "label": "the door of the hall"},
+            # Measured: the station front (-305, 830) bears -47.1 from here; +6 centres its
+            # 136 cm stand top (6.5 deg below the eye at 280 cm).
+            {"z": round(640 / Z_SCALE, 2), "x": -100, "yaw": -47, "pitch": 6,
+             "label": "the station, on your left"},
+            # Measured: the customhouse (339, 1180) bears +50.2; +6 lifts its 128 cm roofline
+            # into the frame's middle.
+            {"z": round(990 / Z_SCALE, 2), "x": 110, "yaw": 50, "pitch": 6,
+             "label": "the old customhouse, on your right"},
+            # Measured: Osaka Shosen (-340, 1480) bears -50.3; +6 centres its 144 cm top.
+            {"z": round(1290 / Z_SCALE, 2), "x": -110, "yaw": -50, "pitch": 6,
+             "label": "the Osaka Shosen building, on your left"},
+            # Measured: the Dalian hall (344, 1780) bears +50.2; +6 as stop 2.
+            {"z": round(1590 / Z_SCALE, 2), "x": 115, "yaw": 50, "pitch": 6,
+             "label": "the Dalian hall, on your right"},
+            # Measured (kept): the mart model (-300, 2050) bears -52.0; -9 was the pitch that
+            # framed its 508 cm tower from this stop.
             {"z": round(1660 / Z_SCALE, 2), "x": 200, "yaw": -52, "pitch": -9,
              "label": "the Retro High Mart, on its stand to your left"},
-            {"z": round(2100 / Z_SCALE, 2), "x": 0, "label": "at the port table, over the basin toward the strait"},
-            {"z": round(2200 / Z_SCALE, 2), "x": 405, "label": "the right aisle, beside the table's flank"},
-            {"z": round(2450 / Z_SCALE, 2), "x": 405,
+            # Measured: at the table's south edge the basin and the strait lie due ahead; the
+            # walk's own heading (-4) is the bearing over the basin toward the strait.
+            {"z": round(2100 / Z_SCALE, 2), "x": 0, "yaw": -4, "pitch": -2,
+             "label": "at the port table, over the basin toward the strait"},
+            # Measured: from the right aisle the table's flank edges the left frame and the
+            # strait fills the north view; -62 (the table's centre) trades the strait for the
+            # model's middle and reads worse, so the walk's heading holds.
+            {"z": round(2200 / Z_SCALE, 2), "x": 405, "yaw": -4, "pitch": -2,
+             "label": "the right aisle, beside the table's flank"},
+            # Measured (kept, re-verified this round): the Blue Wing (120, 2498) bears -80.0
+            # from here; +13 centred its berth on the model (drag-verified -78.3/+11.7).
+            {"z": round(2450 / Z_SCALE, 2), "x": 405, "yaw": -80, "pitch": 13,
              "label": "the Blue Wing on its berth"},
-            {"z": round(2700 / Z_SCALE, 2), "x": 405, "label": "the quay's turn, past the table's corner"},
-            {"z": round(2660 / Z_SCALE, 2), "x": 0, "label": "the canal's stone"},
-            {"z": round(2800 / Z_SCALE, 2), "x": 140, "label": "the harbour mouth"},
-            {"z": round(2950 / Z_SCALE, 2), "x": 0, "label": "ship lights across the strait"},
-            {"z": round(3080 / Z_SCALE, 2), "x": 0, "label": "the High Mart's doors"},
+            # Measured: past the table's corner the view that carries the turn looks back at
+            # it -- the corner (-159.6 bearing) with the model city and the mart model across
+            # the table; -160 rendered the frame the label describes (drag-verified -153).
+            {"z": round(2700 / Z_SCALE, 2), "x": 405, "yaw": -160, "pitch": 2,
+             "label": "the quay's turn, past the table's corner"},
+            # Measured: the basin's edge board (-340, 2750-2990) spans bearings -75..-46;
+            # -58 centres it, +8 lifts its waterline off the frame's bottom edge.
+            {"z": round(2660 / Z_SCALE, 2), "x": 0, "yaw": -58, "pitch": 8,
+             "label": "the canal's stone"},
+            # Measured: the mouth's centre (0, 3190) bears -19.7; +6 centres the quay's
+            # coping and puts the boat on the harbour water in the upper frame.
+            {"z": round(2800 / Z_SCALE, 2), "x": 140, "yaw": -20, "pitch": 6,
+             "label": "the harbour mouth"},
+            # Measured: the strait runs on beyond the north wall (the caveat's own scale
+            # note), so the walk's heading (-4) looks through at its ship lights; +180 would
+            # repeat stop 13's look back at the mart model.
+            {"z": round(2950 / Z_SCALE, 2), "x": 0, "yaw": -4, "pitch": -2,
+             "label": "ship lights across the strait"},
+            # Measured (kept, re-verified this round): the mart model (-300, 2050) bears
+            # -163.6 from here; +5 framed its doors and tower (drag-verified -164/+5).
+            {"z": round(3080 / Z_SCALE, 2), "x": 0, "yaw": -164, "pitch": 5,
+             "label": "the High Mart's doors"},
         ],
         "exit": {"id": "curtain-back", "kind": "noren", "x": 0, "z": -46, "y": 172, "ry": 0,
                  "title": "The curtain at your back", "hint": "It parts onto the street."},
@@ -1386,12 +1453,27 @@ DISTRICTS = [
              "state": "Held by a drawn frame; a photograph of the model takes the slot when one "
                       "arrives."},
         ],
+        # Every stop's view is authored: yaw/pitch measured from the stop's own position (x 0,
+        # the lane's centre line) to the table it is named for. The tables sit at x -290 (lake)
+        # and x +290 (falls, market, city); the plinths' lit tops read 86-104 cm, so +12/+10
+        # puts the model on the frame's middle line.
         "stations": [
-            {"z": 0, "label": "the mouth of the hall"},
-            {"z": 140, "label": "by the lake table"},
-            {"z": 200, "label": "by the falls table"},
-            {"z": 500, "label": "by the market table, on your right"},
-            {"z": 560, "label": "by the city table"},
+            # Measured: the walk's own heading down the hall.
+            {"z": 0, "yaw": -4, "pitch": -2, "label": "the mouth of the hall"},
+            # Measured: the lake plinth (-290, 406) bears -90 from its own stop; +12 centres
+            # the lit top (15.8 deg below the eye at 290 cm).
+            {"z": 140, "yaw": -90, "pitch": 12, "label": "by the lake table"},
+            # Measured: the falls plinth (290, 580) bears +90; +12 as stop 1.
+            {"z": 200, "yaw": 90, "pitch": 12, "label": "by the falls table"},
+            # Measured: the market plinth (290, 1700) bears +49.2 from (0, 1450); +10 centres
+            # its 89 cm top (the gate plate's +36 is that plate's own heading, not this stop's).
+            {"z": 500, "yaw": 49, "pitch": 10, "label": "by the market table, on your right"},
+            # Measured: the city dome (-102, 1803) bears -29.7 and the tower (40, 1560) -2.6;
+            # -15 is the measured split that holds the dome's crown (bottom-left) and the
+            # tower's pod (top edge) in one frame (the gate plate's -30 aims only at the
+            # dome), and the default pitch is the one that keeps both -- tilting down to the
+            # dome's base costs the pod, and the tower stands 75 cm off, too tall to fit.
+            {"z": 560, "yaw": -15, "pitch": -2, "label": "by the city table"},
         ],
         "exit": {"id": "door-back", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "title": "The door at your back", "hint": "It opens onto the street, at this "
@@ -2082,9 +2164,15 @@ DISTRICTS = [
              "state": "Held by the rail itself; no plate can stand in for the drop."},
         ],
         "stations": [
-            {"z": 21, "x": 0, "label": "the trail at Table Rock Centre"},
-            {"z": 469, "x": 470, "label": "the centre's doors"},
-            {"z": 980, "x": -520, "label": "the parapet over the gorge"},
+            # Measured: the walk's own heading; the trail is the subject.
+            {"z": 21, "x": 0, "yaw": -4, "pitch": -2, "label": "the trail at Table Rock Centre"},
+            # Measured: the centre's doors (678, 1360) bear +90 from (470, 1360), 208 cm out;
+            # the doors are 210 cm tall and cannot fit a 45-degree frame at arm's length, so
+            # +6 centres their upper two thirds under the lintel.
+            {"z": 469, "x": 470, "yaw": 90, "pitch": 6, "label": "the centre's doors"},
+            # Measured: the parapet (-670, 4240) bears -6.1 from (x -520, z 2842); the default
+            # pitch already holds the coping at the frame's middle line, 1.4 km of gorge beyond.
+            {"z": 980, "x": -520, "yaw": -6, "pitch": -2, "label": "the parapet over the gorge"},
             # Round 59: the station's own view, measured. `yaw -15` faces up the walk with the rail
             # on the left and the gorge's edge behind it; -90 is straight over the parapet at the
             # water, which is what a visitor who has stopped at the rail is looking at. Pitch 10 is
@@ -2102,7 +2190,9 @@ DISTRICTS = [
             # brink runs corner to corner. The number is derived from the crest, not chosen: the
             # point of the brink farthest from the end-to-end chord is 356 m out at -109.4 degrees.
             {"z": 1510, "x": -600, "yaw": -109, "pitch": 2, "label": "the Table Rock rail"},
-            {"z": 1660, "x": -140, "yaw": -18, "label": "the incline's lower station"},
+            # Measured (yaw kept): the incline's station house bears -18 across the promenade;
+            # the pitch is written out as the default (-2) so the view never inherits a tilt.
+            {"z": 1660, "x": -140, "yaw": -18, "pitch": -2, "label": "the incline's lower station"},
             {"z": 2130, "x": 500, "h": 553, "yaw": 38, "pitch": 14, "label": "on the Fallsview deck"},
             # Round 65: the fun row had no stop at all. The lane walked past six fronts, three
             # booths, a funhouse and a carousel, and every one of them was a thing the visitor
@@ -2146,7 +2236,13 @@ DISTRICTS = [
             # A-frame leg dead ahead, the ticket kiosk and the two shades along the queue, the
             # fun row's roofline behind, and the plaza's paving running out to the horizon.
             {"z": 2960, "x": 830, "yaw": 78, "pitch": 8, "label": "under the SkyWheel"},
-            {"z": 3480, "x": 0, "label": "the bridge approach"},
+            # Measured: the Rainbow's own span (0, 10324) bears 0 from (0, 10092), 232 cm out,
+            # but the gate is 67.5 deg tall from here and cannot fit a 45-degree frame; -14 is
+            # the tilt that holds the whole gate at once -- lintel at the top edge, glass panels
+            # to the bottom, posts at both sides. The falls' curtain sits 34 deg down and the
+            # lintel 24 up: 58 deg apart, no frame carries both, and the approach is named for
+            # the gate.
+            {"z": 3480, "x": 0, "yaw": 0, "pitch": -14, "label": "the bridge approach"},
         ],
         "exit": {"id": "door-back", "kind": "door", "x": 678, "z": 340, "y": 0, "ry": -90, "leaf": "#33414e",
                  "title": "Back through the centre", "hint": "It opens onto the hall, at the falls' "
@@ -2260,11 +2356,21 @@ DISTRICTS = [
              "note": "On the cliff at the curtain's side, the brink 36 m overhead.",
              "state": "Held by the deck and the curtain; after dark the floodlights hold it."},
         ],
+        # Every stop's view is authored: yaw/pitch measured from the stop's own position to the
+        # label's subject. The tunnel runs +z, so yaw -4 is the walk's own heading; the branch
+        # portal and the deck wall are the two stops whose subject sits across the heading.
         "stations": [
-            {"z": 20, "x": 0, "label": "the elevator landing"},
-            {"z": 560, "x": 40, "label": "the branch to the portals"},
-            {"z": 1880, "x": 0, "label": "the tunnel's mouth"},
-            {"z": 2120, "x": 0, "label": "the upper deck"},
+            # Measured: the walk's own heading into the tunnel; the lift is at your back.
+            {"z": 20, "x": 0, "yaw": -4, "pitch": -2, "label": "the elevator landing"},
+            # Measured: the portal (118, 1720) bears +39.1 from (40, 1624), 124 cm out; the
+            # portal is 2 m tall and cannot fit a 45-degree frame at arm's length, so +8 fills
+            # the frame with its passage -- the branch the stop is named for.
+            {"z": 560, "x": 40, "yaw": 39, "pitch": 8, "label": "the branch to the portals"},
+            # Measured: the walk's own heading; the mouth is where the tunnel opens.
+            {"z": 1880, "x": 0, "yaw": -4, "pitch": -2, "label": "the tunnel's mouth"},
+            # Measured: the deck wall (0, 6299) bears 0 from (0, 6148), 151 cm out; +16 looks
+            # over its 105 cm coping at the deck boards beyond, which is the upper deck.
+            {"z": 2120, "x": 0, "yaw": 0, "pitch": 16, "label": "the upper deck"},
         ],
         "exit": {"id": "door-back", "kind": "door", "lift": True, "x": 0, "z": -46, "y": 0, "ry": 0,
                  "leaf": "#4a4e52",
@@ -2380,12 +2486,28 @@ DISTRICTS = [
              "note": "The square of floor that is a window down to the city.",
              "state": "Held by the panel itself; no plate can stand in for 346 m."},
         ],
+        # Every stop's view is authored: yaw/pitch measured from the stop's own position to the
+        # label's subject. The lane is one chord of the LookOut ring walked north-east, the core
+        # on the west (left) and the glazing on the east (right); the two window stops are
+        # aimed at the compass point their labels name (SE lake, NE city), which the day frames
+        # rendered apart: +135 holds the horizon and the harbour lights, +45 the skyline.
         "stations": [
-            {"z": 20, "x": -60, "label": "the lift doors"},
-            {"z": 200, "x": 160, "label": "the window wall, south-east"},
-            {"z": 430, "x": 40, "label": "on the glass floor"},
-            {"z": 500, "x": -40, "label": "the SkyPod lift"},
-            {"z": 615, "x": 120, "label": "the north-east glass"},
+            # Measured: the lift doors (-278, 174) bear -62.0 from (-60, 58), 247 cm out; +8
+            # centres the 210 cm doors (14.3 deg below the eye) with their lintel in frame.
+            {"z": 20, "x": -60, "yaw": -62, "pitch": 8, "label": "the lift doors"},
+            # Measured: the label's own bearing -- the south-east glazing -- is +135 from
+            # (160, 580); rendered, it holds the lake's horizon line across the middle third.
+            {"z": 200, "x": 160, "yaw": 135, "pitch": -2, "label": "the window wall, south-east"},
+            # Measured: the glass floor (0, 1247) is underfoot, its far edge 250 cm ahead at
+            # 34 deg down; +24 is the head's own clamp (MAX_PITCH) and the deepest tilt it
+            # will take -- it still puts the panel's far half and the city below in frame.
+            {"z": 430, "x": 40, "yaw": -4, "pitch": 24, "label": "on the glass floor"},
+            # Measured: the SkyPod lift (-278, 1624) bears -53.8 from (-40, 1450), 295 cm out;
+            # +8 as stop 0, the doors centred under their lintel.
+            {"z": 500, "x": -40, "yaw": -54, "pitch": 8, "label": "the SkyPod lift"},
+            # Measured: the label's own bearing -- the north-east glass -- is +45 from
+            # (120, 1784); rendered, it holds the skyline below the horizon's middle line.
+            {"z": 615, "x": 120, "yaw": 45, "pitch": -2, "label": "the north-east glass"},
         ],
         "exit": {"id": "door-back", "kind": "door", "lift": True, "x": 0, "z": -46, "y": 0, "ry": 0,
                  "leaf": "#2b3852",
@@ -2614,7 +2736,9 @@ DISTRICTS = [
              "state": "Held by the point and its rail."},
         ],
         "stations": [
-            {"z": 40, "x": 0, "label": "the foot of the Goat Island walk"},
+            # Measured: the walk's own heading; the island's walk is the subject, the rail
+            # stops below carry their own measured views.
+            {"z": 40, "x": 0, "yaw": -4, "pitch": -2, "label": "the foot of the Goat Island walk"},
             # Round 58: the stop's own pitch stays at 9 — it already looked *down* at the brink and
             # the flat frame the owner saw came from the painter, not from where the camera pointed.
             # (The drag in the harness aims by the opposite sign, which is how a round was spent
