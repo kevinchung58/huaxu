@@ -2210,7 +2210,15 @@ DISTRICTS = [
             {"z": 1510, "x": -600, "yaw": -109, "pitch": 2, "label": "the Table Rock rail"},
             # Measured (yaw kept): the incline's station house bears -18 across the promenade;
             # the pitch is written out as the default (-2) so the view never inherits a tilt.
-            {"z": 1660, "x": -140, "yaw": -18, "pitch": -2, "label": "the incline's lower station"},
+            # P7-3: yaw -18 handed "READ · The Horseshoe Falls" on arrival — the stop is named for
+            # the incline, and a landmark outranks the press pool whenever it faces within 78.5°.
+            # Measured at the stop (`.preview/p73/`): the Horseshoe's lane bearing is -68.3 (so any
+            # heading in (-146.8, 10.2] lets it steal the bar), the incline's is 40.4 at 114 cm
+            # (its own window is [-38.1, 118.9]). Heading 20 is the first value that clears the
+            # falls while keeping the incline centred: the arrival bar reads "RIDE · The Falls
+            # Incline Railway" and the frame holds the station house and track the label names.
+            # `tests/arrival-reach.test.cjs` pins it; idle-pulse's stop-4-facing-90 ride is unchanged.
+            {"z": 1660, "x": -140, "yaw": 20, "pitch": -2, "label": "the incline's lower station"},
             {"z": 2130, "x": 500, "h": 553, "yaw": 38, "pitch": 14, "label": "on the Fallsview deck"},
             # Round 65: the fun row had no stop at all. The lane walked past six fronts, three
             # booths, a funhouse and a carousel, and every one of them was a thing the visitor

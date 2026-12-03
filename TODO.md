@@ -14,7 +14,7 @@
 - **分支**：工作在 Arena 的 session 分支上做，開 PR 進 `master`。PR #22 是站主 2026-11-17 把「要不要合併」交給
   代理決定之後合併的（合併前：整段閘門 41 支綠、`audit-all` 八頁綠、夜景與 `master` 並排看過）。之後的 PR
   一樣要站主授權或明確交辦才合併。現行 PR：**#24**（本分支，`001-3-4-complete`）。
-- **三層驗證**：`node --test`（24 支、83 條宣告，`# tests 177`，約 100 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支（§2.3 的清單就是
+- **三層驗證**：`node --test`（25 支、85 條宣告，`# tests 178`，約 100 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支（§2.3 的清單就是
   「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，它讀的就是那份清單，現在 43 條命令）→ 量具（§2.4，只在需要
   數字時跑）。效能看 `tools/bench.mjs`（§5.6）。
 - **規模**：頁面程式 4 支共 10,087 行（載入順序在 `bin/site-sources.json`；巷道的 9,561 行仍是一個 closure，§3 P3）、
@@ -61,14 +61,14 @@ exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--li
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
 **整段一次的實測時間**（2026-12-01，沙盒，43 條）：**108.5 分鐘**（最久 `audit-all` 2462 s、
 `verify-collision` 958 s、`verify-targets` 648 s、`tools/bench` 278 s、`verify-press` 276 s；當時
-`verify-demo` 與 `audit-all` 兩條是紅的，見 P7-5——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
+`verify-demo` 與 `audit-all` 兩條是紅的，見 P7-4——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
 （最久 `verify-collision` 770 s、`verify-island` 501 s、`tools/bench` 255 s、`verify-tables` 200 s）。
 2026-10-30 在本機量到約 64 分鐘（`verify-collision` 31.5 分鐘）——機器差很多，排時間用長的那個。
 
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
-node --test                                    # `# tests 177`（24 支；jsdom 巷道 12 條——其中 3 條 `idle-pulse` 用假時鐘數 tick——、環境 7 條、`page-refs` 4 條讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
+node --test                                    # `# tests 178`（25 支；jsdom 巷道 12 條——其中 3 條 `idle-pulse` 用假時鐘數 tick——、環境 7 條、`page-refs` 4 條讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
 node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄
 node .verify/verify-shapes.mjs                 # 249 個 prop 都有形
 node .verify/verify-geometry.mjs
@@ -297,16 +297,12 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    （中心在框外、身體在框內），所以要改的是「框內看得到才算」而不是把 0.2 調大。**驗收**：
    `ROOMS=rooms-niagara.html STOPS=5` 與 `ROOMS=rooms-fukuoka.html STOPS=3,6` 的 `_uxwalk` 沒有 `WORDS`／`?!`
    列，且 `verify-box`、`verify-mirror`、`verify-ux` 不變。
-3. **「纜車下站」那一站面對的是瀑布**：Niagara stop 4（z 4814、x −140、yaw −18）到站時伸手可及的是
-   `falls-horseshoe`（提示列寫 READ · The Horseshoe Falls），要轉到 90° 才是 `falls-incline`（jsdom 與瀏覽器
-   量到的一樣）。站名說纜車、手上是瀑布。**驗收**：到站不轉頭，`.walk-hit.is-reach` 是 `falls-incline`
-   （改 `gen/districts.py` 那一站的 yaw 或位置，`verify-demo`、`verify-rail`、`tests/idle-pulse` 重跑）。
-4. **瀏覽器那幾遍還是等牆上的鐘**：`_uxwalk` 等 700／2200 ms、閘門等 `sleep`。OpenAI 的
+3. **瀏覽器那幾遍還是等牆上的鐘**：`_uxwalk` 等 700／2200 ms、閘門等 `sleep`。OpenAI 的
    `develop-web-game` 要求 `window.advanceTime(ms)`、three.js 自己的截圖測試把 `performance.now` 凍住；
    這裡只有 jsdom 那一層有假時鐘（`tests/helpers/boot.cjs`、`tests/idle-pulse`）。後果是量到的：`verify-hour`
    Niagara 同一棵樹兩跑「超過 24 的格子」是 0 與 1（輪子在轉），`verify-demo` 5 只能判幀率、不能判 tick。
    **驗收**（要不要做見 §4）：`__walk` 多一個 `advance(ms)`，`_uxwalk` 同一頁連跑兩次 `presses.txt` 逐字相同。
-5. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
+4. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
    `FAIL on 3 of 8 pages (rooms, fukuoka, niagara)`（2462 s）。與改動前的樹 @eca364e 對跑，**兩邊同樣紅、
    同樣的旗標**——舊探針：rooms `planter-nakamise-2 + mirror-nakamise`、fukuoka `mart-crown + mart-base +
    osakashosen-mj + plinth-retrohighmart`、niagara `lights-c + plaza-ticket`；瞄準修好後的探針兩邊都只剩
@@ -324,10 +320,10 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 - **站點 6 的 A 字架要不要進畫面**（先量那條直線，不許先改後說）。
 - **Goat 的瀑布與 Toronto 的 falls 要不要也做地標盤**。
 - **觸控的轉頭速度**（§3 P7-1：現在橫掃一次 25°）。
-- **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-4：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
+- **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-3：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
 - **哪幾顆光暈要縮**（§3 P6-1：Street 巷底與門、Fukuoka 的三顆大光暈；`.preview/p6/sheet-all-night-*.png`）。
 - **prim 的 `a`／`dg` 要接上還是刪掉**（§3 P6-3）。
-- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-5：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
+- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-4：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
   `pipe-nakamise-w`、fukuoka 的 `mart-crown`／`mart-base`／`osakashosen-mj`／`plinth-retrohighmart`、
   niagara 的 `lights-c`／`plaza-ticket`——裁定「天生平進清單」還是「要修 prop」；判決會隨瞄準質量晃，
   先同探針兩跑一致再裁）。
