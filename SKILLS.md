@@ -22,6 +22,12 @@ domain skill (`district-author`, `place-intake`, `japan-place`, `street-commons`
 verification. `karpathy-guidelines` keeps implementation surgical. Before every PR creation/update,
 `pr-handoff` requires an accurate, prioritized next-round plan in `TODO.md` — and forbids round logs anywhere in the repository (owner ruling, twice: 「那些紀錄都刪掉」／「我覺得都不需要」). The story of a round belongs to its commit message and its PR body, which are written once and never read as a plan.
 
+Feature-sized work additionally runs the spec-kit chain in `.specify/commands/` (constitution →
+specify → clarify → plan → tasks → analyze → implement → converge; artifacts in `specs/`, see
+AGENTS.md Conventions), and the `obra/superpowers` process skills in `.claude/skills/` cover
+planning, TDD and review scaffolding where this repo has no owner of its own — on overlap the
+skills in `skills/` win (AGENTS.md, "Process skills").
+
 The individual skills remain useful on their own: `district-author` owns the record/build rules/gate;
 `place-intake` turns supplied photographs into a record; `japan-place` covers Japanese place
 vocabulary, real centimetres, night, prohibitions, and the sakura-crossing study; `street-commons`

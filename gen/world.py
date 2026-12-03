@@ -176,6 +176,10 @@ def _nakamise():
                 o = {"id": f"shopbay-{tag}{n}", "kind": "shopbay", "x": x, "z": round(zc / Z_SCALE, 2),
                      "y": 0, "ry": ry, "w": round(w), "h": 480, "d": 150, "solid": True,
                      "mural": list(NAKAMISE_MURALS[(2 * n + (tag == "w")) % len(NAKAMISE_MURALS)]),
+                     # 001-3-4-complete: the roll shutter is the bay's own mechanism — it goes up
+                     # in the morning and down at seven, mural riding the blade. The press
+                     # demonstrates exactly that (DEMOS.shutter), grounded in the hint below.
+                     "demo": "shutter",
                      "title": f"A shop on the {side} row, shut for the night",
                      "hint": (f"One bay of the {side} row's {row} shops, at a real shop's width. The "
                               "shutter is down, as it is after about seven; the Asakusa Emaki painted on "
@@ -225,23 +229,29 @@ NAKAMISE_BAYS, NAKAMISE_LAMPS, NAKAMISE_SURFACES = _nakamise()
 def _nakamise_dressing():
     dressing = []
 
-    def put(oid, kind, x, z, ry, w, h, d, title, hint, y=0, glow=None):
+    def put(oid, kind, x, z, ry, w, h, d, title, hint, y=0, glow=None, demo=None):
         o = {"id": oid, "kind": kind, "x": x, "z": round(z / Z_SCALE, 2), "y": y, "ry": ry,
              "w": w, "h": h, "d": d, "title": title, "hint": hint}
         if glow:
             o["glow"] = glow
+        if demo:
+            o["demo"] = demo
         dressing.append(o)
 
     # The Shin-Nakamise mouth, west pier: the machine that stays on, and the evening's delivery
     # still stacked beside it. 96 x 150 x 52 is the record's machine (⚑ Tokyo); the crate is the
     # table's 62 x 46 x 52 (⚑). A dark arcade mouth with one lit cabinet is the whole picture.
+    # 001-3-4-complete (research §3 row 3): demo="vend" is this record's own claim as mechanism —
+    # "its shelves backlit and the cans drawn as studs" is the shelf a can leaves and falls through,
+    # the same street machine as vending-s. The hint above is the evidence; the press shows it.
     put("vending-nakamise", "vending", -429, 640, 90, 96, 150, 52,
         "The vending machine, still on",
         "The one thing on this street that does not close: a white cabinet under the arcade's "
         "mouth, its shelves backlit and the cans drawn as studs. No brand and no price -- the "
         "panel over the glass is blank, because what is printed on a real machine is not this "
         "site's to print. It is why the arcade reads at all at this hour.",
-        glow=[{"r": 130, "k": 0.62, "dy": 148, "tint": "rgba(196,226,255,0.46)"}])
+        glow=[{"r": 130, "k": 0.62, "dy": 148, "tint": "rgba(196,226,255,0.46)"}],
+        demo="vend")
     for n, (zz, yy) in enumerate(((722, 0), (722, 46), (792, 0))):
         put(f"crate-nakamise-{n + 1}", "crate", -429, zz, 90, 62, 46, 52,
             ("A delivery crate at the pier", "The crate stacked on it", "A crate beside them")[n],
@@ -309,11 +319,15 @@ def _nakamise_dressing():
         "The most Tokyo object a lane can hold: a 78 cm convex disc on its bracket at 250 up, "
         "turned to the crossing. The glass is drawn blank with one highlight -- a mirror that "
         "invented a reflection would be the renderer making somebody up.", y=250)
+    # 001-3-4-complete (research §3 row 4): demo="post" takes its mechanism from this record's own
+    # hint — "its slot on the lane side" is the flap that gives, takes the card, and shuts; the
+    # blank plate is why nothing else on the box moves.
     put("mailbox-nakamise", "mailbox", 429, 2290, -90, 52, 74, 36,
         "The postbox at the corner",
         "A red box 52 wide and 74 high at the crossing's corner, its slot on the lane side and "
         "its plate left blank. A postbox is the one street object whose whole face is writing, "
-        "and so the one that is most completely empty here.")
+        "and so the one that is most completely empty here.",
+        demo="post")
     # The last run, before the plaza: the hydrant at the kerb, and a bench at the final shops.
     put("hydrant-nakamise", "hydrant", 280, 2560, 0, 32, 94, 30,
         "The standpipe at the last shops",

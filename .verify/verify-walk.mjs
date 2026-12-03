@@ -1367,7 +1367,16 @@ ok("nothing is marked as seen: album, not story", !/is-viewed|data-viewed|has-vi
     await sleep(80);
   };
   const gprint = gq('[data-obj="frame-scramble"]');
-  for (let i = 0; i < 8 && !(gq(".walk-hit.is-reach") || {}).dataset; i++) {
+  /* Seek the PRINT, not any reach: the shopfronts along both rows answer a look from here too
+     (they are pressable demonstrations now, and the east row is in view from this stop), so
+     "something is in reach" ends the walk on a shutter before the print ever comes near. The
+     guide's scripted subject is the print on the west row — the loop turns and walks until the
+     reach IS that frame. On a page where nothing else answers, this is the same walk it was. */
+  const gFrameReached = () => {
+    const r = gq(".walk-hit.is-reach");
+    return !!(r && r.dataset.frame !== undefined);
+  };
+  for (let i = 0; i < 8 && !gFrameReached(); i++) {
     await gturn(Math.atan2(parseFloat(gprint.style.getPropertyValue("--x")) - gbody().x,
                            parseFloat(gprint.style.getPropertyValue("--z")) - gbody().depth) * 180 / Math.PI);
     await ghold("w", 420); await sleep(90);

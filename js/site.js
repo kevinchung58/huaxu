@@ -2356,6 +2356,30 @@
     carousel: { hold: CAROUSEL_ROUND + 0.5, say: "The carousel takes one quick round: ten seconds, the horses "
       + "rising and falling faster, then back to its own pace." },
     open: { hold: 24.5, say: "The demonstration runs: the leaves rise, a boat takes the opening, the leaves fall." },
+    /* 001-3-4-complete: one row per new `demo` value, same rule as above — a key with no row
+       would speak another model's sentence. hold = the branch's window + half a second. */
+    vend: { hold: 2.5, say: "The machine vends: a can leaves the shelf, drops through the port, and is done." },
+    shutter: { hold: 6.5, say: "The shutter goes up on the Asakusa Emaki — morning, played backwards from seven — "
+      + "and comes down again over the dark bay." },
+    post: { hold: 3.0, say: "The slot flap gives, takes the card, and shuts: the one thing a postbox does." },
+    roof: { hold: 24.5, say: "The roof opens: the two middle panels slide north and stack over the fixed one, "
+      + "the south panel swings in behind them — twenty minutes of the real stadium, "
+      + "twenty-four seconds of the model's." },
+    wind: { hold: 4.5, say: "A wind crosses the harbour and the lake takes it: rings out of the middle, gone." },
+    cross: { hold: 16.5, say: "The ferry crosses: away from the slip, across, and back to where she lay — "
+      + "the timetable's own run, played once by hand." },
+    lamps: { hold: 5.5, say: "Down the branch the caged lamps come up one by one, "
+      + "to the daylight at the Cataract Portal, 61 m along." },
+    spray: { hold: 4.5, say: "Spray runs down the parapet from the rim overhead — the deck's own weather, "
+      + "38 m under the brink — and the concrete takes it." },
+    descent: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down the 38 m through "
+      + "the bedrock, and stands ready to climb it again." },
+    churn: { hold: 4.5, say: "Where the American Falls land, the plunge pool boils back: "
+      + "rings off the impact, widening, gone." },
+    run: { hold: 4.5, say: "The channel runs past the walk the way it always does before it goes over — "
+      + "one pulse of the current, and still." },
+    mist: { hold: 4.0, say: "Mist lifts off the island's crown and thins — the moonbow's own weather, "
+      + "with no moon to throw it." },
   };
   let hourPref = "day";
   let hourPhaseSet = 0.5;
@@ -3906,6 +3930,39 @@
           part(-19, 9, 40, base, false);                                   // the cap
           part(-10, 12, 14, base, false);                                  // the finial
         }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the deck's own weather
+           — spray from the basin sheets down the parapet and dries — on the record's 4.5 s window.
+           The task's original plan said "add a `deckwall` shape branch"; the premise was wrong
+           (research.md row 9: deckwall has fallen to the *plane* fallback — in fact SHAPE has
+           mapped it to `box` since round 33, with MATS.concrete on its faces, and the day page's
+           cast shadow keys off `shape === "box"`). A new shape would have silently dropped that
+           shadow and moved the A/B hash. So the sheet lives here instead, double-gated on the
+           kind and on `__demoAt`: with no press, this block never builds a quad and every byte
+           is the static parapet the box branch has always drawn. */
+        if (kind === "deckwall" && m.el && m.el.__demoAt) {
+          const dt = (performance.now() - m.el.__demoAt) / 1000;
+          if (dt >= 0 && dt < 4.5) {
+            const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+            // The sheet runs from the rim down over ~2.5 s; then the stone shows through as it
+            // dries, everything gone before the pump releases the window at 4.5 s.
+            const front = clamp01(dt / 2.5);
+            const fade = dt < 2.5 ? 1 : clamp01((4.5 - dt) / 2);
+            const zf = m.z - m.d / 2 - 0.6;               // proud of the lane-facing face
+            const yTop = m.y + m.h, yLead = yTop - (yTop - m.y) * front;
+            const hw = m.w * 0.47;
+            if (yTop - yLead > 2 && fade > 0.02) {
+              const sheet = add(C, [[m.x - hw, yLead, zf], [m.x + hw, yLead, zf],
+                                    [m.x + hw, yTop, zf], [m.x - hw, yTop, zf]],
+                               ZERO8, "flat", `rgba(214,230,244,${(0.4 * fade).toFixed(3)})`);
+              if (sheet) { sheet.lit = lit * 1.2; sheet.air = 0; drawn.push(sheet); }
+              // the leading edge, where the water actually is
+              const lip = add(C, [[m.x - hw, yLead - 5, zf - 0.3], [m.x + hw, yLead - 5, zf - 0.3],
+                                  [m.x + hw, yLead + 3, zf - 0.3], [m.x - hw, yLead + 3, zf - 0.3]],
+                             ZERO8, "flat", `rgba(236,246,252,${(0.62 * fade).toFixed(3)})`);
+              if (lip) { lip.lit = lit * 1.35; lip.air = 0; drawn.push(lip); }
+            }
+          }
+        }
       } else if (shape === "signboard") {
         /* Round 64: a marquee is a lit board on a building, and it needs something to hold it up.
 
@@ -4083,12 +4140,21 @@
           "#1d2b3a", 1.1, true);
         Q([P(-gu, gy0, -2.4), P(gu, gy0, -2.4), P(gu, gy1, -2.4), P(-gu, gy1, -2.4)],
           "#33506c", 1.28, true);
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): a can leaves the
+           top shelf's middle slot, drops through the delivery port and is gone — the machine's
+           own mechanism on the record's 2.5 s window. The slot it left stays empty for the
+           window, and when the pump lets go every byte is the static machine again. */
+        const dAt = m.el && m.el.__demoAt;
+        const vendT = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const vendFly = vendT >= 0 && vendT < 2;            // the can is in the air
+        const vendGone = vendT >= 2 && vendT < 2.5;         // it went through; slot stays empty
         // three shelves, three cans a row with a band round each, and not one of them labelled
         for (let r = 0; r < 3; r++) {
           const y = gy0 + (gy1 - gy0) * (0.18 + r * 0.27);
           Q([P(-gu, y - 3, -2.2), P(gu, y - 3, -2.2), P(gu, y - 1, -2.2), P(-gu, y - 1, -2.2)],
             "#8fa8c4", 1.4);
           for (let i = 0; i < 3; i++) {
+            if (r === 2 && i === 1 && (vendFly || vendGone)) continue;   // it is the can that falls
             const u = -gu + 14 + i * ((2 * gu - 28) / 2);
             Q([P(u - 8, y + 2, -2.8), P(u + 8, y + 2, -2.8), P(u + 8, y + 24, -2.8),
                P(u - 8, y + 24, -2.8)], i % 2 ? "#f2f8ff" : "#cfe2f5", 1.55, true);
@@ -4110,6 +4176,18 @@
         Q([P(-gu, m.y + m.h * 0.945, -1.5), P(gu, m.y + m.h * 0.945, -1.5),
            P(gu, m.y + m.h * 0.985, -1.5), P(-gu, m.y + m.h * 0.985, -1.5)],
           "#dfe9f5", 1.35, true);
+        // …and the can in flight: it left the top shelf's middle slot and falls, easing in the
+        // way a released can does, until the port's mouth takes it (v above, window vend 2.5 s).
+        if (vendFly) {
+          const drop = Math.pow(vendT / 2, 2);
+          const yLeave = gy0 + (gy1 - gy0) * 0.72 + 2;          // the slot it left
+          const yEnd = m.y + m.h * 0.33 - 24;                   // top of the can at the port's lip
+          const y = yLeave + (yEnd - yLeave) * drop;
+          Q([P(-8, y, -2.8), P(8, y, -2.8), P(8, y + 24, -2.8), P(-8, y + 24, -2.8)],
+            "#f2f8ff", 1.55, true);
+          Q([P(-8, y + 5, -3.0), P(8, y + 5, -3.0), P(8, y + 13, -3.0), P(-8, y + 13, -3.0)],
+            "#c4472f", 1.5, true);
+        }
       } else if (shape === "bin") {
         /* A litter bin (round 56), the way a street's is made: a tapered body, a lid with a slot,
            a kick plate at the foot so it does not look painted on the paving. Until now a bin was
@@ -4227,8 +4305,22 @@
            trick the booth's sliding door earned: a hinge needs a second axis this painter lacks. */
         const along = Math.abs(m.ry) > 45;
         const dir = along ? (m.x < 0 ? 1 : -1) : (m.z < 0 ? -1 : 1);
-        const half = m.w / 2, ins = Math.max(m.d, 10), ajar = S && S.door ? S.door : 0;
+        const half = m.w / 2, ins = Math.max(m.d, 10);
+        let ajar = S && S.door ? S.door : 0;
         const lift = kind === "lift" || m.lift;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the landing's own
+           answer — the leaves part onto the lit cab, hold, and close — on the record's 6.5 s
+           window. Only a prop with `data-demo` ever carries `__demoAt`, so `door-back` (the way
+           out, dispatched as `leave` before any demo) and a state-driven lift door never see
+           this: with no demo, `ajar` is the state's value exactly as before. */
+        if (lift && m.el && m.el.__demoAt) {
+          const dt = (performance.now() - m.el.__demoAt) / 1000;
+          if (dt >= 0 && dt < 6.5) {
+            const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+            const dAjar = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm(1 - (dt - 4.5) / 2);
+            if (dAjar > ajar) ajar = dAjar;   // a held state (ajar 1) simply stays open
+          }
+        }
         const P = (u, v, y) => (along ? [m.x + dir * v, y, m.z + u] : [m.x + u, y, m.z + dir * v]);
         const Q = (pts, col, l, air) => {
           const q = add(C, pts, ZERO8, "flat", col);
@@ -4554,21 +4646,39 @@
           `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
         const ySt = 12, yS = m.h * 0.55, yE = m.h * 0.64, yF = m.h * 0.83, yR = m.h;
         const glowK = 0.45 + 0.55 * NIGHT();
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the roll shutter
+           goes up the way it does at 07:00 and comes down again — blade bottom from the strip
+           to the lintel and back, mural bands riding the blade — on the record's 6.5 s window
+           (up ~2 / hold ~2 / down ~2). No demo: `yB` is `ySt` and every quad below is the
+           static bay, byte for byte. */
+        let yB = ySt;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 6.5) {
+              const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+              const up = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm((6.5 - dt) / 2);
+              yB = ySt + (yS - ySt) * up;
+            }
+          }
+        }
         // The strip under the eave: a riser at the post line and a pale tiled walk.
         Q([P(-half, D, 0), P(half, D, 0), P(half, D, ySt), P(-half, D, ySt)], "#5c5954", lit * 0.8);
         Q([P(-half, 0, ySt), P(half, 0, ySt), P(half, D, ySt), P(-half, D, ySt)], "#aaa59b", lit * 0.95);
         // The shutter in the cladding's own slat tile, and the mural's ground laid over it in bands.
-        const sp = [P(-half, 1, ySt), P(half, 1, ySt), P(half, 1, yS), P(-half, 1, yS)];
+        // `yB` is the blade's bottom edge: the strip when shut, the lintel while the demo rolls it up.
+        const sp = [P(-half, 1, yB), P(half, 1, yB), P(half, 1, yS), P(-half, 1, yS)];
         const blade = along
-          ? add(C, sp, [m.z * DPM - half * DPM, -ySt * DPM, m.z * DPM + half * DPM, -ySt * DPM,
+          ? add(C, sp, [m.z * DPM - half * DPM, -yB * DPM, m.z * DPM + half * DPM, -yB * DPM,
                         m.z * DPM + half * DPM, -yS * DPM, m.z * DPM - half * DPM, -yS * DPM],
                 "pat", PATS.shutter)
           : add(C, sp, ZERO8, "flat", "#8a8f96");
         if (blade) { blade.lit = lit * 1.1; drawn.push(blade); }
         const mural = m.mural && m.mural.length ? m.mural : [];
         mural.forEach((c, i) => {
-          const y0 = ySt + (i / mural.length) * (yS - ySt);
-          const y1 = ySt + ((i + 1) / mural.length) * (yS - ySt);
+          const y0 = yB + (i / mural.length) * (yS - yB);
+          const y1 = yB + ((i + 1) / mural.length) * (yS - yB);
           Q([P(-half, 1.8, y0), P(half, 1.8, y0), P(half, 1.8, y1), P(-half, 1.8, y1)],
             rgba(c, 0.58), lit * 1.05);
         });
@@ -4576,8 +4686,20 @@
         const NS = Math.max(1, Math.round(m.w / 180));
         for (let i = 0; i <= NS; i++) {
           const u = -half + (i / NS) * m.w;
-          Q([P(u - 2, 2.4, ySt), P(u + 2, 2.4, ySt), P(u + 2, 2.4, yS), P(u - 2, 2.4, yS)],
+          Q([P(u - 2, 2.4, yB), P(u + 2, 2.4, yB), P(u + 2, 2.4, yS), P(u - 2, 2.4, yS)],
             "#2f3036", lit * 0.8);
+        }
+        // …and behind the raised blade, the interior the site does not furnish: dark, and what it
+        // gives up is light. Without this the opening sees straight through the bay. Only while the
+        // blade is off the strip — shut, this block draws nothing and the bytes are the static bay.
+        if (yB > ySt + 0.5) {
+          Q([P(-half, D, ySt), P(half, D, ySt), P(half, D, yB), P(-half, D, yB)],
+            mix(base, -0.3), lit * 0.7);
+          Q([P(-half * 0.86, D - 1, ySt + (yB - ySt) * 0.2),
+             P(half * 0.86, D - 1, ySt + (yB - ySt) * 0.2),
+             P(half * 0.86, D - 1, Math.max(ySt + (yB - ySt) * 0.2 + 1, yB - 7)),
+             P(-half * 0.86, D - 1, Math.max(ySt + (yB - ySt) * 0.2 + 1, yB - 7))],
+            rgba("#ffedc9", 0.5), lit * 1.2, true);
         }
         // Lintel and shutter box, then the eave's soffit with its strip light.
         Q([P(-half, 1, yS), P(half, 1, yS), P(half, 1, yE), P(-half, 1, yE)], "#5e2a22", lit * 0.85);
@@ -4708,16 +4830,47 @@
           if (q) { q.lit = lit; drawn.push(q); }
         });
         const open = S && S.flap ? S.flap > 0.5 : false;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the mailbox answers
+           with its own mouth — up over ~1 s, a beat shut, back down — on the record's 3.0 s window.
+           `flapT` is 0 shut and 1 open; no demo and no states, it sits at 0 and every value below
+           is byte for byte today's static box (colours take the exact branch they always did). */
+        let flapT = open ? 1 : 0;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt && !open) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 3) {
+              const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+              flapT = dt < 1 ? sm(dt) : dt < 2.2 ? 1 : sm((3 - dt) / 0.8);
+            }
+          }
+        }
+        const shutCol = mix(base, -0.34);
+        // Mid-demo the mouth slides along mix()'s own darkening ramp (k −0.34 → −1, landing on
+        // rgb(10,17,40) — three blue counts off the authored #0a1120, invisible in motion). At
+        // flapT 0 or 1 the string is the exact one this branch has always drawn, so with no demo
+        // running (flapT 0, or 1 for a held state) the bytes are unchanged.
+        const mouthCol = flapT >= 1 ? "#0a1120" : flapT <= 0 ? shutCol
+          : mix(base, -0.34 - 0.66 * flapT);
         const fx = m.x + (m.x < 0 ? m.d / 2 : -m.d / 2);
         const mouth = add(C, [[fx, m.y + m.h * 0.42, m.z - m.w * 0.3], [fx, m.y + m.h * 0.42, m.z + m.w * 0.3],
                              [fx, m.y + m.h * 0.86, m.z + m.w * 0.3], [fx, m.y + m.h * 0.86, m.z - m.w * 0.3]],
-                         ZERO8, "flat", open ? "#0a1120" : mix(base, -0.34));
-        if (mouth) { mouth.lit = lit * (open ? 0.2 : 1); drawn.push(mouth); }
-        if (open) {
+                         ZERO8, "flat", mouthCol);
+        // lit takes the exact old value at both endpoints (0.1999999… ≠ 0.2 in floats) and only
+        // interpolates between them while the demo runs.
+        if (mouth) {
+          mouth.lit = lit * (flapT >= 1 ? 0.2 : flapT <= 0 ? 1 : 1 - flapT * 0.8);
+          drawn.push(mouth);
+        }
+        if (flapT > 0.02) {
+          // The lip rises with the envelope: the plate stands up behind the mouth as far as the
+          // demo (or a state) says it is, and at flapT 1 it is the same quad this always drew.
+          const lipLift = m.y + m.h * (0.86 + 0.34 * flapT);
+          const lipOut = (m.x < 0 ? -18 : 18) * flapT;
           const lip = add(C, [[fx, m.y + m.h * 0.86, m.z - m.w * 0.3], [fx, m.y + m.h * 0.86, m.z + m.w * 0.3],
-                             [fx + (m.x < 0 ? -18 : 18), m.y + m.h * 1.2, m.z + m.w * 0.3],
-                             [fx + (m.x < 0 ? -18 : 18), m.y + m.h * 1.2, m.z - m.w * 0.3]],
-                            ZERO8, "flat", mix(base, 0.16));
+                             [fx + lipOut, lipLift, m.z + m.w * 0.3],
+                             [fx + lipOut, lipLift, m.z - m.w * 0.3]],
+                           ZERO8, "flat", mix(base, 0.16));
           if (lip) { lip.lit = lit * 1.2; drawn.push(lip); }
         }
       } else if (shape === "pane") {
@@ -4859,6 +5012,37 @@
                           ZERO8, "flat", colour);
             if (q) { q.lit = lit; drawn.push(q); }
           });
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): mist lifts off the
+           crown and thins away — the spray the record's own hint names ("mist pluming off the
+           basin"), on the 4.0 s window. No demo: not one wisp is built, and every byte above is
+           the static island. The wisps are deterministic (index, not random) so a frame capture
+           of the same moment is the same frame. */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 4) {
+              const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+              for (let i = 0; i < 5; i++) {
+                const t0 = i * 0.4;                        // each wisp leaves a beat after the last
+                const u = (dt - t0) / 2.4;                 // last one lands exactly on the 4.0 s close
+                if (u < 0 || u > 1) continue;
+                const rise = m.h * 0.55 * u;               // up off the crown…
+                const spread = 1 + u * 1.7;                // …and thinning as it climbs
+                const a = 0.34 * Math.sin(Math.PI * u);    // gone by the time the window closes
+                const cxw = m.x + (i - 2) * m.w * 0.17;
+                const czw = m.z + ((i % 2) ? 1 : -1) * m.d * 0.14;
+                const y = m.y + m.h * 0.85 + rise;
+                const w = m.w * 0.09 * spread;
+                const q = add(C, [[cxw - w, y, czw - w * 0.6], [cxw + w, y, czw - w * 0.6],
+                                  [cxw + w * 0.75, y + m.h * 0.3, czw + w * 0.6],
+                                  [cxw - w * 0.75, y + m.h * 0.3, czw + w * 0.6]],
+                              ZERO8, "flat", `rgba(226,236,244,${a.toFixed(3)})`);
+                if (q) { q.lit = 1.1; q.nolite = true; q.air = 0; drawn.push(q); }
+              }
+            }
+          }
+        }
       } else if (shape === "cones") {
         for (let i = 0; i < 2; i++) {
           const cx = m.x + (i ? 20 : -20), cz = m.z + (i ? 8 : -6);
@@ -5018,6 +5202,67 @@
           const head = add(C, [[px, m.h, m.z - hw - 14], [px, m.h, m.z + hw + 14],
                                [px, m.h + 12, m.z + hw + 14], [px, m.h + 12, m.z - hw - 14]], ZERO8, "flat", col);
           if (head) { head.lit = lit; drawn.push(head); }
+        }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): down the branch the
+           caged lamps take their light one after another and the run ends on a daylight slot —
+           the tunnel the record's 1944 bore actually is, on the 5.5 s window. Everything here
+           exists only inside that window: no demo, not one of these quads is built, and the
+           bytes are the static reveal above. */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 5.5) {
+              const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+              const g = Math.min(clamp01(dt / 0.25), dt < 4.9 ? 1 : clamp01((5.5 - dt) / 0.6));
+              const xFar = px + side * (dep + 215);
+              // The bore's far end: darkness with the portal's daylight cut into it.
+              const back = add(C, [[xFar, 0, m.z - hw - 6], [xFar, 0, m.z + hw + 6],
+                                   [xFar, m.h + 4, m.z + hw + 6], [xFar, m.h + 4, m.z - hw - 6]],
+                               ZERO8, "flat", "#14181d");
+              if (back) { back.lit = lit * 0.55; back.nolite = true; back.air = 0; drawn.push(back); }
+              const slotA = clamp01((dt - 3.4) / 1.0) * g;
+              if (slotA > 0.01) {
+                const slot = add(C, [[xFar - side * 1, m.h * 0.16, m.z - hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.16, m.z + hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.9, m.z + hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.9, m.z - hw * 0.42]],
+                                 ZERO8, "flat", `rgba(226,238,252,${(0.9 * slotA).toFixed(3)})`);
+                if (slot) { slot.lit = 1.5; slot.nolite = true; slot.air = 0; drawn.push(slot); }
+              }
+              // Five caged lamps down the bore, each taking its light in turn.
+              for (let k = 0; k < 5; k++) {
+                const a = clamp01((dt - (0.3 + k * 0.7)) / 0.45) * g;
+                if (a <= 0.01) continue;
+                const lx = px + side * (dep + 28 + k * 38);
+                const ly = m.h * 0.74, lz = m.z;
+                const halo = add(C, [[lx, ly - 26, lz - 26], [lx, ly - 26, lz + 26],
+                                     [lx, ly + 26, lz + 26], [lx, ly + 26, lz - 26]],
+                                 ZERO8, "flat", `rgba(255,206,138,${(0.34 * a).toFixed(3)})`);
+                if (halo) { halo.lit = 1.3; halo.nolite = true; halo.air = 0; drawn.push(halo); }
+                const core = add(C, [[lx - side * 0.5, ly - 7, lz - 6], [lx - side * 0.5, ly - 7, lz + 6],
+                                     [lx - side * 0.5, ly + 7, lz + 6], [lx - side * 0.5, ly + 7, lz - 6]],
+                                 ZERO8, "flat", `rgba(255,240,214,${(0.95 * a).toFixed(3)})`);
+                if (core) { core.lit = 1.6; core.nolite = true; core.air = 0; drawn.push(core); }
+                // the cage: two bars and a top plate, dark against the glow
+                const bar = (zOff) => {
+                  const b = add(C, [[lx - side * 0.8, ly - 16, lz + zOff - 1.6],
+                                    [lx - side * 0.8, ly - 16, lz + zOff + 1.6],
+                                    [lx - side * 0.8, ly + 18, lz + zOff + 1.6],
+                                    [lx - side * 0.8, ly + 18, lz + zOff - 1.6]],
+                                ZERO8, "flat", "#191d22");
+                  if (b) { b.lit = lit * 0.7; b.nolite = true; b.air = 0; drawn.push(b); }
+                };
+                bar(-11); bar(11);
+                const plate = add(C, [[lx - side * 0.8, ly + 16, lz - 13],
+                                      [lx - side * 0.8, ly + 16, lz + 13],
+                                      [lx - side * 0.8, ly + 21, lz + 13],
+                                      [lx - side * 0.8, ly + 21, lz - 13]],
+                                  ZERO8, "flat", "#191d22");
+                if (plate) { plate.lit = lit * 0.7; plate.nolite = true; plate.air = 0; drawn.push(plate); }
+              }
+            }
+          }
         }
         if (UNDER) drawn.forEach((q) => { q.nolite = true; });
       } else if (shape === "glassfloor") {
@@ -5220,9 +5465,25 @@
            seconds, the way it plays its day. */
         const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
         const cyc = (T / 42) % 1;
-        const op = !ease ? 0 : cyc < 0.12 ? sm(cyc / 0.12)
+        const clockOp = !ease ? 0 : cyc < 0.12 ? sm(cyc / 0.12)
                  : cyc < 0.46 ? 1
                  : cyc < 0.58 ? sm(1 - (cyc - 0.46) / 0.12) : 0;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the roof runs its own
+           0→1→0 over 24 s while the real clock keeps ticking underneath, and the last half-second
+           blends back onto the clock's value so the pump's release at 24.5 s is invisible. No demo:
+           `op` is `clockOp` and every panel below is the clock's own frame, byte for byte. */
+        let op = clockOp;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 24.5) {
+              const env = dt < 6 ? sm(dt / 6) : dt < 18 ? 1
+                        : dt < 24 ? sm(1 - (dt - 18) / 6) : 0;
+              op = dt < 24 ? env : env + (clockOp - env) * ((dt - 24) / 0.5);
+            }
+          }
+        }
         const along = Math.abs(m.ry) > 45, N = 16;
         const ax = m.w * 0.5, bz = m.d * 0.5;
         // u runs east-west, v south (-) to north (+), as the table is laid out.
@@ -5971,6 +6232,48 @@
           else if (t < 2 * SAIL + BERTH) {
             run = REACH - 2 * REACH * sm((t - SAIL - BERTH) / SAIL); heading = -1;
           } else run = -REACH;
+        }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): one scripted crossing —
+           away from the slip, across, and back to where she lay — on the record's 16.5 s window.
+           The timetable above keeps ticking underneath and this never rewrites it: the last second
+           blends the hull back onto the timetable's own value, so the pump's release has no jump
+           in position, heading or berth. The start position is captured on the press frame (a
+           second press re-captures from wherever the first script had carried her). */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            if (m.el.__crossAt !== dAt) { m.el.__crossAt = dAt; m.el.__cross0 = run; }
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 16.5) {
+              const r0 = m.el.__cross0;
+              /* Where she sails: berthed, turn at the dock and cross (the timetable's own idiom —
+                 it flips `heading` only while resting on a slip); on a crossing, keep the end she
+                 is already making for, so the hull's `orient` never flips under her in open water
+                 (the wheelhouse would jump ends); moored-but-unmoving (reduced motion), pick the
+                 far half. Either way the outbound leg's heading matches the direction of travel. */
+              const far = berthed ? (r0 > 0 ? -REACH : REACH)
+                        : heading !== 0 ? (heading > 0 ? REACH : -REACH)
+                        : (r0 >= 0 ? -REACH : REACH);
+              const sRun = run, sHead = heading, sBerth = berthed;   // the timetable's frame
+              if (dt < 7) {                               // away from the slip
+                const k = sm(dt / 7);
+                run = r0 + (far - r0) * k;
+                heading = far >= r0 ? 1 : -1; berthed = false;
+              } else if (dt < 8.5) {                      // a beat at the far shore
+                run = far; berthed = true;
+              } else if (dt < 15.5) {                     // and back to where she lay
+                const k = sm((dt - 8.5) / 7);
+                run = far + (r0 - far) * k;
+                heading = r0 >= far ? 1 : -1; berthed = false;
+              } else {                                    // onto the timetable, invisibly
+                const k = sm(dt - 15.5);
+                run = r0 + (sRun - r0) * k;
+                heading = sHead; berthed = sBerth;
+              }
+            }
+          } else if (m.el.__cross0 !== undefined) {
+            delete m.el.__cross0; delete m.el.__crossAt;
+          }
         }
         const orient = heading < 0 ? -1 : 1, L = m.w, B = m.d, H = m.h;
         const cx = m.x + (along ? 0 : run), cz = m.z + (along ? run : 0);
@@ -8637,6 +8940,11 @@
           delete el.__demoAt;
           demoPulse = 0;
           if (recordEl) { delete recordEl.dataset.demoHold; recordEl.textContent = ""; }
+          /* One more frame, or the screen keeps the envelope's last pose: under
+             prefers-reduced-motion there is no idle pulse to repaint with, so a vending
+             machine would keep the slot it just vended from (001-3-4-complete, measured —
+             two shelf quads stayed missing until something else nudged the lane). */
+          nudge();
           return;
         }
         nudge();

@@ -182,6 +182,9 @@ DISTRICTS = [
              # of it takes a cool splash rather than a warm one, which is how you can tell the two
              # kinds of light apart with your back to them.
              "glow": [{"out": 38, "r": 130, "k": 0.95, "dy": 150, "tint": "rgba(196,226,255,0.5)"}],
+             # 001-3-4-complete: the machine's own mechanism — it vends a can through the port
+             # the shape already draws. Grounded in the hint: a lit shelf of cans IS the claim.
+             "demo": "vend",
              "title": "The vending machine on the Japanese half",
              "hint": "It is the one light that runs all day on this street: a machine with a lit "
                      "shelf of cans is what tells you the far half is Japan, and it says it without "
@@ -1251,6 +1254,9 @@ DISTRICTS = [
                      "the tower's scale; after dusk their floors light up."},
             {"id": "dome-rc", "kind": "dome", "x": -102, "z": 621.72, "y": 80, "ry": 0,
              "w": 111, "h": 47, "d": 111,
+             # 001-3-4-complete: the stadium's own mechanism — the retractable roof opens. The
+             # clock already cycles it; the press plays the whole move on demand (DEMOS.roof).
+             "demo": "roof",
              "title": "Rogers Centre, small",
              "hint": "West of the tower and a little south, as it stands: the stadium bowl under a roof "
                      "86 m high in four panels. The north panel is fixed; the two middle panels slide "
@@ -1313,6 +1319,9 @@ DISTRICTS = [
                      "the skyline faces."},
             {"id": "pool-lake", "kind": "pool", "x": -290, "z": 140, "y": 80, "ry": 0,
              "w": 130, "h": 4, "d": 200,
+             # 001-3-4-complete: wind crosses the harbour and still water answers in rings —
+             # the pool branch's own demo envelope (DEMOS.wind).
+             "demo": "wind",
              "title": "The lake, small",
              "hint": "Still water on a table. It reflects the hall's spots the way the real one "
                      "reflects the city."},
@@ -1327,8 +1336,17 @@ DISTRICTS = [
              "w": 38, "h": 14, "d": 26,
              "title": "A second island, small",
              "hint": "A second low island in the chain, beside the first."},
-            {"id": "boat-lake", "kind": "boat", "x": -290, "z": 140, "y": 83, "ry": 90,
+            # 001-3-4-complete T025: the berth moves north, off pool-lake's own button. The two
+            # records shared (x, z), and checkReach settles a tie to the later prop (`dist <=
+            # nearD`), so pool-lake could never answer from any stop or heading — a placement
+            # failure, fixed by placement. z 70 -> walk 203: the sails (±62) stay on the sheet
+            # (116..696), south of the islands (269+), and the ferry answers from stop 0's own
+            # heading while pool-lake answers stop 1's (-90, due west at the water).
+            {"id": "boat-lake", "kind": "boat", "x": -290, "z": 70, "y": 83, "ry": 90,
              "w": 36, "h": 12, "d": 12,
+             # 001-3-4-complete: the ferry's own mechanism — it crosses. The timetable keeps
+             # running underneath; the press plays one full crossing by hand (DEMOS.cross).
+             "demo": "cross",
              "title": "The ferry, small",
              "hint": "A white double-ended Island ferry with an open passenger deck, crossing north "
                      "and south between the city's shore (the far end of the table) and the islands "
@@ -2316,6 +2334,9 @@ DISTRICTS = [
             # lies along it.
             {"id": "portal-jb", "kind": "portal", "x": 118, "z": 593, "y": 0, "ry": -90,
              "w": 373, "h": 200, "d": 2,
+             # 001-3-4-complete: the branch's own mechanism — its lamps, one by one, receding to
+             # the daylight at the Cataract Portal (the sight note's own sentence).
+             "demo": "lamps",
              "title": "The way to the portals",
              "hint": "A second tunnel, to the south-east: the Cataract Portal opens off it 61 m "
                      "along, the Great Falls Portal 49 m further, each at the end of a 16 m spur "
@@ -2323,10 +2344,27 @@ DISTRICTS = [
             # The deck's front parapet: concrete with a pipe rail, the edge of the walk.
             {"id": "deckwall-jb", "kind": "deckwall", "x": 0, "z": 2172, "y": 0, "ry": 0,
              "w": 700, "h": 105, "d": 30,
+             # 001-3-4-complete: the deck's own weather — spray from the basin runs down the
+             # parapet, the hint's "basin 20 m below" made visible.
+             "demo": "spray",
              "title": "The upper deck",
              "hint": "The deck is 38 m under the rim at the foot of the cliff; the brink is 36 m over "
                      "your head and the basin 20 m below. The lower deck, 18 steps down, is shut in "
                      "deep winter for the ice."},
+            # 001-3-4-complete: the landing's lift — the descent the record's first line claims
+            # ("The lift descends through the bedrock"). A separate prop from `door-back` (the way
+            # out) because act() dispatches `leave` before `demo`: the exit can never demonstrate.
+            # On the left wall ahead of stop 0: in REACH (165 cm) from the stop's own view, and at
+            # the exit's turn-round yaw its facing factor is negative, so nearest-wins can never
+            # steal the way out (dist stop0→door-back 191 > stop0→lift 165 is safe *because* the
+            # lift is behind the visitor whenever they face the exit).
+            {"id": "lift-jb", "kind": "door", "lift": True, "x": -118, "z": 60, "y": 0, "ry": 90,
+             "w": 96, "h": 210, "d": 14, "leaf": "#4a4e52",
+             "demo": "descent",
+             "title": "The lift down",
+             "hint": "The landing's lift: it came down the 38 m through the bedrock to this tunnel, "
+                     "and its brushed doors stand shut on a lit cab. The way out is the other lift, "
+                     "behind you."},
         ],
         "surfaces": [
             {"side": -1, "z0": -55, "z1": 1931, "y0": 0, "y1": 200, "kind": "tunnelc"},
@@ -2636,6 +2674,9 @@ DISTRICTS = [
                      "the place, at the record's size."},
             {"id": "luna-island", "kind": "island", "x": -690, "z": 1400, "y": 0, "ry": 0,
              "w": 300, "h": 46, "d": 200, "solid": False,
+             # 001-3-4-complete: the island's own weather — mist off the crown, the moonbow's
+             # mist the hint names, with no moon to throw it.
+             "demo": "mist",
              "title": "Luna Island",
              "hint": "350 feet of dolostone between the American Falls and the Bridal Veil, named "
                      "for the moonbows the full moon used to throw into its mist — until the "
@@ -2695,6 +2736,9 @@ DISTRICTS = [
             # wall, and the gorge wall is *below* the crest.
             {"id": "channel-w", "kind": "pool", "x": -1500, "z": 2400, "y": -1900, "ry": 90,
              "w": 2700, "h": 14, "d": 10000, "solid": False,
+             # 001-3-4-complete: the channel's own mechanism — it runs (the pool branch's ring
+             # envelope), the hint's "it runs past the walk before it goes over".
+             "demo": "run",
              "title": "The channel between the island and the American bank",
              "hint": "The water the island splits: it runs past the walk before it goes over. Drawn "
                      "at the strip's measure, like every other distance on this page."},
@@ -2703,6 +2747,9 @@ DISTRICTS = [
             # foot had no surface to sit on.
             {"id": "plunge-w", "kind": "pool", "x": -4000, "z": 2400, "y": -1900, "ry": 90,
              "w": 1800, "h": 14, "d": 10000, "solid": False,
+             # 001-3-4-complete: the plunge pool's own mechanism — it churns where the falls
+             # land (the pool branch's ring envelope), the hint's "the water lands in a basin".
+             "demo": "churn",
              "title": "The pool under the American Falls",
              "hint": "The water lands in a basin of its own boulders rather than in the river, which "
                      "is why the American side is read as a fall onto rock and the Horseshoe as a "

@@ -193,10 +193,16 @@ export async function aim(page, yaw, { pitch = null, tol = 0.8, refuseOver = 1.2
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx + px, cy + py, { steps: 3 });
+    /* CDP's move+up in one burst races the renderer's pointermove batching: the lane sometimes sees
+       only the first of the three steps (a 420 px drag lands as 140 px = 9.1°, measured 2026-12-01
+       on rooms-niagara stop 8). Let every move reach the page before the button goes up. */
+    await sleep(60);
     await page.mouse.up();
     await sleep(260);
   };
-  for (let guard = 0; guard < 10; guard++) {
+  /* 30, not 10: with a partial drag the loop is still closed-loop (each turn re-reads the real
+     heading), so it converges -- 180° at the worst measured 9.1°/drag needs 20 turns. */
+  for (let guard = 0; guard < 30; guard++) {
     const s = await state(page);
     if (!s) break;
     const off = ((yaw - s.yaw + 540) % 360) - 180;
