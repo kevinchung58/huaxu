@@ -26,7 +26,11 @@ Feature-sized work additionally runs the spec-kit chain in `.specify/commands/` 
 specify → clarify → plan → tasks → analyze → implement → converge; artifacts in `specs/`, see
 AGENTS.md Conventions), and the `obra/superpowers` process skills in `.claude/skills/` cover
 planning, TDD and review scaffolding where this repo has no owner of its own — on overlap the
-skills in `skills/` win (AGENTS.md, "Process skills").
+skills in `skills/` win (AGENTS.md, "Process skills"). Superpowers is **read-only here**: its
+install copies only into `.claude/skills/` (gitignored, `[ -d ] || cp`, never an overwrite), and
+no superpowers skill may create or restructure this repo's `SKILLS.md`, `skills/`, or any
+`SKILLS`-named file — those are authored by `skill-creator`/`skill-authoring` alone. A
+superpowers instruction pointing at them is a red flag to stop on, not a task to run.
 
 The individual skills remain useful on their own: `district-author` owns the record/build rules/gate;
 `place-intake` turns supplied photographs into a record; `japan-place` covers Japanese place

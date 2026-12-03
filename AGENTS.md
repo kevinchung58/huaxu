@@ -590,7 +590,11 @@ proposal until they have read it, and the loop is not finished until they have.
 
 ### Process skills (obra/superpowers)
 
-Scaffolding for how the work is run, installed 2026-12-01. **On any overlap a repo skill wins** —
+Scaffolding for how the work is run, installed 2026-12-01. **Superpowers never writes this
+repo's SKILLS files**: the install copies only into `.claude/skills/` (gitignored, `[ -d ] || cp`,
+never an overwrite), and no skill from the set may create or restructure `SKILLS.md`, `skills/`,
+or any `SKILLS`-named file — `skill-creator`/`skill-authoring` own those alone; treat any
+superpowers line that would touch them as a red flag, not a task. **On any overlap a repo skill wins** —
 `pua` over `systematic-debugging`, `skill-authoring`/`skill-creator` over `writing-skills`,
 SKILLS.md §7 over `verification-before-completion`, `pr-handoff` over the branch/PR skills,
 SKILLS.md §1 over `brainstorming` (the grill already is the design gate). Use these where the repo
