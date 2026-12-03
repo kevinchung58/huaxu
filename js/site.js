@@ -7980,7 +7980,23 @@
       const limit = isMark ? LANDMARK_REACH : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH));
       if (dist > limit) return;
       const facing = dist < 4 ? 1 : (dx * fx + dd * fd) / dist;
-      if (facing < (isLook ? 0.2 : 0.35)) return;
+      /* P7-2: a look-only thing answers when its own footprint stands inside the frame the
+         visitor actually sees -- the renderer's own half-FOV (`clamp(0.6 / zoom, ...)`) widened
+         by the box's angular spread -- not when its centre merely faces within 78.5°. The old
+         `0.2` was wider than the screen: Niagara stop 5 heading 90 named the SkyWheel while the
+         frame held grass and the hotel, and Fukuoka stops 3/6 named the pool with the ripple
+         drawing outside the picture (uxwalk rows: WORDS/?!, pixel share 0%). A landmark keeps
+         the facing rule: its disc is fixed on the picture and it answers from anywhere the lane
+         can see it (the rule P7-3's arrival fix was measured against). The press pool keeps 0.35. */
+      if (isMark) {
+        if (facing < 0.2) return;
+      } else if (isLook) {
+        const half = clamp(0.6 / zoom, 0.34, 0.92);
+        const off = Math.atan2(dx, dd) - a();
+        const ang = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+        const spread = Math.atan2(Math.hypot(m.w, m.d) / 2, Math.max(dist, 1));
+        if (ang > half + spread) return;
+      } else if (facing < 0.35) return;
       // A tie is settled the way the old single pool settled it: the later prop wins, so a
       // model standing on its plinth is the thing you get, not the table it stands on.
       if (isMark) { if (dist <= markD) { mark = m; markD = dist; } return; }

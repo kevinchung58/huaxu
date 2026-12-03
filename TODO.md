@@ -61,7 +61,7 @@ exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--li
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
 **整段一次的實測時間**（2026-12-01，沙盒，43 條）：**108.5 分鐘**（最久 `audit-all` 2462 s、
 `verify-collision` 958 s、`verify-targets` 648 s、`tools/bench` 278 s、`verify-press` 276 s；當時
-`verify-demo` 與 `audit-all` 兩條是紅的，見 P7-4——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
+`verify-demo` 與 `audit-all` 兩條是紅的，見 P7-3——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
 （最久 `verify-collision` 770 s、`verify-island` 501 s、`tools/bench` 255 s、`verify-tables` 200 s）。
 2026-10-30 在本機量到約 64 分鐘（`verify-collision` 31.5 分鐘）——機器差很多，排時間用長的那個。
 
@@ -290,19 +290,12 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    轉向鈕。**驗收**：站主選了觸控的轉速之後（§4），`PART=3 sh bin/gate node .verify/_hands.mjs` 印出的
    「180 px 轉幾度」等於那個數字乘 180，且 `verify-feel`、`verify-look` 重跑（常數有四個地方在用，
    `skills/walk-input` §4）。
-2. **看不到的東西也在提示列上**：只能「看」的東西（`LOOK_KINDS`）的面向門檻是 `facing ≥ 0.2`，也就是
-   中心偏離視線 78° 以內都算；1024 × 768 的畫面左右各只有 29°。所以 Niagara stop 5 朝 90° 提示
-   「TRY · The Niagara SkyWheel」而畫面是草地與旅館（`_uxwalk`：`WORDS`，quads 143 → 143）；Fukuoka
-   stop 3、6 朝 90° 提示水池，按了漣漪畫在框外（`?!`，335 → 335、87 → 87）。門檻寬是為了身邊的大東西
-   （中心在框外、身體在框內），所以要改的是「框內看得到才算」而不是把 0.2 調大。**驗收**：
-   `ROOMS=rooms-niagara.html STOPS=5` 與 `ROOMS=rooms-fukuoka.html STOPS=3,6` 的 `_uxwalk` 沒有 `WORDS`／`?!`
-   列，且 `verify-box`、`verify-mirror`、`verify-ux` 不變。
-3. **瀏覽器那幾遍還是等牆上的鐘**：`_uxwalk` 等 700／2200 ms、閘門等 `sleep`。OpenAI 的
+2. **瀏覽器那幾遍還是等牆上的鐘**：`_uxwalk` 等 700／2200 ms、閘門等 `sleep`。OpenAI 的
    `develop-web-game` 要求 `window.advanceTime(ms)`、three.js 自己的截圖測試把 `performance.now` 凍住；
    這裡只有 jsdom 那一層有假時鐘（`tests/helpers/boot.cjs`、`tests/idle-pulse`）。後果是量到的：`verify-hour`
    Niagara 同一棵樹兩跑「超過 24 的格子」是 0 與 1（輪子在轉），`verify-demo` 5 只能判幀率、不能判 tick。
    **驗收**（要不要做見 §4）：`__walk` 多一個 `advance(ms)`，`_uxwalk` 同一頁連跑兩次 `presses.txt` 逐字相同。
-4. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
+3. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
    `FAIL on 3 of 8 pages (rooms, fukuoka, niagara)`（2462 s）。與改動前的樹 @eca364e 對跑，**兩邊同樣紅、
    同樣的旗標**——舊探針：rooms `planter-nakamise-2 + mirror-nakamise`、fukuoka `mart-crown + mart-base +
    osakashosen-mj + plinth-retrohighmart`、niagara `lights-c + plaza-ticket`；瞄準修好後的探針兩邊都只剩
@@ -320,10 +313,10 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 - **站點 6 的 A 字架要不要進畫面**（先量那條直線，不許先改後說）。
 - **Goat 的瀑布與 Toronto 的 falls 要不要也做地標盤**。
 - **觸控的轉頭速度**（§3 P7-1：現在橫掃一次 25°）。
-- **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-3：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
+- **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-2：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
 - **哪幾顆光暈要縮**（§3 P6-1：Street 巷底與門、Fukuoka 的三顆大光暈；`.preview/p6/sheet-all-night-*.png`）。
 - **prim 的 `a`／`dg` 要接上還是刪掉**（§3 P6-3）。
-- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-4：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
+- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-3：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
   `pipe-nakamise-w`、fukuoka 的 `mart-crown`／`mart-base`／`osakashosen-mj`／`plinth-retrohighmart`、
   niagara 的 `lights-c`／`plaza-ticket`——裁定「天生平進清單」還是「要修 prop」；判決會隨瞄準質量晃，
   先同探針兩跑一致再裁）。
