@@ -13,12 +13,12 @@
   `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`。
 - **分支**：工作在 Arena 的 session 分支上做，開 PR 進 `master`。PR #22 是站主 2026-11-17 把「要不要合併」交給
   代理決定之後合併的（合併前：整段閘門 41 支綠、`audit-all` 八頁綠、夜景與 `master` 並排看過）。之後的 PR
-  一樣要站主授權或明確交辦才合併。
-- **三層驗證**：`node --test`（24 支、83 條宣告，`# tests 177`，約 100 s；其中幾條會開 Chromium）→ `.verify/` 閘門 35 支（§2.3 的清單就是
-  「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，它讀的就是那份清單）→ 量具（§2.4，只在需要
+  一樣要站主授權或明確交辦才合併。現行 PR：**#24**（本分支，`001-3-4-complete`）。
+- **三層驗證**：`node --test`（24 支、83 條宣告，`# tests 177`，約 100 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支（§2.3 的清單就是
+  「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，它讀的就是那份清單，現在 43 條命令）→ 量具（§2.4，只在需要
   數字時跑）。效能看 `tools/bench.mjs`（§5.6）。
-- **規模**：頁面程式 4 支共 9,773 行（載入順序在 `bin/site-sources.json`；巷道的 9,247 行仍是一個 closure，§3 P3）、
-  產生器 7,550 行、`.verify` 103 支（其中閘門 35 支）、`skills/` 19 個。
+- **規模**：頁面程式 4 支共 10,087 行（載入順序在 `bin/site-sources.json`；巷道的 9,561 行仍是一個 closure，§3 P3）、
+  產生器 7,772 行、`.verify` 112 支（其中閘門 37 支）、`skills/` 19 個。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
   `tests/env.test.cjs` 對 `node_modules` 逐一核對。升版是一個有意的動作：改那一行、跑整段、把結果一起 commit。
@@ -59,16 +59,18 @@
 清單，所以清單不會跟磁碟漂移：磁碟上有一支 `verify-*` 而清單沒寫，或清單寫了磁碟沒有的，`--check` 直接
 exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--list`、`--only=walk,box`、`--skip=collision`、
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
-**整段一次的實測時間**（2026-11-14，沙盒）：37 條 **41.0 分鐘**（最久 `verify-collision` 770 s、
-`verify-island` 501 s、`tools/bench` 255 s、`verify-tables` 200 s）。2026-10-30 在本機量到約 64 分鐘
-（`verify-collision` 31.5 分鐘）——機器差很多，排時間用長的那個。
+**整段一次的實測時間**（2026-12-01，沙盒，43 條）：**108.5 分鐘**（最久 `audit-all` 2462 s、
+`verify-collision` 958 s、`verify-targets` 648 s、`tools/bench` 278 s、`verify-press` 276 s；當時
+`verify-demo` 與 `audit-all` 兩條是紅的，見 P7-5——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
+（最久 `verify-collision` 770 s、`verify-island` 501 s、`tools/bench` 255 s、`verify-tables` 200 s）。
+2026-10-30 在本機量到約 64 分鐘（`verify-collision` 31.5 分鐘）——機器差很多，排時間用長的那個。
 
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
 node --test                                    # `# tests 177`（24 支；jsdom 巷道 12 條——其中 3 條 `idle-pulse` 用假時鐘數 tick——、環境 7 條、`page-refs` 4 條讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
 node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄
-node .verify/verify-shapes.mjs                 # 248 個 prop 都有形
+node .verify/verify-shapes.mjs                 # 249 個 prop 都有形
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
 node .verify/verify-tables.mjs
@@ -78,8 +80,8 @@ node .verify/shader-lits.mjs                   # 6 個 shader program 完整
 node .verify/verify-walk.mjs                   # 213/213
 node .verify/verify-sources.mjs                # 10/10（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字）
 node .verify/verify-csslive.mjs                # 546 條選擇器：LIVE 400／RUNTIME 123／DORMANT 5／DEAD 0
-node .verify/verify-ux.mjs                     # 69/69（按壓的動詞表、文字只給 read）
-node .verify/verify-overlay.mjs                # 95/95（什麼可以蓋在走頁上、由哪個手勢）
+node .verify/verify-ux.mjs                     # 72/72（按壓的動詞表、文字只給 read）
+node .verify/verify-overlay.mjs                # 97/97（什麼可以蓋在走頁上、由哪個手勢）
 node .verify/verify-exit.mjs                   # 93/93（每一種進去都有訪客認得的出口；收合後焦點落在畫得出來的東西上）
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
 node .verify/verify-body.mjs                   # 73/73
@@ -96,7 +98,7 @@ sh bin/gate node .verify/verify-look.mjs          # 5 張桌子都量到
 sh bin/gate node .verify/verify-nowebgl.mjs       # 35/35
 sh bin/gate node .verify/verify-island.cjs        # 57 站都看得到東西（門檻：empty ≤ 60 %；約 8 分鐘）
 sh bin/gate node .verify/verify-mirror.mjs        # 看到的就是按到的（框與鏡像框各自碰到的暖色塊，整塊算）
-sh bin/gate node .verify/verify-box.mjs           # 75/75 框坐在自己畫素上、15/15 按壓（5 頁，約 3 分鐘；`SHIFT=40` 是反測）
+sh bin/gate node .verify/verify-box.mjs           # 76/76 框坐在自己畫素上、17/17 按壓（5 頁，約 3 分鐘；`SHIFT=40` 是反測）
 sh bin/gate node .verify/verify-motion.mjs
 sh bin/gate node .verify/verify-wheel.cjs         # 三張取最大（15 車廂）
 sh bin/gate node .verify/verify-hotel.cjs
@@ -126,7 +128,9 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   頂層名字、每個名字被幾個區塊讀、每個區塊幾行幾個名字；預設把四支接起來量，`FILE=js/site.js` 只看巷道；
   P3 就是靠它決定從哪個縫切）、`_scenehash.mjs`（**A/B 一支改動有沒有改到畫面**：把 `__walk.drawQuads` 的每個
   四邊形、相機、`threeStats` 排序後取 sha1，逐個 stop 印 SAME／DIFFERENT；不要用整張影格的差異判，讀
-  `skills/frame-evidence` §9e）、`_abdiff.mjs`（兩張影格的差異分佈＋門檻計數，**看**差異用它，判有沒有差異用
+  `skills/frame-evidence` §9e；**判 DIFFERENT 先看 ± rows**：兩跑一致的 ± rows 才是建置差異（新增 prop、
+  船位這種），座標微移或 quad 成員每跑都變的是動畫與到達雜訊——水面、霧重的頁同建置重跑 digest 就會不同；
+  `camera DIFFERENT` 但 digest 相同是次公分到達差，不算）、`_abdiff.mjs`（兩張影格的差異分佈＋門檻計數，**看**差異用它，判有沒有差異用
   `_scenehash`）、`_partsprobe.mjs`（四支是不是真的都載入、`__walk` 有沒有掛上、overlay 名字解不解析得到）、
   `_shadow.py`（P3 的價錢：340 個頂層名字裡有幾個在更深層被當成參數／區域變數重用——決定「能不能只靠
   改字拆 closure」，今天 20 個，`a` 一個就 45 處）、
@@ -135,7 +139,9 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   `verify-motion.mjs`、`audit-all.mjs`（一次載入量所有 prop 在**它被畫出來的那個最大視角**上的形：框是
   `--padx/--pady` 收回來的剪影、`visibility:hidden` 的視角不算（§5.8）；**診斷不是閘門**，`STRICT=1` 才是）、
   `cost-probe.mjs`、`make-cover.mjs`。
-- **手感與互動**：`_turnprobe.mjs`（真鍵盤事件的 tap／hold／drag，外加兩個帳本情境——緊接在放手之後的
+- **手感與互動**：`_demowalk.mjs`（**13 條 demo 迴路逐條走**：aim-first 走向每顆 pressable、按下去、看
+  demo 說不說話；19/19，報告 `.preview/demowalk-report.json`、影格 `.preview/demos/`，`ONLY=<id>` 單跑；
+  走 `sh bin/gate`）、`_turnprobe.mjs`（真鍵盤事件的 tap／hold／drag，外加兩個帳本情境——緊接在放手之後的
   tap、按著鍵失去視窗再回來——每一列都印「頁面自己的按鍵時鐘說該付多少」；`ROOMS=` 選頁）、
   `_backprobe.mjs`（真瀏覽器的 Back 契約＋七種收合之後焦點落在哪；印 `BACK CONTRACT OK/BROKEN`）、
   `_turn.mjs` / `_keys.mjs`、`_census.mjs`、`browser-check.py`（點擊真的落在地上；jsdom 沒有
@@ -300,6 +306,16 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    這裡只有 jsdom 那一層有假時鐘（`tests/helpers/boot.cjs`、`tests/idle-pulse`）。後果是量到的：`verify-hour`
    Niagara 同一棵樹兩跑「超過 24 的格子」是 0 與 1（輪子在轉），`verify-demo` 5 只能判幀率、不能判 tick。
    **驗收**（要不要做見 §4）：`__walk` 多一個 `advance(ms)`，`_uxwalk` 同一頁連跑兩次 `presses.txt` 逐字相同。
+5. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
+   `FAIL on 3 of 8 pages (rooms, fukuoka, niagara)`（2462 s）。與改動前的樹 @eca364e 對跑，**兩邊同樣紅、
+   同樣的旗標**——舊探針：rooms `planter-nakamise-2 + mirror-nakamise`、fukuoka `mart-crown + mart-base +
+   osakashosen-mj + plinth-retrohighmart`、niagara `lights-c + plaza-ticket`；瞄準修好後的探針兩邊都只剩
+   `pipe-nakamise-w`。這些 prop 不在 `001-3-4-complete` 的任何改動裡，是既有紅燈與 `flat-by-nature.json`
+   的豁免缺口，也印證 P6-4：**判決隨探針的瞄準質量動**（同建置、不同探針，旗標集不同）。`verify-demo` 的
+   同款瞄準紅已在探針裡修掉（`_aim.mjs`，20/20），這條沒有探針可修——平是真的平。**驗收**：
+   (a) 同一探針、同一頁連兩跑旗標一致；(b) 站主對 §4 那批 prop 裁定之後，`ROOMS=rooms.html,rooms-fukuoka.html,
+   rooms-niagara.html STRICT=1 sh bin/gate node .verify/audit-all.mjs` 兩跑都綠；
+   (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠。
 
 ## 4. 需要站主決定（代理不能替他決定）
 
@@ -311,6 +327,10 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 - **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-4：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
 - **哪幾顆光暈要縮**（§3 P6-1：Street 巷底與門、Fukuoka 的三顆大光暈；`.preview/p6/sheet-all-night-*.png`）。
 - **prim 的 `a`／`dg` 要接上還是刪掉**（§3 P6-3）。
+- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-5：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
+  `pipe-nakamise-w`、fukuoka 的 `mart-crown`／`mart-base`／`osakashosen-mj`／`plinth-retrohighmart`、
+  niagara 的 `lights-c`／`plaza-ticket`——裁定「天生平進清單」還是「要修 prop」；判決會隨瞄準質量晃，
+  先同探針兩跑一致再裁）。
 - **英文 CV PDF 與 ORCID iD**（`AGENTS.md` 的 backlog：站主提供檔案／網址後才加）。
 
 ## 5. 量到的常數與數字（不要重新發明）
