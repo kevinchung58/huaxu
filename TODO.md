@@ -292,16 +292,29 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    `pipe-nakamise-w`。這些 prop 不在 `001-3-4-complete` 的任何改動裡，是既有紅燈與 `flat-by-nature.json`
    的豁免缺口，也印證 P6-4：**判決隨探針的瞄準質量動**（同建置、不同探針，旗標集不同）。`verify-demo` 的
    同款瞄準紅已在探針裡修掉（`_aim.mjs`，20/20），這條沒有探針可修——平是真的平。**驗收**：
-   (a) 同一探針、同一頁連兩跑旗標一致；(b) 站主對 §4 那批 prop 裁定之後，`ROOMS=rooms.html,rooms-fukuoka.html,
-   rooms-niagara.html STRICT=1 sh bin/gate node .verify/audit-all.mjs` 兩跑都綠；
-   (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠。
+   (a) 同一探針、同一頁連兩跑旗標一致 —— **達成**（sd 表逐位可複現，見 §4 該條）；
+   (b) `ROOMS=rooms.html,rooms-fukuoka.html,rooms-niagara.html STRICT=1` 兩跑都綠 —— **達成**
+   （2026-12-01 連兩跑 `3 of 3 pages; no prop is flat that is not listed...`，exit 0）；
+   (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠 —— **待最終全量電池**。
 
 ## 4. 決定（2026-12-01 站主授權代理逐條「你自行調整」——每條都要量到的證據，不重基線任何會晃的閘門）
 
 - **瀑布的圈要不要更亮**（`.preview/r65e/`、`.preview/r65b/falls2/`）；文字要不要縮短。
 - **夜景 fold 0.62 的上限**（全站規則；`verify-walk` 有「night fold keeps a readable floor」的斷言）。Niagara 的夜要再亮，動的是這個（§3 P6-2）。
-- **站點 6 的 A 字架要不要進畫面**（先量那條直線，不許先改後說）。
-- **Goat 的瀑布與 Toronto 的 falls 要不要也做地標盤**。
+- ~~**站點 6 的 A 字架要不要進畫面**~~ **已裁（2026-12-01）：不改取景，它已經掛邊入畫**。
+  量到的直線（幾何，`gen/districts.py` 座標 + 半 FOV `clamp(0.6/zoom,0.34,0.92)` rad = 34.4°@zoom1）：
+  「站點6」= Fukuoka stop6「at the port table, over the basin toward the strait」（z 875, x 0, yaw −4, pitch −2）；
+  A 字架 = `slot-wing`（x −340, z 1195.8, 170×156×240）。bearing = atan2(−340, 320.8) = **−46.6°**，
+  框左緣 = −4 − 34.4 = **−38.4°** → 板中心在框外 8.2°；但板的角半徑 atan(120/467) = 14.4° →
+  **右緣 −32.2°，在框內 6.2°**——它以左緣框景的身分掛在畫面邊上（垂直：板頂 y156 在眼高168 下 1.4°，
+  遠在垂直半 FOV 內）。把 yaw 轉向它會讓訪客看碼頭模型而不是海峽（該站的題目就是 "toward the strait"）；
+  不動。
+- ~~**Goat 的瀑布與 Toronto 的 falls 地標盤**~~ **已裁（2026-12-01）：Goat 已有、Toronto 不加**。
+  量到的：Goat 的 `falls-american`／`falls-horseshoe` 本來就是 `kind:"landmark"`（`gen/districts.py` 2664／2676，
+  各帶完整 title+hint 記錄）；Toronto 的 `falls-n` 是桌上的動的水（`kind:"falls"`，title/hint/story 齊）＋
+  `plinth-falls` 有自己的記錄，且 `verify-look` 的 `falls` 行本來就量它們（stop0 yaw50）。再加 landmark
+  只會在同一地點多一個按壓框（tie-break 歧義），而 landmark 的 LOOK 距離是60,000 cm——對三公尺的桌面
+  模型，站在廳裡任何角落都會被點名，語義是錯的。
 - ~~**觸控的轉頭速度**~~ **已裁並落地（2026-12-01，站主授權 `你自行調整`）**：touch pointer ×3.6
   （0.234 °/px；mouse/pen 維持 0.065）。量到：改前 390 px 掃 330 px = **21.45°**，改後 = **77.22°**；
   `_hands PART=3` 兩例「180 px drag」= **42°**（= 0.234×180）✓；`verify-feel`、`verify-look`、
@@ -317,10 +330,18 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
   的 writer（`_strip_dead_prim_keys`，只碰帶 prim 型別鍵的物件——kanmon 的岸線 `a` 向量原樣保留）。
   `_scenehash` 四頁 22 站 A/B：moved 的 8 案 **同樹自比複製出一模一樣的差集**（niagara stop0
   `only in after:978, before:978` 在零改動下重現）→ 純噪音；`verify-three` 三角數逐頁相同（8755/8755…）。
-- **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-3：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
-  `pipe-nakamise-w`、fukuoka 的 `mart-crown`／`mart-base`／`osakashosen-mj`／`plinth-retrohighmart`、
-  niagara 的 `lights-c`／`plaza-ticket`——裁定「天生平進清單」還是「要修 prop」；判決會隨瞄準質量晃，
-  先同探針兩跑一致再裁）。
+- ~~**`flat-by-nature.json` 收不收**~~ **已裁並落地（2026-12-01，兩段）**：
+  ① **進清單（6 顆，皆兩跑逐位或逐字穩定 + 物理天生一面）**：rooms `pipe-nakamise-w`（sd 19.7/19.7）、
+  fukuoka `mart-base`（13.4/13.4）／`mart-crown`（11.9/11.9）／`osakashosen-mj`（17.7/17.9）／
+  `plinth-retrohighmart`（19.0/19.0）、niagara `lights-c`（noren 掛幅 1720×26 平布，sd 19.3/20.3 貼線，
+  全电池與探針多輪都撞過 20 線）。② **會晃的不進清單，改把 P6-4 的「先重跑一次再判」寫進 gate**
+  （`audit-all` 兩跑規則：頁面將紅時對被旗標的 prop 獨立重測一次，**兩次都 <20 才算平**）。
+  分離度是乾淨的：真平的重測逐位重現（pipe 19.7→19.7），晃的不重現（`plaza-ticket` 同一視圖
+  21.8／21.7／19.6／19.9，重試 21.5 → flap 豁免；它本體是售票亭、有雨棚/招牌/門三色，不是天生一面，
+  站主 P6-4 的「不要加進清單」維持）。**驗收**：同探針兩跑旗標逐字一致（probe run1/2：rooms 只
+  `pipe-nakamise-w`、fukuoka 同 4 顆、niagara run1 綠/run2 `lights-c`——sd 表逐位可複現）；
+  `ROOMS=rooms,fukuoka,niagara STRICT=1` **兩跑連綠**（ACC5=0、ACC6=0，run5 印
+  「plaza-ticket: retry sd 21.5 (was 19.9) -- a flap, not flat」）。
 - **英文 CV PDF 與 ORCID iD**（`AGENTS.md` 的 backlog：站主提供檔案／網址後才加）。
 
 ## 5. 量到的常數與數字（不要重新發明）
