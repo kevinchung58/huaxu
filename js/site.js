@@ -275,7 +275,11 @@
      photograph's arrival; 7000 cm/s puts the longest authored jump (Goat Island's Terrapin
      Point, 155 m) at the same 1.4 s instead of 94. */
   const GLIDE_T = 1.4, GLIDE_SPEED_MAX = 7000;
-  let zoom = 1, yaw = -4, pitch = -2, x = 0, depth = 60, height = 0, vy = 0;
+  /* The page's default head. Every stop either authors its own view (`data-view-yaw`/
+     `data-view-pitch`, measured in gen/districts.py) or returns here on click -- a stop never
+     keeps the head you happened to arrive with. */
+  const DEFAULT_YAW = -4, DEFAULT_PITCH = -2;
+  let zoom = 1, yaw = DEFAULT_YAW, pitch = DEFAULT_PITCH, x = 0, depth = 60, height = 0, vy = 0;
   let vx = 0, vd = 0, phase = 0, bob = 0, raf = 0, last = 0, here = -1, reach = null;
   let tickMs = 0;
   let tickCount = 0;   // every pass of `tick`, whoever asked for it (`__walk.ticks`; see `verify-demo` 5)
@@ -299,11 +303,11 @@
   // terrace. Absent, a glide keeps the walker's own x, as it always did.
   const stopX = stops.map((el) => { const v = el.style.getPropertyValue("--x"); return v ? parseFloat(v) : undefined; });
   const stopView = stops.map((el) => {
-    const view = (key) => {
+    const viewq = (key) => {
       const v = parseFloat(el.dataset[`view${key}`]);
       return Number.isFinite(v) ? v : null;
     };
-    return { yaw: view("Yaw"), pitch: view("Pitch"), h: view("H") };
+    return { yaw: viewq("Yaw"), pitch: viewq("Pitch"), h: viewq("H") };
   });
 
   /* ---- authored surfaces and the projection bridge ----
@@ -467,10 +471,10 @@
     c.fillStyle = "#70716e"; c.fillRect(0, 0, 128, 128);
     let seed = 1944;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const wrap = (x, y, r, draw) => {
+    const wrap = (x, y, r, drawq) => {
       for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) {
         if (x + dx + r < 0 || x + dx - r > 128 || y + dy + r < 0 || y + dy - r > 128) continue;
-        draw(x + dx, y + dy);
+        drawq(x + dx, y + dy);
       }
     };
     for (let i = 0; i < 16; i++) {
@@ -541,9 +545,9 @@
        between them, and a little spray crossing all of it. */
     let seed = 35071;                                  // a fresh tile is clear: nothing to clear
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const band = (x, w, stops) => {
+    const band = (x, w, stopq) => {
       const gr = c.createLinearGradient(x, 0, x + w, 0);
-      stops.forEach(([t, col]) => gr.addColorStop(t, col));
+      stopq.forEach(([t, col]) => gr.addColorStop(t, col));
       c.fillStyle = gr;
       c.fillRect(x, 0, w, 128);
       if (x + w > 128) c.fillRect(x - 128, 0, w, 128);
@@ -684,7 +688,7 @@
     c.fillStyle = "#dfe9e6"; c.fillRect(0, 0, 128, 128);
     let seed = 5700;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const blob = (x, y, r, col) => {
+    const blobq = (x, y, r, col) => {
       for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) {
         const px = x + dx, py = y + dy;
         if (px + r < 0 || px - r > 128 || py + r < 0 || py - r > 128) continue;
@@ -693,8 +697,8 @@
         c.fillStyle = gr; c.fillRect(px - r, py - r, 2 * r, 2 * r);
       }
     };
-    for (let i = 0; i < 26; i++) blob(rnd() * 128, rnd() * 128, 6 + rnd() * 16, `rgba(96,140,134,${(0.2 + rnd() * 0.3).toFixed(3)})`);
-    for (let i = 0; i < 30; i++) blob(rnd() * 128, rnd() * 128, 4 + rnd() * 10, `rgba(250,253,252,${(0.4 + rnd() * 0.4).toFixed(3)})`);
+    for (let i = 0; i < 26; i++) blobq(rnd() * 128, rnd() * 128, 6 + rnd() * 16, `rgba(96,140,134,${(0.2 + rnd() * 0.3).toFixed(3)})`);
+    for (let i = 0; i < 30; i++) blobq(rnd() * 128, rnd() * 128, 4 + rnd() * 10, `rgba(250,253,252,${(0.4 + rnd() * 0.4).toFixed(3)})`);
   };
   /* The upper river's rapids (round 35): above the Horseshoe the water runs fast and broken, white
      caps drawn out along the current over a blue-green that is the river's own (the flat colour it
@@ -728,9 +732,9 @@
     c.fillStyle = "#67635b"; c.fillRect(0, 0, 128, 128);
     let seed = 7349;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const rows = [0, 34, 58, 96, 128];
+    const rowq = [0, 34, 58, 96, 128];
     for (let r = 0; r < 4; r++) {
-      const y0 = rows[r], y1 = rows[r + 1];
+      const y0 = rowq[r], y1 = rowq[r + 1];
       let x = -Math.floor(rnd() * 30);
       while (x < 128) {
         const w = 26 + Math.floor(rnd() * 34), t = rnd();
@@ -1524,7 +1528,7 @@
   // instead of being stopped by a diagonal bump. Floor graphics, glass floors and stairs are not
   // solids: only the props the generator explicitly classifies as physical enter this list.
   const colliders = meta.filter((m) => m.solid).map((m) => {
-    const a = (m.ry * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const ang = (m.ry * Math.PI) / 180, c = Math.cos(ang), s = Math.sin(ang);
     const hx = (m.w * Math.abs(c) + m.d * Math.abs(s)) / 2 + PLAYER_RADIUS;
     const hz = (m.w * Math.abs(s) + m.d * Math.abs(c)) / 2 + PLAYER_RADIUS;
     return { x: m.x, z: m.z, w: m.w, d: m.d, c, s,
@@ -1554,22 +1558,22 @@
         // full-length diagonal of the first cut sealed the journey lane at both ends — V2 caught it.
         const q0 = pts[i], q1 = pts[(i + 1) % pts.length];
         if (Math.abs(q0[1] - base) > 30 || Math.abs(q1[1] - base) > 30) continue;
-        let a = [q0[0], q0[2]], b2 = [q1[0], q1[2]];
-        if (Math.max(a[1], b2[1]) < MIN_D - 4 || Math.min(a[1], b2[1]) > MAX_D + 4) continue;
-        if (a[0] < b2[0]) { const t = a; a = b2; b2 = t; }          // a is now the +x end
+        let pa = [q0[0], q0[2]], b2 = [q1[0], q1[2]];
+        if (Math.max(pa[1], b2[1]) < MIN_D - 4 || Math.min(pa[1], b2[1]) > MAX_D + 4) continue;
+        if (pa[0] < b2[0]) { const t = pa; pa = b2; b2 = t; }          // a is now the +x end
         const x0 = -WALL - 4, x1 = WALL + 4;
-        if (a[0] > x1) { const t = (x1 - b2[0]) / (a[0] - b2[0] || 1); a = [x1, b2[1] + (a[1] - b2[1]) * t]; }
-        if (b2[0] < x0) { const t = (x0 - a[0]) / (b2[0] - a[0] || 1); b2 = [x0, a[1] + (b2[1] - a[1]) * t]; }
-        if (a[0] <= b2[0]) continue;                                 // the segment never enters the lane
-        const len = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
+        if (pa[0] > x1) { const t = (x1 - b2[0]) / (pa[0] - b2[0] || 1); pa = [x1, b2[1] + (pa[1] - b2[1]) * t]; }
+        if (b2[0] < x0) { const t = (x0 - pa[0]) / (b2[0] - pa[0] || 1); b2 = [x0, pa[1] + (b2[1] - pa[1]) * t]; }
+        if (pa[0] <= b2[0]) continue;                                 // the segment never enters the lane
+        const len = Math.hypot(b2[0] - pa[0], b2[1] - pa[1]);
         if (len < 10 || len > WALL) continue;
         //  len > WALL is the cross-section tell: a floor wall may lean into the lane, but nothing
         //  real spans more than its half-width from inside the lane — the journey tunnel runs under
         //  the gorge rim, whose deck-side retaining walls project diagonally ACROSS the tunnel frame
         //  (10 m of "wall" over a 2.4 m lane); accepting them sealed the rail stops V2 just caught.
-        const ang = Math.atan2(b2[1] - a[1], b2[0] - a[0]);         // segment heading in lane space
+        const ang = Math.atan2(b2[1] - pa[1], b2[0] - pa[0]);         // segment heading in lane space
         const th = 6;                                                // 3 cm of relief each side of the face
-        colliders.push({ x: (a[0] + b2[0]) / 2, z: (a[1] + b2[1]) / 2, w: len, d: th,
+        colliders.push({ x: (pa[0] + b2[0]) / 2, z: (pa[1] + b2[1]) / 2, w: len, d: th,
                          c: Math.cos(ang), s: Math.sin(ang) });
       }
     }
@@ -1652,12 +1656,12 @@
           && prop.z >= b.minD && prop.z <= b.maxD);
         if (table) {
           // Collider bounds already include PLAYER_RADIUS; this small extra gap is just steering slack.
-          const pad = 4;
+          const padq = 4;
           const approaches = [
-            { x: table.minX - pad, depth: prop.z },
-            { x: table.maxX + pad, depth: prop.z },
-            { x: prop.x, depth: table.minD - pad },
-            { x: prop.x, depth: table.maxD + pad },
+            { x: table.minX - padq, depth: prop.z },
+            { x: table.maxX + padq, depth: prop.z },
+            { x: prop.x, depth: table.minD - padq },
+            { x: prop.x, depth: table.maxD + padq },
           ].map((p) => ({ x: clamp(p.x, -halfAt(depth), halfAt(depth)),
                           depth: clamp(p.depth, MIN_D, MAX_D) }))
             .filter((p) => !collidesAt(p.x, p.depth))
@@ -1675,9 +1679,9 @@
               return { ...p, distance, clear: !blockedByCloserProp };
             });
           const approach = approaches.find((p) => p.distance < REACH && p.clear)
-            || approaches.sort((a, b) => a.distance - b.distance)[0];
+            || approaches.sort((pa, b) => pa.distance - b.distance)[0];
           if (approach) { x = approach.x; depth = approach.depth; }
-          else { x = clamp(prop.x, -halfAt(depth), halfAt(depth)); depth = clamp(table.minD - pad, MIN_D, MAX_D); }
+          else { x = clamp(prop.x, -halfAt(depth), halfAt(depth)); depth = clamp(table.minD - padq, MIN_D, MAX_D); }
         } else if (Math.abs(prop.x) > halfAt(prop.z) - 42) {
           x = clamp(prop.x - Math.sign(prop.x) * 90, -halfAt(depth), halfAt(depth));
           depth = clamp(prop.z, MIN_D, MAX_D);
@@ -1724,15 +1728,15 @@
     let i0 = 0, i1 = 1, i2 = 2;
     const n = p.length;
     if (n > 3) {
-      const tri = (a, b, c) => Math.abs((uv[b][0] - uv[a][0]) * (uv[c][1] - uv[a][1]) -
-                                        (uv[c][0] - uv[a][0]) * (uv[b][1] - uv[a][1]));
+      const tri = (ang, b, c) => Math.abs((uv[b][0] - uv[ang][0]) * (uv[c][1] - uv[ang][1]) -
+                                        (uv[c][0] - uv[ang][0]) * (uv[b][1] - uv[ang][1]));
       let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
       for (let i = 0; i < n; i++) {
         u0 = Math.min(u0, uv[i][0]); u1 = Math.max(u1, uv[i][0]);
         v0 = Math.min(v0, uv[i][1]); v1 = Math.max(v1, uv[i][1]);
       }
       if (tri(0, 1, 2) < 0.25 * (u1 - u0) * (v1 - v0)) {
-        const d2 = (a, b) => (uv[a][0] - uv[b][0]) ** 2 + (uv[a][1] - uv[b][1]) ** 2;
+        const d2 = (pa, b) => (uv[pa][0] - uv[b][0]) ** 2 + (uv[pa][1] - uv[b][1]) ** 2;
         let far = -1;
         for (let i = 1; i < n; i++) if (d2(i, 0) > far) { far = d2(i, 0); i1 = i; }
         far = -1;
@@ -1888,8 +1892,8 @@
       return hex;
     }
     const to = k >= 0 ? [255, 238, 208] : [10, 17, 40];
-    const a = Math.abs(k);
-    return `rgb(${c.map((v, i) => Math.round(v + (to[i] - v) * a)).join(",")})`;
+    const ang = Math.abs(k);
+    return `rgb(${c.map((v, i) => Math.round(v + (to[i] - v) * ang)).join(",")})`;
   };
   /* Two authored colours, blended. `mix` can only push a colour toward warm white or the void's navy,
      which is enough for a shade and not enough for a sky: a sky that goes from a deep blue overhead to
@@ -1996,9 +2000,9 @@
        and their bars would only cost fills (the hall measured 6347 fills a frame with them, against
        1319 for the old table and 2707 for the busiest other page). */
     const dist = Math.hypot(C.x - m.x, C.eye - (m.y + m.h / 2), C.z - m.z) || 1;
-    const ppm = (focal * k) / dist, seen = (metres, px = 0.8) => metres * ppm >= px;
-    const a = ((m.ry || 0) * Math.PI) / 180;
-    const ux = Math.cos(a), uz = Math.sin(a), nx = Math.sin(a), nz = -Math.cos(a);
+    const ppm = (focal * k) / dist, seen = (metq, px = 0.8) => metq * ppm >= px;
+    const ang = ((m.ry || 0) * Math.PI) / 180;
+    const ux = Math.cos(ang), uz = Math.sin(ang), nx = Math.sin(ang), nz = -Math.cos(ang);
     const P = (u, v, y) => [m.x + (ux * u + nx * v) * k, m.y + y * k, m.z + (uz * u + nz * v) * k];
     const Nw = (du, dv) => [ux * du + nx * dv, 0, uz * du + nz * dv];
     const sees = (p, n) => n[0] * (C.x - p[0]) + n[1] * (C.eye - p[1]) + n[2] * (C.z - p[2]) > 0;
@@ -2020,10 +2024,10 @@
       return q;
     };
     const late = (q, d) => { if (q && d) q.sz = (q.sz ?? q.z) + d; return q; };
-    const newell = (W) => {
+    const newell = (Wq) => {
       let x = 0, y = 0, z = 0;
-      for (let i = 0; i < W.length; i++) {
-        const p = W[i], q = W[(i + 1) % W.length];
+      for (let i = 0; i < Wq.length; i++) {
+        const p = Wq[i], q = Wq[(i + 1) % Wq.length];
         x += (p[1] - q[1]) * (p[2] + q[2]); y += (p[2] - q[2]) * (p[0] + q[0]); z += (p[0] - q[0]) * (p[1] + q[1]);
       }
       const l = Math.hypot(x, y, z) || 1;
@@ -2031,14 +2035,14 @@
     };
     // A planar face given as [u, v, y] points; its outer side is decided against a point inside.
     const face = (pts, col, inside, l = 1, d = 0) => {
-      const W = pts.map((p) => P(p[0], p[1], p[2]));
-      let n = newell(W);
-      const c = [0, 1, 2].map((i) => W.reduce((s, p) => s + p[i], 0) / W.length);
+      const Wq = pts.map((p) => P(p[0], p[1], p[2]));
+      let n = newell(Wq);
+      const c = [0, 1, 2].map((i) => Wq.reduce((s, p) => s + p[i], 0) / Wq.length);
       const I = P(inside[0], inside[1], inside[2]);
       if (n[0] * (c[0] - I[0]) + n[1] * (c[1] - I[1]) + n[2] * (c[2] - I[2]) < 0) n = n.map((x) => -x);
       if (!sees(c, n)) return null;
       const keep = parent; parent = null;
-      const q = late(put(W, mix(col, tone(n)), lit * l), d);
+      const q = late(put(Wq, mix(col, tone(n)), lit * l), d);
       parent = keep;
       return q;
     };
@@ -2123,7 +2127,7 @@
     const GLASS = "#222a35";
     /* A window: its surround, dark glass by day and lamplight from this building's moment on, and the
        bars that make it a sash and not a slot. w x h is the opening; o.rise arches its head. */
-    const win = (f, tc, w, y0, h, o = {}) => {
+    const winq = (f, tc, w, y0, h, o = {}) => {
       if (!seen(w, 1.4)) return;
       f.at(tc);
       const hw = w / 2, s = o.fw ?? 0.2, rise = o.rise || 0;
@@ -2253,12 +2257,12 @@
            roofCol, [uc, vt, yS], 1, d - 1);
       if (fq && o.glass !== false) {
         const f = plane(uc - hw, vf, fq), ww = w * 0.56;
-        win(f, hw, ww, yS + h * 0.18, h * 0.8 + (o.round ? (yA - yT) * 0.5 : 0),
+        winq(f, hw, ww, yS + h * 0.18, h * 0.8 + (o.round ? (yA - yT) * 0.5 : 0),
             { frame: o.frame, fw: 0.1, rise: o.round ? ww / 2 : 0, lamp: o.lamp ?? 0.6 });
         done();
       }
     };
-    return { k, P, put, face, walls, rect, band, opening, disc, win, roof, inset, lid, frustum, ngon,
+    return { k, P, put, face, walls, rect, band, opening, disc, win: winq, roof, inset, lid, frustum, ngon,
              spire, dome, spike, late, plane, done, dormer, seen, NL, mix, tone };
   };
 
@@ -2352,6 +2356,30 @@
     carousel: { hold: CAROUSEL_ROUND + 0.5, say: "The carousel takes one quick round: ten seconds, the horses "
       + "rising and falling faster, then back to its own pace." },
     open: { hold: 24.5, say: "The demonstration runs: the leaves rise, a boat takes the opening, the leaves fall." },
+    /* 001-3-4-complete: one row per new `demo` value, same rule as above — a key with no row
+       would speak another model's sentence. hold = the branch's window + half a second. */
+    vend: { hold: 2.5, say: "The machine vends: a can leaves the shelf, drops through the port, and is done." },
+    shutter: { hold: 6.5, say: "The shutter goes up on the Asakusa Emaki — morning, played backwards from seven — "
+      + "and comes down again over the dark bay." },
+    post: { hold: 3.0, say: "The slot flap gives, takes the card, and shuts: the one thing a postbox does." },
+    roof: { hold: 24.5, say: "The roof opens: the two middle panels slide north and stack over the fixed one, "
+      + "the south panel swings in behind them — twenty minutes of the real stadium, "
+      + "twenty-four seconds of the model's." },
+    wind: { hold: 4.5, say: "A wind crosses the harbour and the lake takes it: rings out of the middle, gone." },
+    cross: { hold: 16.5, say: "The ferry crosses: away from the slip, across, and back to where she lay — "
+      + "the timetable's own run, played once by hand." },
+    lamps: { hold: 5.5, say: "Down the branch the caged lamps come up one by one, "
+      + "to the daylight at the Cataract Portal, 61 m along." },
+    spray: { hold: 4.5, say: "Spray runs down the parapet from the rim overhead — the deck's own weather, "
+      + "38 m under the brink — and the concrete takes it." },
+    descent: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down the 38 m through "
+      + "the bedrock, and stands ready to climb it again." },
+    churn: { hold: 4.5, say: "Where the American Falls land, the plunge pool boils back: "
+      + "rings off the impact, widening, gone." },
+    run: { hold: 4.5, say: "The channel runs past the walk the way it always does before it goes over — "
+      + "one pulse of the current, and still." },
+    mist: { hold: 4.0, say: "Mist lifts off the island's crown and thins — the moonbow's own weather, "
+      + "with no moon to throw it." },
   };
   let hourPref = "day";
   let hourPhaseSet = 0.5;
@@ -2876,8 +2904,8 @@
             [ym.x - 7, wy + ym.sphere - ym.r, ym.z]], "#8796a6", 0.7, 0.18);
         const sp = [];
         for (let i = 0; i < 14; i++) {
-          const a = (i / 14) * Math.PI * 2;
-          sp.push([ym.x + Math.cos(a) * ym.r, wy + ym.sphere + Math.sin(a) * ym.r, ym.z - 1]);
+          const ang = (i / 14) * Math.PI * 2;
+          sp.push([ym.x + Math.cos(ang) * ym.r, wy + ym.sphere + Math.sin(ang) * ym.r, ym.z - 1]);
         }
         S0(sp, nightK > 0.3 ? "#d9ecf6" : "#9fb6c6", nightK > 0.3 ? 1.4 : 0.8, 0.16);
         S0([[ym.x - 2, wy + ym.sphere + ym.r, ym.z], [ym.x + 2, wy + ym.sphere + ym.r, ym.z],
@@ -2923,7 +2951,7 @@
         const hl = sh.len / 2, hb = sh.len / 14, hh = sh.len / 12;
         const fade = Math.min(1, Math.min(t, 1 - t) * 8);
         const air = 0.1 + (1 - fade) * 0.5;
-        const p = (a, b, y) => [x + ux * a - uz * b, wy + y, z + uz * a + ux * b];
+        const p = (pa, b, y) => [x + ux * pa - uz * b, wy + y, z + uz * pa + ux * b];
         S0([p(-hl, -hb, 0), p(hl * 0.8, -hb, 0), p(hl * 0.8, -hb, hh), p(-hl, -hb, hh)], "#2a2f38", 0.7, air);
         S0([p(hl * 0.8, -hb, 0), p(hl, 0, 0), p(hl, 0, hh), p(hl * 0.8, -hb, hh)], "#262b33", 0.7, air);
         S0([p(-hl, -hb, hh), p(hl * 0.8, -hb, hh), p(hl, 0, hh), p(hl * 0.8, hb, hh), p(-hl, hb, hh)], "#5b6470", 0.7, air);
@@ -3188,12 +3216,12 @@
         for (let i = 0; i < panes; i++) {
           const px = paneLeft + ((i + 0.5) / panes) * paneSpan;
           const ww = Math.min(34, paneSpan / (panes * 1.7));
-          const win = add(C, [[px - ww / 2, hb.y + 108, sh.z - 1], [px + ww / 2, hb.y + 108, sh.z - 1],
+          const winq = add(C, [[px - ww / 2, hb.y + 108, sh.z - 1], [px + ww / 2, hb.y + 108, sh.z - 1],
                               [px + ww / 2, hb.y + 127, sh.z - 1], [px - ww / 2, hb.y + 127, sh.z - 1]],
                           ZERO8, "flat", dl > 0.2 ? "#557c90" : "#ffd9a0");
-          if (win) {
-            win.air = 0.1; win.lit = dl > 0.2 ? 0.34 : 1.5; win.daygain = 0.12;
-            if (dl <= 0.2) win.nolite = true;
+          if (winq) {
+            winq.air = 0.1; winq.lit = dl > 0.2 ? 0.34 : 1.5; winq.daygain = 0.12;
+            if (dl <= 0.2) winq.nolite = true;
           }
         }
         const fx = sh.x + sh.l * 0.02;
@@ -3370,7 +3398,7 @@
     // not painted at all, because the cladding will be. Anything less than full coverage keeps it, so
     // a half-dressed wall shows plaster behind the shutter rather than the void.
     const cladCovers = (side, z0, z1) => {
-      const rows = surfaces.filter((sc) => sc.side === side && sc.z0 < z1 && sc.z1 > z0).sort((a, b) => a.y0 - b.y0);
+      const rowq = surfaces.filter((sc) => sc.side === side && sc.z0 < z1 && sc.z1 > z0).sort((pa, b) => pa.y0 - b.y0);
       let y = 0;
       /* Round 59: "covers the wall" had to mean *covers the wall*, and 20 cm was enough to stop it.
 
@@ -3383,7 +3411,7 @@
          of the gap between the parapet's height and the ceiling's. A hand's breadth is the
          tolerance; anything shorter than that is not a wall a visitor can see. */
       const TOP = WALL_TOP - 24;
-      for (const r of rows) {
+      for (const r of rowq) {
         if (r.y0 > y + 0.01) break;
         if (r.y1 > y) y = r.y1;
         if (y >= TOP) return true;
@@ -3464,10 +3492,10 @@
       const z1 = Math.min(z + SEG, Z_FAR);
       const zc = (z + z1) / 2;
       // round 52: the lane's half is per-slice (the plaza widens the corridor where the place does)
-      const W = halfAt(zc);
+      const Wq = halfAt(zc);
       [-1, 1].forEach((side) => {
         if (surfaces.length && cladCovers(side, z, z1)) return;
-        const px = side * W;
+        const px = side * Wq;
         const q = add(C, [[px, 0, z], [px, 0, z1], [px, WALL_TOP, z1], [px, WALL_TOP, z]],
                       [z * DPM, 0, z1 * DPM, 0, z1 * DPM, -WALL_TOP * DPM, z * DPM, -WALL_TOP * DPM],
                       "pat", (WALLMAT && PATS[WALLMAT]) || tilePat);
@@ -3490,7 +3518,7 @@
           lidQuad([[xa, ya, z], [xb, yb, z], [xb, yb, z1], [xa, ya, z1]], z, z1, zc, (ya + yb) / 2);
         }
       }
-      const cl = OPEN || VAULT ? null : lidQuad([[-W, CEIL, z], [W, CEIL, z], [W, CEIL, z1], [-W, CEIL, z1]], z, z1, zc, CEIL);
+      const cl = OPEN || VAULT ? null : lidQuad([[-Wq, CEIL, z], [Wq, CEIL, z], [Wq, CEIL, z1], [-Wq, CEIL, z1]], z, z1, zc, CEIL);
       if (cl && !LID) cl.lit = AMBIENT * 0.8;   // out of the bulbs' reach, and it should look that way
     }
     /* The wall the lane runs into is the largest single surface in the deepest frame, and it was the
@@ -3845,8 +3873,8 @@
            own corners, so a block turned to the lane is windowed on the side the lane sees — a
            stone sill under each, and a cornice along the top. Nothing here is lettered. */
         if (m.win) {
-          const rows = Math.max(1, m.win | 0), cols = Math.max(1, m.wincol || 3);
-          const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+          const rowq = Math.max(1, m.win | 0), cols = Math.max(1, m.wincol || 3);
+          const lerp = (pa, b, t) => [pa[0] + (b[0] - pa[0]) * t, pa[1] + (b[1] - pa[1]) * t, pa[2] + (b[2] - pa[2]) * t];
           facesOf(m).forEach((f) => {
             if (f.n[1] !== 0) return;                       // walls, not the lid
             const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
@@ -3861,13 +3889,13 @@
                                at(1, 0.965).map((v, i) => i === 1 ? v - 2 : v),
                                at(1, 1), at(0, 1)], ZERO8, "flat", mix(base, -0.26));
             if (cq) { cq.lit = lit * 0.92; drawn.push(cq); }
-            for (let r = 0; r < rows; r++) {
+            for (let r = 0; r < rowq; r++) {
               for (let c = 0; c < cols; c++) {
                 const u0 = 0.12 + (c + 0.14) * (0.76 / cols), u1 = u0 + (0.76 / cols) * 0.64;
                 /* The top storey only: the front's own box and awning cover the bottom two and a
                    half metres of these walls from the street, so windows there would be joinery
                    nailed up behind a shopfront. */
-                const v0 = 0.46 + r * (0.46 / rows), v1 = v0 + (0.32 / rows);
+                const v0 = 0.46 + r * (0.46 / rowq), v1 = v0 + (0.32 / rowq);
                 const w = add(C, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], ZERO8, "flat",
                               blendHex("#22303f", "#93a6b8", DAY() * 0.55));
                 if (w) { w.lit = 0.9; drawn.push(w); }
@@ -3902,6 +3930,39 @@
           part(-19, 9, 40, base, false);                                   // the cap
           part(-10, 12, 14, base, false);                                  // the finial
         }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the deck's own weather
+           — spray from the basin sheets down the parapet and dries — on the record's 4.5 s window.
+           The task's original plan said "add a `deckwall` shape branch"; the premise was wrong
+           (research.md row 9: deckwall has fallen to the *plane* fallback — in fact SHAPE has
+           mapped it to `box` since round 33, with MATS.concrete on its faces, and the day page's
+           cast shadow keys off `shape === "box"`). A new shape would have silently dropped that
+           shadow and moved the A/B hash. So the sheet lives here instead, double-gated on the
+           kind and on `__demoAt`: with no press, this block never builds a quad and every byte
+           is the static parapet the box branch has always drawn. */
+        if (kind === "deckwall" && m.el && m.el.__demoAt) {
+          const dt = (performance.now() - m.el.__demoAt) / 1000;
+          if (dt >= 0 && dt < 4.5) {
+            const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+            // The sheet runs from the rim down over ~2.5 s; then the stone shows through as it
+            // dries, everything gone before the pump releases the window at 4.5 s.
+            const front = clamp01(dt / 2.5);
+            const fade = dt < 2.5 ? 1 : clamp01((4.5 - dt) / 2);
+            const zf = m.z - m.d / 2 - 0.6;               // proud of the lane-facing face
+            const yTop = m.y + m.h, yLead = yTop - (yTop - m.y) * front;
+            const hw = m.w * 0.47;
+            if (yTop - yLead > 2 && fade > 0.02) {
+              const sheet = add(C, [[m.x - hw, yLead, zf], [m.x + hw, yLead, zf],
+                                    [m.x + hw, yTop, zf], [m.x - hw, yTop, zf]],
+                               ZERO8, "flat", `rgba(214,230,244,${(0.4 * fade).toFixed(3)})`);
+              if (sheet) { sheet.lit = lit * 1.2; sheet.air = 0; drawn.push(sheet); }
+              // the leading edge, where the water actually is
+              const lip = add(C, [[m.x - hw, yLead - 5, zf - 0.3], [m.x + hw, yLead - 5, zf - 0.3],
+                                  [m.x + hw, yLead + 3, zf - 0.3], [m.x - hw, yLead + 3, zf - 0.3]],
+                             ZERO8, "flat", `rgba(236,246,252,${(0.62 * fade).toFixed(3)})`);
+              if (lip) { lip.lit = lit * 1.35; lip.air = 0; drawn.push(lip); }
+            }
+          }
+        }
       } else if (shape === "signboard") {
         /* Round 64: a marquee is a lit board on a building, and it needs something to hold it up.
 
@@ -3934,9 +3995,9 @@
         const ez = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
         const NL = m.liton ? NIGHT() * ez((np - (m.liton - 0.7) / 0.6) / 0.05) : NIGHT();
         // the face: a plate lit from within after dark, and a painted board by day
-        const plate = Q([P(-half, dep, y0), P(half, dep, y0), P(half, dep, y1), P(-half, dep, y1)],
+        const platq = Q([P(-half, dep, y0), P(half, dep, y0), P(half, dep, y1), P(-half, dep, y1)],
           blendHex(base, "#ffe0a8", NL * 0.82), 0.66 + 0.78 * NL, true);
-        if (plate) plate.self = NL;          // as far up as its own phase says, and no further
+        if (platq) platq.self = NL;          // as far up as its own phase says, and no further
         // the frame: a lip round the face, so the board is joinery and not a rectangle of colour
         Q([P(-half - 4, dep + 2, y1 - 10), P(half + 4, dep + 2, y1 - 10),
            P(half + 4, dep + 2, y1 + 4), P(-half - 4, dep + 2, y1 + 4)], mix(base, 0.16), lit);
@@ -4079,12 +4140,21 @@
           "#1d2b3a", 1.1, true);
         Q([P(-gu, gy0, -2.4), P(gu, gy0, -2.4), P(gu, gy1, -2.4), P(-gu, gy1, -2.4)],
           "#33506c", 1.28, true);
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): a can leaves the
+           top shelf's middle slot, drops through the delivery port and is gone — the machine's
+           own mechanism on the record's 2.5 s window. The slot it left stays empty for the
+           window, and when the pump lets go every byte is the static machine again. */
+        const dAt = m.el && m.el.__demoAt;
+        const vendT = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const vendFly = vendT >= 0 && vendT < 2;            // the can is in the air
+        const vendGone = vendT >= 2 && vendT < 2.5;         // it went through; slot stays empty
         // three shelves, three cans a row with a band round each, and not one of them labelled
         for (let r = 0; r < 3; r++) {
           const y = gy0 + (gy1 - gy0) * (0.18 + r * 0.27);
           Q([P(-gu, y - 3, -2.2), P(gu, y - 3, -2.2), P(gu, y - 1, -2.2), P(-gu, y - 1, -2.2)],
             "#8fa8c4", 1.4);
           for (let i = 0; i < 3; i++) {
+            if (r === 2 && i === 1 && (vendFly || vendGone)) continue;   // it is the can that falls
             const u = -gu + 14 + i * ((2 * gu - 28) / 2);
             Q([P(u - 8, y + 2, -2.8), P(u + 8, y + 2, -2.8), P(u + 8, y + 24, -2.8),
                P(u - 8, y + 24, -2.8)], i % 2 ? "#f2f8ff" : "#cfe2f5", 1.55, true);
@@ -4106,6 +4176,18 @@
         Q([P(-gu, m.y + m.h * 0.945, -1.5), P(gu, m.y + m.h * 0.945, -1.5),
            P(gu, m.y + m.h * 0.985, -1.5), P(-gu, m.y + m.h * 0.985, -1.5)],
           "#dfe9f5", 1.35, true);
+        // …and the can in flight: it left the top shelf's middle slot and falls, easing in the
+        // way a released can does, until the port's mouth takes it (v above, window vend 2.5 s).
+        if (vendFly) {
+          const drop = Math.pow(vendT / 2, 2);
+          const yLeave = gy0 + (gy1 - gy0) * 0.72 + 2;          // the slot it left
+          const yEnd = m.y + m.h * 0.33 - 24;                   // top of the can at the port's lip
+          const y = yLeave + (yEnd - yLeave) * drop;
+          Q([P(-8, y, -2.8), P(8, y, -2.8), P(8, y + 24, -2.8), P(-8, y + 24, -2.8)],
+            "#f2f8ff", 1.55, true);
+          Q([P(-8, y + 5, -3.0), P(8, y + 5, -3.0), P(8, y + 13, -3.0), P(-8, y + 13, -3.0)],
+            "#c4472f", 1.5, true);
+        }
       } else if (shape === "bin") {
         /* A litter bin (round 56), the way a street's is made: a tapered body, a lid with a slot,
            a kick plate at the foot so it does not look painted on the paving. Until now a bin was
@@ -4155,14 +4237,14 @@
            of this painter did. The air under the seat is the same argument the rack makes. */
         [-1, 1].forEach((sg) => {
           const u0 = sg * (m.w / 2 - 9), u1 = sg * (m.w / 2);
-          const a = Math.min(u0, u1), b = Math.max(u0, u1);
+          const ang = Math.min(u0, u1), b = Math.max(u0, u1);
           [6, dIn - 8].forEach((v) => {                // a front leg and a back one
-            Q([P(a, m.y, v), P(b, m.y, v), P(b, seatY - 2, v), P(a, seatY - 2, v)],
+            Q([P(ang, m.y, v), P(b, m.y, v), P(b, seatY - 2, v), P(ang, seatY - 2, v)],
               mix(base, -0.26), lit * 0.8);
-            Q([P(b, m.y, v), P(b, m.y, v + 6), P(b, seatY - 2, v + 6), P(a - 0, seatY - 2, v + 6)],
+            Q([P(b, m.y, v), P(b, m.y, v + 6), P(b, seatY - 2, v + 6), P(ang - 0, seatY - 2, v + 6)],
               mix(base, -0.34), lit * 0.68);
           });
-          Q([P(a, seatY - 8, 6), P(b, seatY - 8, 6), P(b, seatY - 2, dIn - 8), P(a, seatY - 2, dIn - 8)],
+          Q([P(ang, seatY - 8, 6), P(b, seatY - 8, 6), P(b, seatY - 2, dIn - 8), P(ang, seatY - 2, dIn - 8)],
             mix(base, -0.14), lit * 0.94);             // the rail the seat sits on
         });
         Q([P(-m.w / 2, seatY, 8), P(m.w / 2, seatY, 8), P(m.w / 2, seatY, dIn), P(-m.w / 2, seatY, dIn)],
@@ -4184,8 +4266,8 @@
         });
         [-1, 1].forEach((sg) => {                       // the two stiles that hold them
           const u0 = sg * (m.w / 2 - 14), u1 = sg * (m.w / 2 - 5);
-          const a = Math.min(u0, u1), b = Math.max(u0, u1);
-          Q([P(a, seatY, 12), P(b, seatY, 12), P(b, backY, 6), P(a, backY, 6)], mix(base, -0.2), lit * 0.9);
+          const ang = Math.min(u0, u1), b = Math.max(u0, u1);
+          Q([P(ang, seatY, 12), P(b, seatY, 12), P(b, backY, 6), P(ang, backY, 6)], mix(base, -0.2), lit * 0.9);
         });
       } else if (shape === "rack") {
         /* A rack (round 56): two end frames, a top rail and three bars. The object table's figure
@@ -4223,8 +4305,22 @@
            trick the booth's sliding door earned: a hinge needs a second axis this painter lacks. */
         const along = Math.abs(m.ry) > 45;
         const dir = along ? (m.x < 0 ? 1 : -1) : (m.z < 0 ? -1 : 1);
-        const half = m.w / 2, ins = Math.max(m.d, 10), ajar = S && S.door ? S.door : 0;
+        const half = m.w / 2, ins = Math.max(m.d, 10);
+        let ajar = S && S.door ? S.door : 0;
         const lift = kind === "lift" || m.lift;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the landing's own
+           answer — the leaves part onto the lit cab, hold, and close — on the record's 6.5 s
+           window. Only a prop with `data-demo` ever carries `__demoAt`, so `door-back` (the way
+           out, dispatched as `leave` before any demo) and a state-driven lift door never see
+           this: with no demo, `ajar` is the state's value exactly as before. */
+        if (lift && m.el && m.el.__demoAt) {
+          const dt = (performance.now() - m.el.__demoAt) / 1000;
+          if (dt >= 0 && dt < 6.5) {
+            const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+            const dAjar = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm(1 - (dt - 4.5) / 2);
+            if (dAjar > ajar) ajar = dAjar;   // a held state (ajar 1) simply stays open
+          }
+        }
         const P = (u, v, y) => (along ? [m.x + dir * v, y, m.z + u] : [m.x + u, y, m.z + dir * v]);
         const Q = (pts, col, l, air) => {
           const q = add(C, pts, ZERO8, "flat", col);
@@ -4347,7 +4443,7 @@
           if (q) { q.lit = l; if (air !== undefined) q.air = air; drawn.push(q); }
           return q;
         };
-        const up = S && S.shut !== undefined ? S.shut : 0;
+        const upp = S && S.shut !== undefined ? S.shut : 0;
         const yA = m.h * 0.8;                       // the head of the unit's own wall
         /* The shop's own evening. `liton` is "the phase at which this prop's own windows come up"
            (see where the record is read), and until now a front handed it to its halo and did
@@ -4357,7 +4453,7 @@
            on the same curve the lit boards use. A front without it is unchanged. */
         const fnp = ((((dayPhase() - 0.7) % 1) + 1) % 1) / 0.6;
         const fez = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-        const NLF = m.liton ? NIGHT() * fez((fnp - (m.liton - 0.7) / 0.6) / 0.05) * fez(up * 2 - 1) : 0;
+        const NLF = m.liton ? NIGHT() * fez((fnp - (m.liton - 0.7) / 0.6) / 0.05) * fez(upp * 2 - 1) : 0;
         /* Round 64: a shopfront is a wall with a hole in it, and the hole has two parts.
 
            The strip's units had one: a window bay across the whole frontage. At three metres --
@@ -4391,7 +4487,7 @@
             Q([P(pa - 4, 3, yA - 18), P(pb + 4, 3, yA - 18), P(pb + 4, 3, yA), P(pa - 4, 3, yA)],
               mix(base, 0.18), lit);
           }
-          if (up > 0.5) {
+          if (upp > 0.5) {
             // Open: display glass at the wall's own face, mullions over it, and one warm shelf of
             // light that the sun mostly takes. The glass is pale by day and dark by night, so an
             // open shop reads as glass in both, not as a hole.
@@ -4418,7 +4514,7 @@
             for (let i = 0; i < 3; i++) {
               const u0 = w0 + (i / 3) * wspan;
               const hang = Q([P(u0, 7, 88), P(u0 + wspan * 0.26, 7, 88), P(u0 + wspan * 0.26, 7, 132),
-                              P(u0, 7, 132)], i % 2 ? "#c9a06a" : "#d8b483", (0.42 + up * 0.5) * dl, 0.05);
+                              P(u0, 7, 132)], i % 2 ? "#c9a06a" : "#d8b483", (0.42 + upp * 0.5) * dl, 0.05);
               if (hang) hang.self = NLF;
             }
             for (let i = 0; i <= 5; i++) {
@@ -4441,7 +4537,7 @@
             Q([P(dIn, 3, 0), P(dOut, 3, 0), P(dOut, 3, yA - 4), P(dIn, 3, yA - 4)],
               mix(base, -0.64), lit * 0.3);                      // the reveal behind the leaf
             Q([P(dIn + 9, 4, 0), P(dOut - 9, 4, 0), P(dOut - 9, 4, doorH), P(dIn + 9, 4, doorH)],
-              blendHex("#3c2f26", base, 0.3), lit * (0.62 + up * 0.38) * dl);
+              blendHex("#3c2f26", base, 0.3), lit * (0.62 + upp * 0.38) * dl);
             // the frame: two jambs and a head, proud of the leaf
             for (const uu of [dIn + 2, dOut - 9]) {
               Q([P(uu, 2, 0), P(uu + 7, 2, 0), P(uu + 7, 2, doorH + 44), P(uu, 2, doorH + 44)],
@@ -4510,11 +4606,11 @@
         } else {
           // The proud closed front: recess, jambs, transom — a building with nobody in it.
           Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, m.h), P(-half, ins, m.h)], mix(base, -0.14), lit);
-          Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, head * (0.34 + up * 0.66)),
-             P(-half, ins, head * (0.34 + up * 0.66))], "#e8b87a", (0.7 + up * 1.15) * dl, 0.05);
+          Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, head * (0.34 + upp * 0.66)),
+             P(-half, ins, head * (0.34 + upp * 0.66))], "#e8b87a", (0.7 + upp * 1.15) * dl, 0.05);
           Q([P(-half, ins, head), P(half, ins, head), P(half, ins, m.h), P(-half, ins, m.h)], "#f0c98a",
-            (1.35 + up * 0.5) * dl, 0.05);
-          const bot = head * (1 - up * 0.95);
+            (1.35 + upp * 0.5) * dl, 0.05);
+          const bot = head * (1 - upp * 0.95);
           if (head - bot > 2) {
             const blade = add(C, [P(-half, 8, bot), P(half, 8, bot), P(half, 8, head), P(-half, 8, head)],
                 [m.z * DPM - half * DPM, -bot * DPM, m.z * DPM + half * DPM, -bot * DPM,
@@ -4546,25 +4642,43 @@
           if (q) { q.lit = l; if (air !== undefined) q.air = air; drawn.push(q); }
           return q;
         };
-        const rgba = (hex, a) =>
-          `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+        const rgba = (hex, pa) =>
+          `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${pa})`;
         const ySt = 12, yS = m.h * 0.55, yE = m.h * 0.64, yF = m.h * 0.83, yR = m.h;
         const glowK = 0.45 + 0.55 * NIGHT();
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the roll shutter
+           goes up the way it does at 07:00 and comes down again — blade bottom from the strip
+           to the lintel and back, mural bands riding the blade — on the record's 6.5 s window
+           (up ~2 / hold ~2 / down ~2). No demo: `yB` is `ySt` and every quad below is the
+           static bay, byte for byte. */
+        let yB = ySt;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 6.5) {
+              const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+              const upp = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm((6.5 - dt) / 2);
+              yB = ySt + (yS - ySt) * upp;
+            }
+          }
+        }
         // The strip under the eave: a riser at the post line and a pale tiled walk.
         Q([P(-half, D, 0), P(half, D, 0), P(half, D, ySt), P(-half, D, ySt)], "#5c5954", lit * 0.8);
         Q([P(-half, 0, ySt), P(half, 0, ySt), P(half, D, ySt), P(-half, D, ySt)], "#aaa59b", lit * 0.95);
         // The shutter in the cladding's own slat tile, and the mural's ground laid over it in bands.
-        const sp = [P(-half, 1, ySt), P(half, 1, ySt), P(half, 1, yS), P(-half, 1, yS)];
+        // `yB` is the blade's bottom edge: the strip when shut, the lintel while the demo rolls it up.
+        const sp = [P(-half, 1, yB), P(half, 1, yB), P(half, 1, yS), P(-half, 1, yS)];
         const blade = along
-          ? add(C, sp, [m.z * DPM - half * DPM, -ySt * DPM, m.z * DPM + half * DPM, -ySt * DPM,
+          ? add(C, sp, [m.z * DPM - half * DPM, -yB * DPM, m.z * DPM + half * DPM, -yB * DPM,
                         m.z * DPM + half * DPM, -yS * DPM, m.z * DPM - half * DPM, -yS * DPM],
                 "pat", PATS.shutter)
           : add(C, sp, ZERO8, "flat", "#8a8f96");
         if (blade) { blade.lit = lit * 1.1; drawn.push(blade); }
         const mural = m.mural && m.mural.length ? m.mural : [];
         mural.forEach((c, i) => {
-          const y0 = ySt + (i / mural.length) * (yS - ySt);
-          const y1 = ySt + ((i + 1) / mural.length) * (yS - ySt);
+          const y0 = yB + (i / mural.length) * (yS - yB);
+          const y1 = yB + ((i + 1) / mural.length) * (yS - yB);
           Q([P(-half, 1.8, y0), P(half, 1.8, y0), P(half, 1.8, y1), P(-half, 1.8, y1)],
             rgba(c, 0.58), lit * 1.05);
         });
@@ -4572,8 +4686,20 @@
         const NS = Math.max(1, Math.round(m.w / 180));
         for (let i = 0; i <= NS; i++) {
           const u = -half + (i / NS) * m.w;
-          Q([P(u - 2, 2.4, ySt), P(u + 2, 2.4, ySt), P(u + 2, 2.4, yS), P(u - 2, 2.4, yS)],
+          Q([P(u - 2, 2.4, yB), P(u + 2, 2.4, yB), P(u + 2, 2.4, yS), P(u - 2, 2.4, yS)],
             "#2f3036", lit * 0.8);
+        }
+        // …and behind the raised blade, the interior the site does not furnish: dark, and what it
+        // gives up is light. Without this the opening sees straight through the bay. Only while the
+        // blade is off the strip — shut, this block draws nothing and the bytes are the static bay.
+        if (yB > ySt + 0.5) {
+          Q([P(-half, D, ySt), P(half, D, ySt), P(half, D, yB), P(-half, D, yB)],
+            mix(base, -0.3), lit * 0.7);
+          Q([P(-half * 0.86, D - 1, ySt + (yB - ySt) * 0.2),
+             P(half * 0.86, D - 1, ySt + (yB - ySt) * 0.2),
+             P(half * 0.86, D - 1, Math.max(ySt + (yB - ySt) * 0.2 + 1, yB - 7)),
+             P(-half * 0.86, D - 1, Math.max(ySt + (yB - ySt) * 0.2 + 1, yB - 7))],
+            rgba("#ffedc9", 0.5), lit * 1.2, true);
         }
         // Lintel and shutter box, then the eave's soffit with its strip light.
         Q([P(-half, 1, yS), P(half, 1, yS), P(half, 1, yE), P(-half, 1, yE)], "#5e2a22", lit * 0.85);
@@ -4704,16 +4830,47 @@
           if (q) { q.lit = lit; drawn.push(q); }
         });
         const open = S && S.flap ? S.flap > 0.5 : false;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the mailbox answers
+           with its own mouth — up over ~1 s, a beat shut, back down — on the record's 3.0 s window.
+           `flapT` is 0 shut and 1 open; no demo and no states, it sits at 0 and every value below
+           is byte for byte today's static box (colours take the exact branch they always did). */
+        let flapT = open ? 1 : 0;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt && !open) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 3) {
+              const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+              flapT = dt < 1 ? sm(dt) : dt < 2.2 ? 1 : sm((3 - dt) / 0.8);
+            }
+          }
+        }
+        const shutCol = mix(base, -0.34);
+        // Mid-demo the mouth slides along mix()'s own darkening ramp (k −0.34 → −1, landing on
+        // rgb(10,17,40) — three blue counts off the authored #0a1120, invisible in motion). At
+        // flapT 0 or 1 the string is the exact one this branch has always drawn, so with no demo
+        // running (flapT 0, or 1 for a held state) the bytes are unchanged.
+        const mouthCol = flapT >= 1 ? "#0a1120" : flapT <= 0 ? shutCol
+          : mix(base, -0.34 - 0.66 * flapT);
         const fx = m.x + (m.x < 0 ? m.d / 2 : -m.d / 2);
         const mouth = add(C, [[fx, m.y + m.h * 0.42, m.z - m.w * 0.3], [fx, m.y + m.h * 0.42, m.z + m.w * 0.3],
                              [fx, m.y + m.h * 0.86, m.z + m.w * 0.3], [fx, m.y + m.h * 0.86, m.z - m.w * 0.3]],
-                         ZERO8, "flat", open ? "#0a1120" : mix(base, -0.34));
-        if (mouth) { mouth.lit = lit * (open ? 0.2 : 1); drawn.push(mouth); }
-        if (open) {
+                         ZERO8, "flat", mouthCol);
+        // lit takes the exact old value at both endpoints (0.1999999… ≠ 0.2 in floats) and only
+        // interpolates between them while the demo runs.
+        if (mouth) {
+          mouth.lit = lit * (flapT >= 1 ? 0.2 : flapT <= 0 ? 1 : 1 - flapT * 0.8);
+          drawn.push(mouth);
+        }
+        if (flapT > 0.02) {
+          // The lip rises with the envelope: the plate stands up behind the mouth as far as the
+          // demo (or a state) says it is, and at flapT 1 it is the same quad this always drew.
+          const lipLift = m.y + m.h * (0.86 + 0.34 * flapT);
+          const lipOut = (m.x < 0 ? -18 : 18) * flapT;
           const lip = add(C, [[fx, m.y + m.h * 0.86, m.z - m.w * 0.3], [fx, m.y + m.h * 0.86, m.z + m.w * 0.3],
-                             [fx + (m.x < 0 ? -18 : 18), m.y + m.h * 1.2, m.z + m.w * 0.3],
-                             [fx + (m.x < 0 ? -18 : 18), m.y + m.h * 1.2, m.z - m.w * 0.3]],
-                            ZERO8, "flat", mix(base, 0.16));
+                             [fx + lipOut, lipLift, m.z + m.w * 0.3],
+                             [fx + lipOut, lipLift, m.z - m.w * 0.3]],
+                           ZERO8, "flat", mix(base, 0.16));
           if (lip) { lip.lit = lit * 1.2; drawn.push(lip); }
         }
       } else if (shape === "pane") {
@@ -4780,11 +4937,11 @@
              its own line, so the triangles between them stay open and the bicycle keeps the air
              that makes it read as a bicycle. */
           const steel = mix(base, 0.24);
-          const tube = (a, bb, wid, col, l) => {
-            const du = bb[0] - a[0], dy = bb[1] - a[1], len = Math.hypot(du, dy) || 1;
+          const tube = (pa, bb, wid, col, l) => {
+            const du = bb[0] - pa[0], dy = bb[1] - pa[1], len = Math.hypot(du, dy) || 1;
             const nu = (-dy / len) * wid / 2, ny = (du / len) * wid / 2;
-            const q = add(C, [P(xc, zc, a[0] + nu, a[1] + ny), P(xc, zc, bb[0] + nu, bb[1] + ny),
-                              P(xc, zc, bb[0] - nu, bb[1] - ny), P(xc, zc, a[0] - nu, a[1] - ny)],
+            const q = add(C, [P(xc, zc, pa[0] + nu, pa[1] + ny), P(xc, zc, bb[0] + nu, bb[1] + ny),
+                              P(xc, zc, bb[0] - nu, bb[1] - ny), P(xc, zc, pa[0] - nu, pa[1] - ny)],
                           ZERO8, "flat", col);
             if (q) { q.lit = lit * l; drawn.push(q); }
           };
@@ -4822,11 +4979,11 @@
            not the square tub and three triangular leaves of a street planter. The trees sit on the
            small flattened crowns authored in the Toronto record. */
         const N = 12, seed = m.x * 0.013 + m.z * 0.021;
-        const irregularity = (a) => 0.91 + 0.055 * Math.sin(3 * a + seed) + 0.035 * Math.sin(5 * a - seed);
-        const point = (a, rf, yf) => {
-          const r = rf * irregularity(a);
-          return [m.x + Math.cos(a) * m.w * 0.5 * r, m.y + m.h * yf,
-                  m.z + Math.sin(a) * m.d * 0.5 * r];
+        const irregularity = (ang) => 0.91 + 0.055 * Math.sin(3 * ang + seed) + 0.035 * Math.sin(5 * ang - seed);
+        const point = (pa, rf, yf) => {
+          const r = rf * irregularity(pa);
+          return [m.x + Math.cos(pa) * m.w * 0.5 * r, m.y + m.h * yf,
+                  m.z + Math.sin(pa) * m.d * 0.5 * r];
         };
         const layers = [[0.02, 0.98], [0.18, 1.00], [0.56, 0.76], [0.84, 0.48]];
         for (let j = 0; j < layers.length - 1; j++) {
@@ -4855,6 +5012,37 @@
                           ZERO8, "flat", colour);
             if (q) { q.lit = lit; drawn.push(q); }
           });
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): mist lifts off the
+           crown and thins away — the spray the record's own hint names ("mist pluming off the
+           basin"), on the 4.0 s window. No demo: not one wisp is built, and every byte above is
+           the static island. The wisps are deterministic (index, not random) so a frame capture
+           of the same moment is the same frame. */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 4) {
+              const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+              for (let i = 0; i < 5; i++) {
+                const t0 = i * 0.4;                        // each wisp leaves a beat after the last
+                const u = (dt - t0) / 2.4;                 // last one lands exactly on the 4.0 s close
+                if (u < 0 || u > 1) continue;
+                const rise = m.h * 0.55 * u;               // up off the crown…
+                const spread = 1 + u * 1.7;                // …and thinning as it climbs
+                const ang = 0.34 * Math.sin(Math.PI * u);    // gone by the time the window closes
+                const cxw = m.x + (i - 2) * m.w * 0.17;
+                const czw = m.z + ((i % 2) ? 1 : -1) * m.d * 0.14;
+                const y = m.y + m.h * 0.85 + rise;
+                const w = m.w * 0.09 * spread;
+                const q = add(C, [[cxw - w, y, czw - w * 0.6], [cxw + w, y, czw - w * 0.6],
+                                  [cxw + w * 0.75, y + m.h * 0.3, czw + w * 0.6],
+                                  [cxw - w * 0.75, y + m.h * 0.3, czw + w * 0.6]],
+                              ZERO8, "flat", `rgba(226,236,244,${ang.toFixed(3)})`);
+                if (q) { q.lit = 1.1; q.nolite = true; q.air = 0; drawn.push(q); }
+              }
+            }
+          }
+        }
       } else if (shape === "cones") {
         for (let i = 0; i < 2; i++) {
           const cx = m.x + (i ? 20 : -20), cz = m.z + (i ? 8 : -6);
@@ -4898,8 +5086,8 @@
         const disc = (rad, off, col, l) => {
           const pts = [];
           for (let i = 0; i < 12; i++) {
-            const a = (i / 12) * 6.2832;
-            pts.push(P(Math.cos(a) * rad, cy + Math.sin(a) * rad, off));
+            const av = (i / 12) * 6.2832;
+            pts.push(P(Math.cos(av) * rad, cy + Math.sin(av) * rad, off));
           }
           const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; drawn.push(q); }
@@ -5015,6 +5203,67 @@
                                [px, m.h + 12, m.z + hw + 14], [px, m.h + 12, m.z - hw - 14]], ZERO8, "flat", col);
           if (head) { head.lit = lit; drawn.push(head); }
         }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): down the branch the
+           caged lamps take their light one after another and the run ends on a daylight slot —
+           the tunnel the record's 1944 bore actually is, on the 5.5 s window. Everything here
+           exists only inside that window: no demo, not one of these quads is built, and the
+           bytes are the static reveal above. */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 5.5) {
+              const clamp01 = (v) => v <= 0 ? 0 : v >= 1 ? 1 : v;
+              const g = Math.min(clamp01(dt / 0.25), dt < 4.9 ? 1 : clamp01((5.5 - dt) / 0.6));
+              const xFar = px + side * (dep + 215);
+              // The bore's far end: darkness with the portal's daylight cut into it.
+              const back = add(C, [[xFar, 0, m.z - hw - 6], [xFar, 0, m.z + hw + 6],
+                                   [xFar, m.h + 4, m.z + hw + 6], [xFar, m.h + 4, m.z - hw - 6]],
+                               ZERO8, "flat", "#14181d");
+              if (back) { back.lit = lit * 0.55; back.nolite = true; back.air = 0; drawn.push(back); }
+              const slotA = clamp01((dt - 3.4) / 1.0) * g;
+              if (slotA > 0.01) {
+                const slot = add(C, [[xFar - side * 1, m.h * 0.16, m.z - hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.16, m.z + hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.9, m.z + hw * 0.42],
+                                     [xFar - side * 1, m.h * 0.9, m.z - hw * 0.42]],
+                                 ZERO8, "flat", `rgba(226,238,252,${(0.9 * slotA).toFixed(3)})`);
+                if (slot) { slot.lit = 1.5; slot.nolite = true; slot.air = 0; drawn.push(slot); }
+              }
+              // Five caged lamps down the bore, each taking its light in turn.
+              for (let k = 0; k < 5; k++) {
+                const av = clamp01((dt - (0.3 + k * 0.7)) / 0.45) * g;
+                if (av <= 0.01) continue;
+                const lx = px + side * (dep + 28 + k * 38);
+                const ly = m.h * 0.74, lz = m.z;
+                const halo = add(C, [[lx, ly - 26, lz - 26], [lx, ly - 26, lz + 26],
+                                     [lx, ly + 26, lz + 26], [lx, ly + 26, lz - 26]],
+                                 ZERO8, "flat", `rgba(255,206,138,${(0.34 * av).toFixed(3)})`);
+                if (halo) { halo.lit = 1.3; halo.nolite = true; halo.air = 0; drawn.push(halo); }
+                const core = add(C, [[lx - side * 0.5, ly - 7, lz - 6], [lx - side * 0.5, ly - 7, lz + 6],
+                                     [lx - side * 0.5, ly + 7, lz + 6], [lx - side * 0.5, ly + 7, lz - 6]],
+                                 ZERO8, "flat", `rgba(255,240,214,${(0.95 * av).toFixed(3)})`);
+                if (core) { core.lit = 1.6; core.nolite = true; core.air = 0; drawn.push(core); }
+                // the cage: two bars and a top plate, dark against the glow
+                const bar = (zOff) => {
+                  const b = add(C, [[lx - side * 0.8, ly - 16, lz + zOff - 1.6],
+                                    [lx - side * 0.8, ly - 16, lz + zOff + 1.6],
+                                    [lx - side * 0.8, ly + 18, lz + zOff + 1.6],
+                                    [lx - side * 0.8, ly + 18, lz + zOff - 1.6]],
+                                ZERO8, "flat", "#191d22");
+                  if (b) { b.lit = lit * 0.7; b.nolite = true; b.air = 0; drawn.push(b); }
+                };
+                bar(-11); bar(11);
+                const platq = add(C, [[lx - side * 0.8, ly + 16, lz - 13],
+                                      [lx - side * 0.8, ly + 16, lz + 13],
+                                      [lx - side * 0.8, ly + 21, lz + 13],
+                                      [lx - side * 0.8, ly + 21, lz - 13]],
+                                  ZERO8, "flat", "#191d22");
+                if (platq) { platq.lit = lit * 0.7; platq.nolite = true; platq.air = 0; drawn.push(platq); }
+              }
+            }
+          }
+        }
         if (UNDER) drawn.forEach((q) => { q.nolite = true; });
       } else if (shape === "glassfloor") {
         /* A square of floor that is a window straight down: the city 342 m below rides the deep
@@ -5094,8 +5343,8 @@
            LookOut deck, the smaller SkyPod and the antenna. Twelve facets keep the silhouette
            circular without asking this canvas renderer to pretend a box is a cylinder. */
         const N = 12, radius = Math.min(m.w, m.d) * 0.5;
-        const point = (r, a, yf) => [m.x + radius * r * Math.cos(a), m.y + m.h * yf,
-                                     m.z + radius * r * Math.sin(a)];
+        const point = (r, ang, yf) => [m.x + radius * r * Math.cos(ang), m.y + m.h * yf,
+                                     m.z + radius * r * Math.sin(ang)];
         const band = (y0, y1, r0, r1, colour, brightness = 1, patterned = false, nolite = false) => {
           for (let i = 0; i < N; i++) {
             const a0 = (i / N) * Math.PI * 2 - Math.PI / 2;
@@ -5196,13 +5445,13 @@
             facesOf({ ...m, x: m.x + cx * m.w, z: m.z + dz * m.d, h: m.h * hf, w: m.w * wf,
                       d: m.d * 0.5 }).forEach((f) => {
               if (!faceToward(f)) return;
-              const win = f.n[1] !== 1
+              const winq = f.n[1] !== 1
                 ? PATS[(NIGHT() > 0.45 ? "skyn" : "sky") + ((bi + Math.floor(T * 0.7)) % 3)]
                 : null;
-              const q = win
-                ? add(C, f.p, patUV(f), "pat", win)
+              const q = winq
+                ? add(C, f.p, patUV(f), "pat", winq)
                 : add(C, f.p, ZERO8, "flat", mix(base, f.k + (lit - 0.7) * 0.2));
-              if (q) { q.lit = win ? Math.max(lit, 0.9) : lit; if (win) q.nolite = true; drawn.push(q); }
+              if (q) { q.lit = winq ? Math.max(lit, 0.9) : lit; if (winq) q.nolite = true; drawn.push(q); }
             });
           });
         }
@@ -5216,16 +5465,32 @@
            seconds, the way it plays its day. */
         const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
         const cyc = (T / 42) % 1;
-        const op = !ease ? 0 : cyc < 0.12 ? sm(cyc / 0.12)
+        const clockOp = !ease ? 0 : cyc < 0.12 ? sm(cyc / 0.12)
                  : cyc < 0.46 ? 1
                  : cyc < 0.58 ? sm(1 - (cyc - 0.46) / 0.12) : 0;
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): the roof runs its own
+           0→1→0 over 24 s while the real clock keeps ticking underneath, and the last half-second
+           blends back onto the clock's value so the pump's release at 24.5 s is invisible. No demo:
+           `op` is `clockOp` and every panel below is the clock's own frame, byte for byte. */
+        let op = clockOp;
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 24.5) {
+              const env = dt < 6 ? sm(dt / 6) : dt < 18 ? 1
+                        : dt < 24 ? sm(1 - (dt - 18) / 6) : 0;
+              op = dt < 24 ? env : env + (clockOp - env) * ((dt - 24) / 0.5);
+            }
+          }
+        }
         const along = Math.abs(m.ry) > 45, N = 16;
         const ax = m.w * 0.5, bz = m.d * 0.5;
         // u runs east-west, v south (-) to north (+), as the table is laid out.
         const P = (u, v, yf) => along
           ? [m.x + v, m.y + m.h * yf, m.z + u]
           : [m.x + u, m.y + m.h * yf, m.z + v];
-        const ep = (a, ru, rv, yf) => P(Math.cos(a) * ax * ru, Math.sin(a) * bz * rv, yf);
+        const ep = (ang, ru, rv, yf) => P(Math.cos(ang) * ax * ru, Math.sin(ang) * bz * rv, yf);
         const wall = (y0, y1, ru0, rv0, ru1, rv1, colour, brightness = lit) => {
           for (let i = 0; i < N; i++) {
             const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
@@ -5272,7 +5537,7 @@
            turned about the stadium's centre by `rot` — and lifted by `lift` so the stack reads as a
            stack. Its height follows the closed roof where it came from, which is what a panel is. */
         const NU = 6, NV = 3;
-        const panel = (v0, v1, dv, rot, lift, tone) => {
+        const panlq = (v0, v1, dv, rot, lift, tone) => {
           const cr = Math.cos(rot), sr = Math.sin(rot);
           // The panel rides the roof's own curve wherever it has got to, lifted by its place in the stack.
           const at = (u, v) => {
@@ -5296,10 +5561,10 @@
           }
         };
         // North panel, fixed; south panel turning half a circle onto it; the middle pair sliding north.
-        panel(bz * 0.5, bz, 0, 0, 0, "#87939c");
-        panel(-bz, -bz * 0.5, 0, Math.PI * op, 0.012 * op, "#8d989f");
-        panel(0, bz * 0.5, bz * 0.5 * op, 0, 0.024 * op, "#848f98");
-        panel(-bz * 0.5, 0, bz * op, 0, 0.036 * op, "#808b94");
+        panlq(bz * 0.5, bz, 0, 0, 0, "#87939c");
+        panlq(-bz, -bz * 0.5, 0, Math.PI * op, 0.012 * op, "#8d989f");
+        panlq(0, bz * 0.5, bz * 0.5 * op, 0, 0.024 * op, "#848f98");
+        panlq(-bz * 0.5, 0, bz * op, 0, 0.036 * op, "#808b94");
       } else if (shape === "falls" && m.drop) {
         /* Round 58: everything this branch draws is water, and water opts out of the lane's
            daylight wash. The shader adds a warm sun term to every quad that does not say
@@ -5330,8 +5595,8 @@
            curtain of water hangs in when you are standing twenty metres back from it. (The
            pattern tiles themselves are 128 units wide and `DPM` 2 makes a brick 64 cm — that is
            why the paving uses its own scale; the water's UVs are divided out here directly.) */
-        const Pt = (a, y, t) => along ? [m.x + away * t, y, m.z + a]
-                                      : [m.x + a, y, m.z + away * t];
+        const Pt = (pa, y, t) => along ? [m.x + away * t, y, m.z + pa]
+                                      : [m.x + pa, y, m.z + away * t];
         /* The sheet moves without the visitor moving. The strands travel down a tile every 1.7 s
            on the frame clock — the same clock that lights the lamps and turns the wheel, so a
            frame rate this machine cannot hold never changes how fast the water falls. */
@@ -5394,23 +5659,23 @@
            frame clock, faster as they get closer (a river accelerates into its own drop), and a
            standing boil where it breaks. Without these the brink is a painted plane seen edge-on. */
         for (let i = 0; i < 9; i++) {
-          const a = -hw * 0.94 + (i / 8) * hw * 1.88;
+          const av = -hw * 0.94 + (i / 8) * hw * 1.88;
           const w = 90 + (i % 4) * 70;
           for (let k = 0; k < 3; k++) {
-            const phase = ease ? ((T * 0.42 + k / 3 + i * 0.17) % 1) : (k / 3);
-            const t = -reach * 0.92 * (1 - phase);          // from upstream toward the lip
-            const len = 120 + 260 * phase;                   // stretches as it accelerates
-            const q = add(C, [Pt(a - w, crestY + 3, t), Pt(a + w, crestY + 3, t),
-                              Pt(a + w * 0.7, crestY + 3, t + len), Pt(a - w * 0.7, crestY + 3, t + len)],
-                          ZERO8, "flat", `rgba(226,244,243,${(0.06 + 0.12 * phase).toFixed(3)})`);
+            const phasq = ease ? ((T * 0.42 + k / 3 + i * 0.17) % 1) : (k / 3);
+            const t = -reach * 0.92 * (1 - phasq);          // from upstream toward the lip
+            const len = 120 + 260 * phasq;                   // stretches as it accelerates
+            const q = add(C, [Pt(av - w, crestY + 3, t), Pt(av + w, crestY + 3, t),
+                              Pt(av + w * 0.7, crestY + 3, t + len), Pt(av - w * 0.7, crestY + 3, t + len)],
+                          ZERO8, "flat", `rgba(226,244,243,${(0.06 + 0.12 * phasq).toFixed(3)})`);
             if (q) { q.lit = 0.9; q.air = 0.0; drawn.push(q); }
           }
         }
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
+          const av = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
           const ph = ease ? Math.sin(T * 1.1 + i * 1.7) : 0;
-          const b0 = Pt(a - 34, crestY + 2, -64 + ph * 6), b1 = Pt(a + 34, crestY + 2, -64 + ph * 6);
-          const b2 = Pt(a + 26, crestY + 2, -30 + ph * 4), b3 = Pt(a - 26, crestY + 2, -30 + ph * 4);
+          const b0 = Pt(av - 34, crestY + 2, -64 + ph * 6), b1 = Pt(av + 34, crestY + 2, -64 + ph * 6);
+          const b2 = Pt(av + 26, crestY + 2, -30 + ph * 4), b3 = Pt(av - 26, crestY + 2, -30 + ph * 4);
           const q = add(C, [b0, b1, b2, b3], ZERO8, "flat", `rgba(238,250,250,${(0.16 + (i % 3) * 0.05).toFixed(2)})`);
           if (q) { q.lit = 1.1; drawn.push(q); }
         }
@@ -5448,18 +5713,18 @@
         const NB = 44;
         const bt = (v) => 1 - (1 - v) ** 1.6;      // slice edges crowd toward the foot
         for (let i = 0; i < NB; i++) {
-          const a = bt(i / NB), b = bt((i + 1) / NB);
+          const av = bt(i / NB), b = bt((i + 1) / NB);
           // The curve is not linear: the water stays deep most of the way and pales at the foot.
-          const t = Math.max(0, (a - 0.22) / 0.78) ** 1.6;
+          const t = Math.max(0, (av - 0.22) / 0.78) ** 1.6;
           /* Round 58, sixth pass — the palette. A falls is *aerated water*: the sheet is nearly white
              over most of its face and the teal is what you see *between* the ropes, where the water
              is still water. Round 57 painted it the other way round (teal sheet, dark seams) and that
              is why every close frame read as a painted wall. The sheet is now the pale half of the
              pair and the seams carry all the colour. */
-          BANDS.push([a, b, blendHex("#a7cfc9", "#eaf6f4", t)]);
+          BANDS.push([av, b, blendHex("#a7cfc9", "#eaf6f4", t)]);
         }
         const NA = 12;
-        const bow = (a) => drop * 0.012 * Math.max(0, 1 - (a / (hw * 0.88)) ** 2);
+        const bow = (ang) => drop * 0.012 * Math.max(0, 1 - (ang / (hw * 0.88)) ** 2);
         const throwAt = (p) => drop * 0.035 * Math.sqrt(p);
         /* Round 58, sixth pass — the base course is gone.
 
@@ -5595,12 +5860,12 @@
            coming back up the face, thinnest at the lip and thickest where the water has just landed.
            Seven soft quads, drifting on the frame clock, each denser at its foot. */
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.92 + (i / 6) * hw * 1.84;
+          const av = -hw * 0.92 + (i / 6) * hw * 1.84;
           const drift = ease ? Math.sin(T * 0.33 + i * 1.7) * 90 : 0;
           const reach2 = 0.42 + 0.16 * Math.sin(i * 2.1);        // how far up the face it climbs
           const yTop = crestY - drop * (1 - reach2), yBot = crestY - drop * 0.99;
-          const q = add(C, [Pt(a - 420 + drift, yBot, 46), Pt(a + 420 + drift, yBot, 46),
-                            Pt(a + 300 + drift, yTop, 40), Pt(a - 300 + drift, yTop, 40)],
+          const q = add(C, [Pt(av - 420 + drift, yBot, 46), Pt(av + 420 + drift, yBot, 46),
+                            Pt(av + 300 + drift, yTop, 40), Pt(av - 300 + drift, yTop, 40)],
                         ZERO8, "soft", "rgba(244,251,250,0.30)");
           if (q) { q.lit = 1.15; q.day = false; q.air = 0.0; drawn.push(q); }
         }
@@ -5612,14 +5877,14 @@
         /* The billows standing at the foot: the water has landed and is coming back up. Four slabs
            across the crest, drifting on the frame clock, each one highest where the water is. */
         for (let i = 0; i < 9; i++) {
-          const a = -hw * 0.9 + (i / 8) * hw * 1.8;
+          const av = -hw * 0.9 + (i / 8) * hw * 1.8;
           const rise = 0.10 + 0.07 * Math.sin(i * 1.9);
           const drift = ease ? Math.sin(T * 0.4 + i * 1.3) * 60 : 0;
           const top = crestY - drop * (1 - rise);
           /* Round 58: nine of these at `air` 0.30 stacked into one flat paper lid across the bottom
              of the frame. Smaller, and each one its own soft centre. */
-          const q = add(C, [Pt(a - 170 + drift, crestY - drop * 0.995, 40), Pt(a + 170 + drift, crestY - drop * 0.995, 40),
-                            Pt(a + 120 + drift, top, 30), Pt(a - 120 + drift, top, 30)],
+          const q = add(C, [Pt(av - 170 + drift, crestY - drop * 0.995, 40), Pt(av + 170 + drift, crestY - drop * 0.995, 40),
+                            Pt(av + 120 + drift, top, 30), Pt(av - 120 + drift, top, 30)],
                         ZERO8, "soft", "#ffffff", PATS.foam);
           if (q) { q.lit = 1.05; q.air = 0.10; drawn.push(q); }
         }
@@ -5633,25 +5898,25 @@
            and thinning as they rise — thin enough that the ropes are still legible through them,
            which is the whole point of a veil. */
         for (let i = 0; i < 11; i++) {
-          const a = -hw * 0.95 + (i / 10) * hw * 1.9;
+          const av = -hw * 0.95 + (i / 10) * hw * 1.9;
           const rise = 0.30 + 0.26 * hash(i * 7.7 + 3.1);
           const ph = ease ? ((T * 0.13 + hash(i * 3.3)) % 1) : 0.4;
           const lift = drop * rise * (0.25 + 0.75 * ph);
           const yB = crestY - drop * (0.62 + 0.30 * ph);
           const yT = yB + drop * (0.30 + 0.22 * hash(i * 5.1));      // taller as it climbs
           const drift = ease ? Math.sin(T * 0.21 + i * 1.9) * 140 : 0;
-          const q = add(C, [Pt(a - 520 + drift, yB, 120), Pt(a + 520 + drift, yB, 120),
-                            Pt(a + 380 + drift, yT, 120), Pt(a - 380 + drift, yT, 120)],
+          const q = add(C, [Pt(av - 520 + drift, yB, 120), Pt(av + 520 + drift, yB, 120),
+                            Pt(av + 380 + drift, yT, 120), Pt(av - 380 + drift, yT, 120)],
                         ZERO8, "soft", `rgba(232,246,246,${(0.055 + 0.055 * (1 - ph)).toFixed(3)})`);
           if (q) { q.lit = 1.2; q.day = false; q.air = 0; drawn.push(q); }
         }
         /* Spray breaking over the lip: the puffs a falls throws *up*, above the crest line, small
            and fast. Six, on the same clock, so the brink is never still. */
         for (let i = 0; i < 6; i++) {
-          const a = -hw * 0.9 + (i / 5) * hw * 1.8 + (ease ? Math.sin(T * 0.9 + i) * 90 : 0);
-          const up = drop * (0.02 + 0.03 * Math.abs(Math.sin(i * 2.1)));
-          const q = add(C, [Pt(a - 230, crestY - up * 0.2, 60), Pt(a + 230, crestY - up * 0.2, 60),
-                            Pt(a + 170, crestY + up, 60), Pt(a - 170, crestY + up, 60)],
+          const ang = -hw * 0.9 + (i / 5) * hw * 1.8 + (ease ? Math.sin(T * 0.9 + i) * 90 : 0);
+          const upp = drop * (0.02 + 0.03 * Math.abs(Math.sin(i * 2.1)));
+          const q = add(C, [Pt(ang - 230, crestY - upp * 0.2, 60), Pt(ang + 230, crestY - upp * 0.2, 60),
+                            Pt(ang + 170, crestY + upp, 60), Pt(ang - 170, crestY + upp, 60)],
                         ZERO8, "soft", "rgba(240,252,251,0.10)");
           if (q) { q.lit = 1.3; q.day = false; q.air = 0; drawn.push(q); }
         }
@@ -5672,9 +5937,9 @@
         /* The headlands: the rock the water goes between, standing the drop's own height on the
            bank so the sheet has an edge to disappear behind at either end. */
         [-1, 1].forEach((sd) => {
-          const a = sd * (hw + 90);
-          const c0 = Pt(a - 90, crestY + 120, 120), c1 = Pt(a + 90, crestY + 120, 120);
-          const c2 = Pt(a + 70, crestY - drop, 260), c3 = Pt(a - 70, crestY - drop, 260);
+          const av = sd * (hw + 90);
+          const c0 = Pt(av - 90, crestY + 120, 120), c1 = Pt(av + 90, crestY + 120, 120);
+          const c2 = Pt(av + 70, crestY - drop, 260), c3 = Pt(av - 70, crestY - drop, 260);
           const q = add(C, [c0, c1, c2, c3], ZERO8, "flat", sd < 0 ? "#2f3b46" : "#33404a");
           if (q) { q.lit = 0.55; q.air = 0.28; drawn.push(q); }
         });
@@ -5683,7 +5948,7 @@
            nested slabs per column, wide and faint outside, narrow and denser in: a gradient made of
            quads, because that is what this painter has. */
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
+          const av = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
           const drift = ease ? Math.sin(T * 0.5 + i * 1.9) * 20 : 0;
           const rise = 130 + (i % 4) * 55;
           for (let k = 0; k < 3; k++) {
@@ -5691,8 +5956,8 @@
             /* Soft, not a slab. The lane's painter has one soft-edged quad (`soft`, a radial falloff
                the renderer makes once): spray is the reason it exists, and a hard-edged pale
                rectangle is exactly what mist must not look like up close. */
-            const q = add(C, [Pt(a - w + drift, crestY - 30, -40), Pt(a + w + drift, crestY - 30, -40),
-                              Pt(a + w * 0.8 + drift, top, -22), Pt(a - w * 0.8 + drift, top, -22)],
+            const q = add(C, [Pt(av - w + drift, crestY - 30, -40), Pt(av + w + drift, crestY - 30, -40),
+                              Pt(av + w * 0.8 + drift, top, -22), Pt(av - w * 0.8 + drift, top, -22)],
                           ZERO8, "flat", "#eef8f8");
             if (q) {
               q.lit = 1.02; q.air = 0.03;
@@ -5719,9 +5984,9 @@
            because only half the water was ever told what time it was. Warm wash, low, and the pool
            surfaces lit from the falls' own side. */
         if (nightK > 0.12) {
-          const wash = (t0, t1, y, a) => {
+          const wash = (t0, t1, y, pa) => {
             const q = add(C, [Pt(-hw, y, t0), Pt(hw, y, t0), Pt(hw, y, t1), Pt(-hw, y, t1)],
-                          ZERO8, "flat", "rgba(255,232,198," + (a * nightK).toFixed(3) + ")");
+                          ZERO8, "flat", "rgba(255,232,198," + (pa * nightK).toFixed(3) + ")");
             if (q) { q.lit = 1.35; q.day = false; q.nolite = true; q.air = 0.02; drawn.push(q); }
           };
           wash(40, 900, crestY - drop + 1, 0.34);      // the churn, nearest the sheet
@@ -5742,8 +6007,8 @@
            off the lane and the lane is where the walker is, so the sheet turns out of its object to
            face across: `P(a, y, t)` is a point on the face at `a` across it and `t` back into it. */
         const along = Math.abs(m.ry) > 45, sgn = m.ry > 0 ? 1 : -1;
-        const P = (a, y, t) => along ? [m.x + sgn * (hd - t), y, m.z + a]
-                                     : [m.x + a, y, m.z - hd + t];
+        const P = (pa, y, t) => along ? [m.x + sgn * (hd - t), y, m.z + pa]
+                                     : [m.x + pa, y, m.z - hd + t];
         // The two headlands the water falls between.
         [[-1], [1]].forEach(([s]) => {
           const off = s * (hw - m.w * 0.11);
@@ -5770,7 +6035,7 @@
            whose endpoints follow one continuous bow instead of a row of parallel curtains. */
         const NA = 13;
         // Exaggerated only enough to read at table scale: the centre of the Horseshoe recedes.
-        const bow = (a) => hd * 1.75 * Math.max(0, 1 - (a / (hw * 0.82)) ** 2);
+        const bow = (ang) => hd * 1.75 * Math.max(0, 1 - (ang / (hw * 0.82)) ** 2);
         const across = (t, fn) => {
           for (let k = 0; k < NA; k++) {
             const a0 = -hw * 0.76 + (k / NA) * hw * 1.52;
@@ -5819,10 +6084,10 @@
           const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16);
           const fall = ease ? ((T * 0.32 + i / 12) % 1) : 0.45;
           const yTop = m.y + m.h * (1 - fall), yBot = Math.max(m.y, yTop - m.h * 0.32);
-          const a = 0.16 + 0.09 * Math.sin(T * 3.1 + i * 2.3);
+          const ang = 0.16 + 0.09 * Math.sin(T * 3.1 + i * 2.3);
           const st = add(C, [P(sx - 1.8, yBot, bow(sx) - 2.6), P(sx + 1.8, yBot, bow(sx) - 2.6),
                              P(sx + 1.8, yTop, bow(sx) - 2.6), P(sx - 1.8, yTop, bow(sx) - 2.6)],
-                         ZERO8, "flat", `rgba(255,255,255,${a.toFixed(2)})`);
+                         ZERO8, "flat", `rgba(255,255,255,${ang.toFixed(2)})`);
           if (st) { st.lit = 1.2; drawn.push(st); }
         }
         // Continuous, fine white-blue streams keep the curtain visibly falling between the moving surges.
@@ -5841,12 +6106,12 @@
         // Broken spray at the plunge line: small uneven flecks, not a single straight white stripe.
         for (let i = 0; i < 18; i++) {
           const sx = -hw * 0.72 + (i + 0.35) * (hw * 1.44 / 18);
-          const size = 1.8 + (i % 4) * 0.65;
+          const sizq = 1.8 + (i % 4) * 0.65;
           const y = m.y + m.h * (0.075 + (i % 5) * 0.014) + (ease ? Math.sin(T * 1.2 + i) * 0.35 : 0);
           const t = bow(sx) - 15;
-          const splash = add(C, [P(sx - size, y, t), P(sx - size * 0.2, y - size * 0.7, t - 0.7),
-                                 P(sx + size * 0.55, y - size * 0.15, t - 0.4),
-                                 P(sx + size, y + size * 0.28, t), P(sx + size * 0.05, y + size, t + 0.2)],
+          const splash = add(C, [P(sx - sizq, y, t), P(sx - sizq * 0.2, y - sizq * 0.7, t - 0.7),
+                                 P(sx + sizq * 0.55, y - sizq * 0.15, t - 0.4),
+                                 P(sx + sizq, y + sizq * 0.28, t), P(sx + sizq * 0.05, y + sizq, t + 0.2)],
                             new Array(10).fill(0), "flat", `rgba(244,252,252,${(0.38 + (i % 3) * 0.06).toFixed(2)})`);
           if (splash) { splash.lit = 1.35; drawn.push(splash); }
         }
@@ -5878,10 +6143,10 @@
           along ? [bp[0] + v, y, bp[2] + u] : [bp[0] + u, y, bp[2] + v];
         const boatPlan = [[-8, 0], [-5, 3.0], [4, 3.0], [8, 0], [4, -3.0], [-5, -3.0]];
         for (let i = 0; i < boatPlan.length; i++) {
-          const a = boatPlan[i], b = boatPlan[(i + 1) % boatPlan.length];
-          const hull = add(C, [boatP(a[0] * 0.82, a[1] * 0.82, m.y + 2.5),
+          const ang = boatPlan[i], b = boatPlan[(i + 1) % boatPlan.length];
+          const hull = add(C, [boatP(ang[0] * 0.82, ang[1] * 0.82, m.y + 2.5),
                                boatP(b[0] * 0.82, b[1] * 0.82, m.y + 2.5),
-                               boatP(b[0], b[1], m.y + 4.0), boatP(a[0], a[1], m.y + 4.0)],
+                               boatP(b[0], b[1], m.y + 4.0), boatP(ang[0], ang[1], m.y + 4.0)],
                             ZERO8, "flat", i % 2 ? "#31536e" : "#27465f");
           if (hull) { hull.lit = lit * 1.0; drawn.push(hull); }
         }
@@ -5968,6 +6233,48 @@
             run = REACH - 2 * REACH * sm((t - SAIL - BERTH) / SAIL); heading = -1;
           } else run = -REACH;
         }
+        /* The demonstration (001-3-4-complete, pressed by hand — see act): one scripted crossing —
+           away from the slip, across, and back to where she lay — on the record's 16.5 s window.
+           The timetable above keeps ticking underneath and this never rewrites it: the last second
+           blends the hull back onto the timetable's own value, so the pump's release has no jump
+           in position, heading or berth. The start position is captured on the press frame (a
+           second press re-captures from wherever the first script had carried her). */
+        {
+          const dAt = m.el && m.el.__demoAt;
+          if (dAt) {
+            if (m.el.__crossAt !== dAt) { m.el.__crossAt = dAt; m.el.__cross0 = run; }
+            const dt = (performance.now() - dAt) / 1000;
+            if (dt >= 0 && dt < 16.5) {
+              const r0 = m.el.__cross0;
+              /* Where she sails: berthed, turn at the dock and cross (the timetable's own idiom —
+                 it flips `heading` only while resting on a slip); on a crossing, keep the end she
+                 is already making for, so the hull's `orient` never flips under her in open water
+                 (the wheelhouse would jump ends); moored-but-unmoving (reduced motion), pick the
+                 far half. Either way the outbound leg's heading matches the direction of travel. */
+              const far = berthed ? (r0 > 0 ? -REACH : REACH)
+                        : heading !== 0 ? (heading > 0 ? REACH : -REACH)
+                        : (r0 >= 0 ? -REACH : REACH);
+              const sRun = run, sHead = heading, sBerth = berthed;   // the timetable's frame
+              if (dt < 7) {                               // away from the slip
+                const k = sm(dt / 7);
+                run = r0 + (far - r0) * k;
+                heading = far >= r0 ? 1 : -1; berthed = false;
+              } else if (dt < 8.5) {                      // a beat at the far shore
+                run = far; berthed = true;
+              } else if (dt < 15.5) {                     // and back to where she lay
+                const k = sm((dt - 8.5) / 7);
+                run = far + (r0 - far) * k;
+                heading = r0 >= far ? 1 : -1; berthed = false;
+              } else {                                    // onto the timetable, invisibly
+                const k = sm(dt - 15.5);
+                run = r0 + (sRun - r0) * k;
+                heading = sHead; berthed = sBerth;
+              }
+            }
+          } else if (m.el.__cross0 !== undefined) {
+            delete m.el.__cross0; delete m.el.__crossAt;
+          }
+        }
         const orient = heading < 0 ? -1 : 1, L = m.w, B = m.d, H = m.h;
         const cx = m.x + (along ? 0 : run), cz = m.z + (along ? run : 0);
         const P = (u, v, y) => along
@@ -5977,11 +6284,11 @@
         const plan = [[-0.50, 0], [-0.31, 0.44], [0.29, 0.44], [0.50, 0], [0.29, -0.44], [-0.31, -0.44]];
         const hullBand = (y0, y1, s0, s1, colour) => {
           for (let i = 0; i < plan.length; i++) {
-            const a = plan[i], b = plan[(i + 1) % plan.length];
-            const q = add(C, [P(a[0] * L * s0, a[1] * B * s0, y0),
+            const ang = plan[i], b = plan[(i + 1) % plan.length];
+            const q = add(C, [P(ang[0] * L * s0, ang[1] * B * s0, y0),
                               P(b[0] * L * s0, b[1] * B * s0, y0),
                               P(b[0] * L * s1, b[1] * B * s1, y1),
-                              P(a[0] * L * s1, a[1] * B * s1, y1)],
+                              P(ang[0] * L * s1, ang[1] * B * s1, y1)],
                           ZERO8, "flat", typeof colour === "function" ? colour(i) : colour);
             if (q) { q.lit = lit * 0.96; drawn.push(q); }
           }
@@ -6065,12 +6372,12 @@
         }
         if (NIGHT() > 0.15) {
           [-1, 1].forEach((side) => {
-            const nav = add(C, [P(cabU, side * (cabB * 0.56), cabY + cabH * 0.82),
+            const navq = add(C, [P(cabU, side * (cabB * 0.56), cabY + cabH * 0.82),
                                 P(cabU + 1.7, side * (cabB * 0.56), cabY + cabH * 0.82),
                                 P(cabU + 1.7, side * (cabB * 0.56), cabY + cabH * 0.92),
                                 P(cabU, side * (cabB * 0.56), cabY + cabH * 0.92)],
                             ZERO8, "flat", side < 0 ? "#e64d42" : "#58b985");
-            if (nav) { nav.lit = 1.5; nav.nolite = true; drawn.push(nav); }
+            if (navq) { navq.lit = 1.5; navq.nolite = true; drawn.push(navq); }
           });
         }
       } else if (shape === "drawbridge" || shape === "ship") {
@@ -6235,8 +6542,8 @@
         const hubW = 230;                                   // the hub's own radius
         const gondola = 168;                                // a CWA cabin's width, and its height
         const pt = (i, r, zOff, dy) => {
-          const a = th0 + (i / 42) * Math.PI * 2;
-          return [m.x + Math.sin(a) * r, hubY + Math.cos(a) * r + (dy || 0), m.z + (zOff || 0)];
+          const ang = th0 + (i / 42) * Math.PI * 2;
+          return [m.x + Math.sin(ang) * r, hubY + Math.cos(ang) * r + (dy || 0), m.z + (zOff || 0)];
         };
         const Q = (pts, col, l) => {
           const q = add(C, pts, ZERO8, "flat", col);
@@ -6308,8 +6615,8 @@
           const hw = gondola / 2;
           const oct = [];
           for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-            oct.push([Math.cos(a) * hw, Math.sin(a) * hw]);
+            const ang = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            oct.push([Math.cos(ang) * hw, Math.sin(ang) * hw]);
           }
           const face = (k, y0, y1, shrink) => {
             const a0 = oct[k], a1 = oct[(k + 1) % 8];
@@ -6406,7 +6713,7 @@
            Round 58, third pass: this squashed one axis by 0.42 — an *oval deck*, because I mistook
            the ellipse perspective draws for something the geometry had to draw. A carousel's deck is
            a circle on the ground; the camera is what makes it an ellipse. */
-        const P = (a, r, y) => [m.x + Math.cos(a) * r, y, m.z + Math.sin(a) * r];
+        const P = (ang, r, y) => [m.x + Math.cos(ang) * r, y, m.z + Math.sin(ang) * r];
         // the deck: 24 sectors, so the ring is round rather than a square with corners cut off
         for (let i = 0; i < 24; i++) {
           const a0 = th0 * 0.35 + (i / 24) * Math.PI * 2, a1 = th0 * 0.35 + ((i + 1) / 24) * Math.PI * 2;
@@ -6438,9 +6745,9 @@
         if (mast) { mast.lit = lit; drawn.push(mast); }
         // twelve horses, each on its own brass pole, rising and falling as the ride turns
         for (let i = 0; i < 12; i++) {
-          const a = th + (i / 12) * Math.PI * 2;
+          const ang = th + (i / 12) * Math.PI * 2;
           const bob = Math.sin(th * 2 + i * 1.3) * 26;
-          const p = P(a, R * 0.72, 0);
+          const p = P(ang, R * 0.72, 0);
           const pole = add(C, [[p[0] - 5, m.y + 18, p[2] - 5], [p[0] + 5, m.y + 18, p[2] - 5],
                                [p[0] + 5, canopyY, p[2] - 5], [p[0] - 5, canopyY, p[2] - 5]],
                           ZERO8, "flat", "#c9a94e");
@@ -6453,8 +6760,8 @@
         // after dark the canopy's rim runs a ring of bulbs; the ride is the strip's light source
         if (night > 0.15) {
           for (let i = 0; i < 24; i++) {
-            const a = th + (i / 24) * Math.PI * 2;
-            const p = P(a, R * 1.02, canopyY + 6);
+            const ang = th + (i / 24) * Math.PI * 2;
+            const p = P(ang, R * 1.02, canopyY + 6);
             const b = add(C, [[p[0] - 22, p[1] - 22, p[2] - 22], [p[0] + 22, p[1] - 22, p[2] - 22],
                               [p[0] + 22, p[1] + 22, p[2] + 22], [p[0] - 22, p[1] + 22, p[2] + 22]],
                           ZERO8, "flat", i % 3 ? "#ffe6b0" : "#ffd07a");
@@ -6489,12 +6796,12 @@
           const roof = add(C, [c[3], c[2], [px(len), py(len, 40 + hh), m.z + track + hw],
                                [px(-len), py(-len, 40 + hh), m.z + track + hw]], ZERO8, "flat", "#33414e");
           if (roof) { roof.lit = lit; drawn.push(roof); }
-          const win = add(C, [[px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
+          const winq = add(C, [[px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
                                [px(len * 0.72), py(len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
                                [px(len * 0.72), py(len * 0.72, 40 + hh * 0.72), m.z + track - hw - 4],
                                [px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.72), m.z + track - hw - 4]],
                           ZERO8, "flat", night > 0.15 ? "#ffd9a0" : "#263b4f");
-          if (win) { win.lit = night > 0.15 ? 1.5 : lit; if (night > 0.15) win.nolite = true; drawn.push(win); }
+          if (winq) { winq.lit = night > 0.15 ? 1.5 : lit; if (night > 0.15) winq.nolite = true; drawn.push(winq); }
         };
         // the two running rails of the double track, and each car's cable beyond it
         [-925, 925].forEach((track) => {
@@ -7011,12 +7318,12 @@
               K.put([f.F(lo, transferY, 0.08), f.F(hi, transferY, 0.08),
                      f.F(hi, transferY + transferH, 0.08), f.F(lo, transferY + transferH, 0.08)],
                     K.mix(TRANSFER, f.shade), lit * 1.08);
-              const pad = Math.min(0.28, (hi - lo) * 0.08), thick = Math.min(0.18, (hi - lo) * 0.045);
+              const padq = Math.min(0.28, (hi - lo) * 0.08), thick = Math.min(0.18, (hi - lo) * 0.045);
               const low = transferY + 0.22, high = transferY + transferH - 0.22;
-              K.put([f.F(lo + pad, low, 0.09), f.F(lo + pad + thick, low, 0.09),
-                     f.F(hi - pad, high, 0.09), f.F(hi - pad - thick, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
-              K.put([f.F(hi - pad - thick, low, 0.09), f.F(hi - pad, low, 0.09),
-                     f.F(lo + pad + thick, high, 0.09), f.F(lo + pad, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
+              K.put([f.F(lo + padq, low, 0.09), f.F(lo + padq + thick, low, 0.09),
+                     f.F(hi - padq, high, 0.09), f.F(hi - padq - thick, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
+              K.put([f.F(hi - padq - thick, low, 0.09), f.F(hi - padq, low, 0.09),
+                     f.F(lo + padq + thick, high, 0.09), f.F(lo + padq, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
             }
           }
         }, null, -16);
@@ -7064,8 +7371,8 @@
         const capBase = frameTop, capH = Math.max(1, totalH - capBase), capU = 12.0, capV = 7.8;
         const capFoot = [];
         for (let i = 0; i < 20; i++) {
-          const a = (i / 20) * Math.PI * 2;
-          capFoot.push([capU * Math.cos(a), capV * Math.sin(a)]);
+          const ang = (i / 20) * Math.PI * 2;
+          capFoot.push([capU * Math.cos(ang), capV * Math.sin(ang)]);
         }
         const capRings = 4, capSegments = 20;
         for (let ring = 0; ring < capRings; ring++) {
@@ -7267,24 +7574,24 @@
           }
         });
         // The arched roof: a half-round vault from clerestory to clerestory, with its ribs.
-        const SEG = 7, vaultPt = (t, u) => P(u, vC * Math.cos(t), yC + (H - yC) * Math.sin(t));
-        for (let i = 0; i < SEG; i++) {
-          const t0 = (i / SEG) * Math.PI, t1 = ((i + 1) / SEG) * Math.PI;
+        const SEGq = 7, vaultPt = (t, u) => P(u, vC * Math.cos(t), yC + (H - yC) * Math.sin(t));
+        for (let i = 0; i < SEGq; i++) {
+          const t0 = (i / SEGq) * Math.PI, t1 = ((i + 1) / SEGq) * Math.PI;
           Q([vaultPt(t0, -hw), vaultPt(t0, hw), vaultPt(t1, hw), vaultPt(t1, -hw)],
             mix("#5b666e", i % 2 ? 0.04 : -0.04), lit * (0.78 + 0.18 * Math.sin((t0 + t1) / 2)));
         }
         for (let k = 1; k < 8; k++) {
           const u = -hw + (k / 8) * m.w, rib = [];
-          for (let i = 0; i <= SEG; i++) rib.push(vaultPt((i / SEG) * Math.PI, u));
-          for (let i = 0; i < SEG; i++) {
-            const a = rib[i], b = rib[i + 1];
-            Q([a, b, [b[0], b[1] + 0.8, b[2]], [a[0], a[1] + 0.8, a[2]]], "rgba(214,220,224,0.5)", 1);
+          for (let i = 0; i <= SEGq; i++) rib.push(vaultPt((i / SEGq) * Math.PI, u));
+          for (let i = 0; i < SEGq; i++) {
+            const av = rib[i], b = rib[i + 1];
+            Q([av, b, [b[0], b[1] + 0.8, b[2]], [av[0], av[1] + 0.8, av[2]]], "rgba(214,220,224,0.5)", 1);
           }
         }
         // The end walls follow the section: walls, aisle roofs, clerestory, and the vault's arch.
         [-hw, hw].forEach((u) => {
           const sec = [P(u, hd, 0), P(u, hd, yE), P(u, vC, yA), P(u, vC, yC)];
-          for (let i = 1; i < SEG; i++) sec.push(vaultPt((i / SEG) * Math.PI, u));
+          for (let i = 1; i < SEGq; i++) sec.push(vaultPt((i / SEGq) * Math.PI, u));
           sec.push(P(u, -vC, yC), P(u, -vC, yA), P(u, -hd, yE), P(u, -hd, 0));
           Q(sec, mix("#7f4234", -0.12), lit * 0.82);
           const lun = [];
@@ -7391,10 +7698,10 @@
         const A = m.w / 2 - 20;
         const dwell = 0.12, leg = 0.5 - dwell;          // a twelfth of the cycle standing still
         const smooth = (t) => t * t * (3 - 2 * t);
-        const phase = (T * 0.0796) % 1;                 // one out-and-back every 12.6 s
-        const at = phase < leg ? smooth(phase / leg)
-                 : phase < 0.5 ? 1
-                 : phase < 0.5 + leg ? 1 - smooth((phase - 0.5) / leg)
+        const phasq = (T * 0.0796) % 1;                 // one out-and-back every 12.6 s
+        const at = phasq < leg ? smooth(phasq / leg)
+                 : phasq < 0.5 ? 1
+                 : phasq < 0.5 + leg ? 1 - smooth((phasq - 0.5) / leg)
                  : 0;
         const dx = ease ? (at * 2 - 1) * A : 10;
         facesOf({ ...m, x: m.x + dx, w: 30, d: 9, h: 11 }).forEach((f) => {
@@ -7673,7 +7980,23 @@
       const limit = isMark ? LANDMARK_REACH : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH));
       if (dist > limit) return;
       const facing = dist < 4 ? 1 : (dx * fx + dd * fd) / dist;
-      if (facing < (isLook ? 0.2 : 0.35)) return;
+      /* P7-2: a look-only thing answers when its own footprint stands inside the frame the
+         visitor actually sees -- the renderer's own half-FOV (`clamp(0.6 / zoom, ...)`) widened
+         by the box's angular spread -- not when its centre merely faces within 78.5°. The old
+         `0.2` was wider than the screen: Niagara stop 5 heading 90 named the SkyWheel while the
+         frame held grass and the hotel, and Fukuoka stops 3/6 named the pool with the ripple
+         drawing outside the picture (uxwalk rows: WORDS/?!, pixel share 0%). A landmark keeps
+         the facing rule: its disc is fixed on the picture and it answers from anywhere the lane
+         can see it (the rule P7-3's arrival fix was measured against). The press pool keeps 0.35. */
+      if (isMark) {
+        if (facing < 0.2) return;
+      } else if (isLook) {
+        const half = clamp(0.6 / zoom, 0.34, 0.92);
+        const off = Math.atan2(dx, dd) - a();
+        const ang = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+        const spread = Math.atan2(Math.hypot(m.w, m.d) / 2, Math.max(dist, 1));
+        if (ang > half + spread) return;
+      } else if (facing < 0.35) return;
       // A tie is settled the way the old single pool settled it: the later prop wins, so a
       // model standing on its plinth is the thing you get, not the table it stands on.
       if (isMark) { if (dist <= markD) { mark = m; markD = dist; } return; }
@@ -8101,10 +8424,10 @@
        in front of the lower station. A landing a solid stands on is not a landing, so each is
        checked against the same colliders the walk obeys. */
     const top = Number(el.dataset.rideTop || 2990);
-    const up = height < top / 2;
+    const upp = height < top / 2;
     const xIn = Number(el.dataset.rideX || 300);
     let x1 = xIn, d1 = depth;
-    if (up) {
+    if (upp) {
       const deck = FLOORS.find((f) => f[2] === top && (f.length < 4 || (xIn >= f[3] && xIn <= f[4])));
       if (deck) {
         const lo = Math.min(deck[0] + 90, deck[1]), hi = Math.max(deck[1] - 90, deck[0]);
@@ -8122,9 +8445,9 @@
     }
     ride = {
       t0: performance.now(), h0: height, x0: x, d0: depth,
-      h1: up ? top : 0,
+      h1: upp ? top : 0,
       x1, d1,
-      say: up ? "You step off at the top, onto the Fallsview deck, level with the bluff's lip."
+      say: upp ? "You step off at the top, onto the Fallsview deck, level with the bluff's lip."
               : "You step off at the bottom, by the rail, with the falls a short walk east.",
     };
     if (recordEl) {
@@ -8427,11 +8750,11 @@
     const where = card.querySelector("[data-walk-where]");
     const title = card.querySelector("[data-walk-title]");
     const hint = card.querySelector("[data-walk-hint]");
-    const liveEl = card.querySelector("[data-walk-live]");
+    const liveElq = card.querySelector("[data-walk-live]");
     if (where) where.textContent = `${district} · the record`;
     if (title) title.textContent = m.el.dataset.title || "";
     if (hint) hint.textContent = m.el.dataset.hint || "";
-    if (liveEl) liveEl.textContent = "";
+    if (liveElq) liveElq.textContent = "";
     card.dataset.mode = "words";
     if (asideEl) asideEl.hidden = true;
     const wasOpen = !card.hidden;
@@ -8633,6 +8956,11 @@
           delete el.__demoAt;
           demoPulse = 0;
           if (recordEl) { delete recordEl.dataset.demoHold; recordEl.textContent = ""; }
+          /* One more frame, or the screen keeps the envelope's last pose: under
+             prefers-reduced-motion there is no idle pulse to repaint with, so a vending
+             machine would keep the slot it just vended from (001-3-4-complete, measured —
+             two shelf quads stayed missing until something else nudged the lane). */
+          nudge();
           return;
         }
         nudge();
@@ -8683,8 +9011,10 @@
   const drawerClose = layer.querySelector("[data-walk-list-close]");
   if (drawerClose) drawerClose.addEventListener("click", () => toggleList(false));
   stops.forEach((el, i) => el.addEventListener("click", () => {
-    if (stopView[i].yaw !== null) yaw = wrapYaw(stopView[i].yaw);
-    if (stopView[i].pitch !== null) pitch = clamp(stopView[i].pitch, -MAX_PITCH, MAX_PITCH);
+    // Authored view if the stop has one, the page default if it does not (never the head you
+    // arrived with -- the owner's reset decision; the default lives with DEFAULT_YAW above).
+    yaw = stopView[i].yaw !== null ? wrapYaw(stopView[i].yaw) : DEFAULT_YAW;
+    pitch = stopView[i].pitch !== null ? clamp(stopView[i].pitch, -MAX_PITCH, MAX_PITCH) : DEFAULT_PITCH;
     // a stop authored on a deck you cannot walk onto arrives there outright (round 52: the
     // Fallsview overlook; its h is the record's, its stair is the incline)
     if (stopView[i].h !== null) {
@@ -8739,6 +9069,7 @@
        The separation this was protecting lives one line down instead: a grab that travels is a
        look, one that does not is a press on whatever was under it. */
     down = { x: event.clientX, y: event.clientY, yaw, pitch, id: event.pointerId, moved: 0,
+             pointerType: event.pointerType,   // P7-1: a finger gets a different yardstick than a mouse
              // A quiet prop is scenery: the finger passes through it to whatever is behind, and a
              // tap on it opens whatever the visitor is actually facing.
              obj: event.target.closest(".walk-hit:not([data-quiet])") };
@@ -8753,8 +9084,15 @@
     if (!down || event.pointerId !== down.id) return;
     const dx = event.clientX - down.x, dy = event.clientY - down.y;
     down.moved = Math.max(down.moved, Math.abs(dx) + Math.abs(dy));
-    yaw = wrapYaw(down.yaw + dx * DRAG_DEG_PER_PX);     // turn through the room without Pointer Lock
-    pitch = clamp(down.pitch - dy * 0.065, -MAX_PITCH, MAX_PITCH);
+    /* P7-1 (§4-5, ruled by the owner's `你自行調整`): measured before this line, a full-width
+       phone sweep (330 px) turned 21.45 degrees -- exactly 0.065 deg/px, the desktop number,
+       on a screen where one sweep should be a quarter turn. Touch pointers now pay 3.6x
+       (0.234 deg/px: a 330 px sweep = 77 degrees, the full 390 px screen = 91); mouse and pen
+       keep the owner's tuned 0.065 untouched (`_turnprobe`'s drag case is the mouse number).
+       The pitch axis shares the yardstick -- a vertical swipe was the same inch-and-a-half. */
+    const dragDeg = down.pointerType === "touch" ? DRAG_DEG_PER_PX * 3.6 : DRAG_DEG_PER_PX;
+    yaw = wrapYaw(down.yaw + dx * dragDeg);     // turn through the room without Pointer Lock
+    pitch = clamp(down.pitch - dy * dragDeg, -MAX_PITCH, MAX_PITCH);
     gliding = null;
     /* A pointer reports at 60–240 Hz; this renderer draws one frame at a time and, on a software
        rasteriser, one frame is a quarter of a second. Drawing inside the event meant every one of
@@ -8810,10 +9148,10 @@
   if (pad) {
     const knob = pad.querySelector(".walk-knob");
     const set = (event) => {
-      const box = pad.getBoundingClientRect();
-      const r = box.width / 2 || 1;
-      const nx = clamp((event.clientX - box.left - r) / r, -1, 1);
-      const ny = clamp((event.clientY - box.top - r) / r, -1, 1);
+      const boxq = pad.getBoundingClientRect();
+      const r = boxq.width / 2 || 1;
+      const nx = clamp((event.clientX - boxq.left - r) / r, -1, 1);
+      const ny = clamp((event.clientY - boxq.top - r) / r, -1, 1);
       stick = { x: nx, y: ny };
       if (knob) knob.style.transform = `translate(${(nx * r * 0.55).toFixed(1)}px, ${(ny * r * 0.55).toFixed(1)}px)`;
     };
@@ -9082,7 +9420,7 @@
        subtracts a band of height that nothing is using -- measured 969 px of picture where 992 fit. */
     const others = Array.from(panel.children)
       .filter((el) => el !== railEl && getComputedStyle(el).position !== "absolute");
-    const chrome = others.reduce((a, el) => a + el.getBoundingClientRect().height, 0) + gap * others.length;
+    const chrome = others.reduce((pa, el) => pa + el.getBoundingClientRect().height, 0) + gap * others.length;
     const availH = panel.clientHeight - (parseFloat(cs.paddingTop) || 0)
       - (parseFloat(cs.paddingBottom) || 0) - chrome;
     const availW = panel.clientWidth - (parseFloat(cs.paddingLeft) || 0)
@@ -9207,11 +9545,11 @@
     });
     panel.addEventListener("pointerup", (event) => {
       if (event.button !== 0 || event.target.closest("button")) return;
-      const box = panel.getBoundingClientRect();
-      if (box.width) {
-        const dx = event.clientX - box.left;
-        if (dx > box.width * 0.66) fi = (fi + 1) % frames.length;
-        else if (dx < box.width * 0.33) fi = (fi - 1 + frames.length) % frames.length;
+      const boxq = panel.getBoundingClientRect();
+      if (boxq.width) {
+        const dx = event.clientX - boxq.left;
+        if (dx > boxq.width * 0.66) fi = (fi + 1) % frames.length;
+        else if (dx < boxq.width * 0.33) fi = (fi - 1 + frames.length) % frames.length;
         paint();
       }
       paused = false;

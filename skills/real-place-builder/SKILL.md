@@ -1,6 +1,6 @@
 ---
 name: real-place-builder
-description: End-to-end workflow for authoring, checking, and finishing a walkable scene of a real place in Huaxu. Use for every new environment, district, landmark room, or substantial scene revision.
+description: End-to-end workflow for authoring, checking, and finishing a walkable scene of a real place in Huaxu. Use for every new environment, district, landmark room, or substantial scene revision, and before calling any scene complete — it carries the interaction bar (at least three complete closed-loop playful interactions per scene, grounded in what the real place has).
 ---
 
 # Real-place environment builder
@@ -22,6 +22,7 @@ Before authoring geometry:
 - For every stop, list what must be in view and what the visitor should recognise. Keep neighboring objects in the correct relative position and do not use staging that contradicts the real place.
 - For every main prop, write down its identifying silhouette, material/color bands, scale relationship, orientation, visible faces, and any authentic behavior. A generic box or flat card is not a finished ferry, tower, stadium, waterfall, or market hall merely because the ID has that name.
 - A simplified miniature still needs the characteristic shape: e.g. the CN Tower's tapered shaft and distinct pods; the Rogers Centre's stadium bowl and opening roof; Niagara's broad curved crest, falling water and plunge mist; the St. Lawrence hall's brick body and cupola; Lake Ontario's low island forms and a ferry with a hull and cabin. Reduce small detail, not the identity. Keep every claim grounded in the sources and project record.
+- **Plan the playful interactions with the same evidence.** List what the real place lets a visitor *do* — the ride, the game, the demonstration, the thing that opens — and carry at least three (four where the place offers them) into the scene plan as complete loops. This is the owner's bar (2026-12-01: 「至少有三四個遊玩交互功能」、「必須完整與閉環」、「以那真實場景有的去設計」): a scene whose pressable things are only exits and picture frames is a model of a place, not a place to play in. Grounded-scene's ladder decides what the real place has; do not invent a mini-game to hit the count.
 
 ## 3. Implement through the source of truth
 
@@ -53,6 +54,7 @@ Run the applicable project gates after all scene edits, in one verification batc
 - `.verify/verify-walk.mjs`, `.verify/verify-rooms-e2e.cjs`, `.verify/verify-chain.mjs`, `.verify/verify-story.mjs` as applicable.
 - Re-run actual browser/lane screenshots after generation; inspect all modified exhibit frames.
 - Confirm movement and collision: no wall/prop penetration, no blocked essential route, and no camera behavior that induces discomfort. Confirm controls, reduced-motion behavior, parent-child links, and the exact three-card Field notes allowlist.
+- **Interaction bar.** Count the scene's playful interactions from the generated page (`grep -o 'data-game="[^"]*"' <page>.html` likewise `data-ride`, `data-demo`, plus `data-verb="try"`/`"use"` props) and walk each one end to end: the press is promised before it is spent, something visible changes, the loop completes, and it can be pressed again. Fewer than three complete loops fails this gate — fix the scene, not the count's definition (photo reels and `read` records are content, not play). Baseline measured 2026-12-01: street 2 games, niagara 1 game + 2 rides + 2 demos, fukuoka 3 demos, cntower 3 `use` state machines; rooms, rooms-toronto, rooms-journey and rooms-goat at zero — the gap this bar exists to close.
 
 A shape-count pass proves only that code knows a kind. Geometry/clash proves only measured bounds. A screenshot is a separate gate, and a verified walk is a separate gate. Report each honestly, including anything not inspected or blocked.
 

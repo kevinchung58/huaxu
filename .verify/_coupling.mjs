@@ -114,6 +114,22 @@ for (const s of spans) {
               `${String(e.names).padStart(3)} names  ${String(e.shared).padStart(3)} read elsewhere`);
 }
 
+/* P3: every seam named -- the boundary between each pair of adjacent sections, with the names
+   that cross it. A name declared in the earlier section and read in the later one is the forward
+   interface of that cut; the reverse is the backward interface. This is the list a split designs
+   against, and `verify-sources` keeps the file honest (order, one `?v=`, no duplicate top-level
+   spelling) while `_shadow.py` keeps every crossing name single-meaning (0 re-declared deeper). */
+console.log("\nseams (boundary -> the names that cross it)");
+for (let i = 0; i + 1 < spans.length; i++) {
+  const a = spans[i], b = spans[i + 1];
+  const fwd = rows.filter((r) => r.line >= a.from && r.line < a.to && r.readers.includes(b.name)).map((r) => r.name);
+  const bwd = rows.filter((r) => r.line >= b.from && r.line < b.to && r.readers.includes(a.name)).map((r) => r.name);
+  const label = `${a.name} -> ${b.name}`;
+  console.log(`  ${String(i + 1)}. ${label}`);
+  console.log(`     forward  (${fwd.length}): ${fwd.slice(0, 14).join(", ")}${fwd.length > 14 ? ", …" : ""}`);
+  console.log(`     backward (${bwd.length}): ${bwd.slice(0, 14).join(", ")}${bwd.length > 14 ? ", …" : ""}`);
+}
+
 const unread = rows.filter((r) => r.uses === 0).map((r) => r.name);
 console.log(`\nnames declared and never read as an identifier (may be exported or dead): ${unread.length}` +
             (unread.length ? `\n  ${unread.join(", ")}` : ""));

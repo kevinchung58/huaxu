@@ -76,3 +76,20 @@ if [ ! -d .claude/skills/skill-creator ]; then
     echo "   clone failed -- .claude/ stays as it is (offline is a supported state)"
   fi
 fi
+
+# Process skills from obra/superpowers, wired in AGENTS.md ("Process skills") and referenced by
+# SKILLS.md. Checked as a set via one sentinel skill; a partial wipe restores the rest too.
+if [ ! -d .claude/skills/using-superpowers ]; then
+  echo "== restoring superpowers skills (obra/superpowers)"
+  rm -rf /tmp/superpowers-src
+  if git clone -q --depth 1 https://github.com/obra/superpowers.git /tmp/superpowers-src 2>/dev/null; then
+    mkdir -p .claude/skills
+    for s in /tmp/superpowers-src/skills/*; do
+      n=$(basename "$s")
+      [ -d ".claude/skills/$n" ] || cp -r "$s" .claude/skills/
+    done
+    echo "   installed: $(ls .claude/skills | tr '\n' ' ')"
+  else
+    echo "   clone failed -- superpowers stays absent (offline is a supported state)"
+  fi
+fi
