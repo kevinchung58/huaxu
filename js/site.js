@@ -9069,6 +9069,7 @@
        The separation this was protecting lives one line down instead: a grab that travels is a
        look, one that does not is a press on whatever was under it. */
     down = { x: event.clientX, y: event.clientY, yaw, pitch, id: event.pointerId, moved: 0,
+             pointerType: event.pointerType,   // P7-1: a finger gets a different yardstick than a mouse
              // A quiet prop is scenery: the finger passes through it to whatever is behind, and a
              // tap on it opens whatever the visitor is actually facing.
              obj: event.target.closest(".walk-hit:not([data-quiet])") };
@@ -9083,8 +9084,15 @@
     if (!down || event.pointerId !== down.id) return;
     const dx = event.clientX - down.x, dy = event.clientY - down.y;
     down.moved = Math.max(down.moved, Math.abs(dx) + Math.abs(dy));
-    yaw = wrapYaw(down.yaw + dx * DRAG_DEG_PER_PX);     // turn through the room without Pointer Lock
-    pitch = clamp(down.pitch - dy * 0.065, -MAX_PITCH, MAX_PITCH);
+    /* P7-1 (§4-5, ruled by the owner's `你自行調整`): measured before this line, a full-width
+       phone sweep (330 px) turned 21.45 degrees -- exactly 0.065 deg/px, the desktop number,
+       on a screen where one sweep should be a quarter turn. Touch pointers now pay 3.6x
+       (0.234 deg/px: a 330 px sweep = 77 degrees, the full 390 px screen = 91); mouse and pen
+       keep the owner's tuned 0.065 untouched (`_turnprobe`'s drag case is the mouse number).
+       The pitch axis shares the yardstick -- a vertical swipe was the same inch-and-a-half. */
+    const dragDeg = down.pointerType === "touch" ? DRAG_DEG_PER_PX * 3.6 : DRAG_DEG_PER_PX;
+    yaw = wrapYaw(down.yaw + dx * dragDeg);     // turn through the room without Pointer Lock
+    pitch = clamp(down.pitch - dy * dragDeg, -MAX_PITCH, MAX_PITCH);
     gliding = null;
     /* A pointer reports at 60–240 Hz; this renderer draws one frame at a time and, on a software
        rasteriser, one frame is a quarter of a second. Drawing inside the event meant every one of
