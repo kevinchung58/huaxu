@@ -54,21 +54,21 @@ DISTRICTS = [
             # never opened. The last door sits at 780 with room to spare.
             {"id": "door-toronto", "kind": "door", "x": -346, "z": 160, "y": 0, "ry": 90,
              "leaf": "#274b66",
-             "glow": [{"out": 18, "r": 150, "k": 0.75, "dy": 235, "tint": "rgba(255,178,102,0.6)"}],
+             "glow": [{"out": 18, "r": 130, "k": 0.6, "dy": 235, "tint": "rgba(255,178,102,0.6)"}],
              "leave": ROOM_BY_ID["toronto"]["page"],
              "title": "The door onto Toronto",
              "hint": "It opens onto the little city: a dark hall of lit tables where Toronto, its "
                      "falls and its markets stand small enough to walk around."},
             {"id": "door-tokyo", "kind": "door", "x": 346, "z": 470, "y": 0, "ry": -90,
              "leaf": "#5c4434",
-             "glow": [{"out": 18, "r": 150, "k": 0.72, "dy": 235}],
+             "glow": [{"out": 18, "r": 130, "k": 0.58, "dy": 235}],
              "leave": ROOM_BY_ID["tokyo"]["page"],
              "title": "The door onto Tokyo",
              "hint": "It opens onto Nakamise-dori at night: Kaminarimon behind you, the shops "
                      "shuttered, Hozomon lit at the far end. Kaminarimon brings you back."},
             {"id": "door-fukuoka", "kind": "door", "x": -346, "z": 780, "y": 0, "ry": 90,
              "leaf": "#4b4368",
-             "glow": [{"out": 18, "r": 150, "k": 0.7, "dy": 235}],
+             "glow": [{"out": 18, "r": 130, "k": 0.56, "dy": 235}],
              "leave": ROOM_BY_ID["fukuoka"]["page"],
              "title": "The door onto Fukuoka",
              "hint": "It opens onto Moji Port: a hall of models at dusk -- the port's old buildings "
@@ -256,7 +256,7 @@ DISTRICTS = [
             # A cool, soft point of ambient light in the opening: it gives the last stretch a
             # distant destination without pretending the street belongs to a named city. No bulb —
             # it is open-air fill, not another fitting on the street.
-            {"x": 0, "y": 190, "z": 1016, "r": 135, "k": 0.5, "tint": "#9fb2d8", "bulb": False},
+            {"x": 0, "y": 190, "z": 1016, "r": 90, "k": 0.26, "tint": "#9fb2d8", "bulb": False},
             # Lanterns on the two far wires, four to a wire and at slightly different heights: a
             # string of lanterns reads as a street because they are a row, not a pair, and the drop
             # varies the way a hand-tied one does. 22 cm across and 2.9-3.2 m up is a festival-size

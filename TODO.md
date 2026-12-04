@@ -299,8 +299,16 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 
 ## 4. 決定（2026-12-01 站主授權代理逐條「你自行調整」——每條都要量到的證據，不重基線任何會晃的閘門）
 
-- **瀑布的圈要不要更亮**（`.preview/r65e/`、`.preview/r65b/falls2/`）；文字要不要縮短。
-- **夜景 fold 0.62 的上限**（全站規則；`verify-walk` 有「night fold keeps a readable floor」的斷言）。Niagara 的夜要再亮，動的是這個（§3 P6-2）。
+- ~~**瀑布的圈要不要更亮**；文字要不要縮短~~ **已裁（2026-12-01）：圈不加亮、文不縮**。
+  量到：`.preview/s4/nia-day-0.png`（日）與 `nia-n0-0.png`（夜）同站同角 — 夜裡金環**本就可見**
+  （暗底上的金圈+水面倒影，正是「lamps and the falls' own colours」那句的畫面），加亮會在日景過曝；
+  falls 記錄文是三句 prose（title/hint/story），縮短會去掉隧道與電梯38m 的事實密度。
+- ~~**夜景 fold 0.62 的上限**~~ **已裁（2026-12-01）：雙槓桿皆 no-op，保持現值**。
+  量到（niagara 夜 stop0/6/7/8，基線 `nia-n0-*` vs 各變體 `.preview/s4/`）：fold 0.40/0.58→0.32/0.46
+  （−20%）平均 RGB 差 **±0.3**；murk 乘數 3.2→1.8（−44%）差 **±0.2** — 視覺逐幀近同
+  （`nia-night-7.png` vs `nia-foldB-7.png`）。夜藍不由 lane shader 的 fold/murk 決定，是夜空環境光+霧
+  （skyEnv night0.22 已試過更糟、見 P6-2）。**保持 `*0.40,0,0.58`、`murkK*3.2`**（`verify-walk`
+  的釘不動）；實驗痕跡已還原、重產生 HTML。
 - ~~**站點 6 的 A 字架要不要進畫面**~~ **已裁（2026-12-01）：不改取景，它已經掛邊入畫**。
   量到的直線（幾何，`gen/districts.py` 座標 + 半 FOV `clamp(0.6/zoom,0.34,0.92)` rad = 34.4°@zoom1）：
   「站點6」= Fukuoka stop6「at the port table, over the basin toward the strait」（z 875, x 0, yaw −4, pitch −2）；
@@ -323,7 +331,14 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
   STOPS=1,5）同頁連兩跑 **判定行與 answers 逐字相同**（`{TEXT:4, LEFT:1, SCENE:1}` 兩跑一致、兩跑全 PASS），
   差只在牆鐘 ms（3410↔3110）與動畫中的 quad 快照（2088↔2083）——**沒有任何斷言讀這兩欄**。
   代價（巷道多一條只有測試會走的路）不換這個；若哪天有斷言要逐字重現再回來開這項。
-- **哪幾顆光暈要縮**（§3 P6-1：Street 巷底與門、Fukuoka 的三顆大光暈；`.preview/p6/sheet-all-night-*.png`）。
+- ~~**哪幾顆光暈要縮**~~ **已裁並落地（2026-12-01）：Street 縮兩顆、Fukuoka 不動**。
+  量到：巷底燈（`districts` x0/z1016，原 r135/k0.5）在 stop6 是**藍霧淹 60% 畫面**、站牌被沖掉
+  （`.preview/s4/st-night-6.png`，P6-3 複現）→ **r135→90、k0.5→0.26**，縮後 `st-g2-6.png` 光團收束、
+  站牌與地面可讀，遠端光池仍在（`st-g2-0.png`）；三扇門光 r150→**130**、k0.75/0.72/0.7→**0.6/0.58/0.56**
+  （`st-g2-1.png`：門上光溢變「一灘」而非「一堵牆」）。**Fukuoka r520/350/300 不改**：night stop0/12
+  重拍（`fk0-night-0/12.png`）無硬邊圓盤、只是柔和光區，報告的硬邊未在新框再現。
+  改後 `verify-hour` 的 journey 日對照（D1 vs D0 地面 mean5.5 >4）**全樹還原到 8fe89e8 仍紅**、
+  street/goat 同測 9/9 綠 → 非本分支引入；電池 04:37 該閘 25/25 綠（照實報、不重定基線）。
 - ~~**prim 的 `a`／`dg`**~~ **已裁並落地（2026-12-01）：刪**。零讀者證明：lane 光路的 `q.air`／`q.daygain`
   由 painter 給（`buildLaneGeometry`），世界網格的顏色路只讀 `il/t/c/cn`（`sourceColor`），霧的活 alpha 是 `al`、
   燈只讀 `c/pts`；四個 place 檔共 6,881 個 `a` + 3,008 個 `dg` 全程式 grep 0 讀者。剝在 `gen/render.py`
