@@ -78,7 +78,7 @@ node .verify/verify-chain.mjs
 node .verify/verify-games.mjs                  # 23/23
 node .verify/shader-lits.mjs                   # 6 個 shader program 完整
 node .verify/verify-walk.mjs                   # 213/213
-node .verify/verify-sources.mjs                # 10/10（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字）
+node .verify/verify-sources.mjs                # 11/11（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字、串接可 parse、每個頂層名字全程式單義=0/350 深層重用）
 node .verify/verify-csslive.mjs                # 546 條選擇器：LIVE 400／RUNTIME 123／DORMANT 5／DEAD 0
 node .verify/verify-ux.mjs                     # 72/72（按壓的動詞表、文字只給 read）
 node .verify/verify-overlay.mjs                # 97/97（什麼可以蓋在走頁上、由哪個手勢）
@@ -132,7 +132,7 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   船位這種），座標微移或 quad 成員每跑都變的是動畫與到達雜訊——水面、霧重的頁同建置重跑 digest 就會不同；
   `camera DIFFERENT` 但 digest 相同是次公分到達差，不算）、`_abdiff.mjs`（兩張影格的差異分佈＋門檻計數，**看**差異用它，判有沒有差異用
   `_scenehash`）、`_partsprobe.mjs`（四支是不是真的都載入、`__walk` 有沒有掛上、overlay 名字解不解析得到）、
-  `_shadow.py`（P3 的價錢：340 個頂層名字裡有幾個在更深層被當成參數／區域變數重用——決定「能不能只靠
+  `_shadow.py`（P3 的價錢：350 個頂層名字裡有幾個在更深層被當成參數／區域變數重用——2026-12-01 改名後**0**，`verify-sources` 檢查6 守著；決定「能不能只靠
   改字拆 closure」，今天 20 個，`a` 一個就 45 處）、
   `_floorband.mjs`（每頁第一站的鋪面帶 y700-734 x160-864 的 mean／sd；比亮度用它，不要用整張影格的 mean）、
   `_lane.mjs` / `_tile.mjs` 是鋪面的診斷（單頁深看）；**跨頁的尺度是閘門 `verify-floor.mjs`**、
@@ -214,30 +214,23 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 若哪天頁面真的太大，先量哪一頁超過預算——現在最大的一頁是 niagara 101.7 KB（gzip 後約 20 KB），
 不是問題。詳見 `AGENTS.md` 的「不編造、不為數字而數字」。
 
-### P3 — 給巷道一個介面（前三支已拆，剩下 9,223 行）
+### P3 — 給巷道一個介面 ✅ 已收（2026-12-01）
 
-- **已完成的一半**：頁面程式拆成四支經典 script，`bin/site-sources.json` 是唯一的載入順序
-  （`overlay` 133 行／`chrome` 176／`dot-game` 217／巷道 9,223）。**拆的當下四支接起來與拆之前的 607,062 B 完全相同**；
-  `verify-sources` 10/10 守住順序、單一 `?v=`、重複頂層名字、接起來能不能 parse。18 支閘門＋
-  `tests/helpers/boot.cjs` 已改成讀 `siteText()`（分開 eval 看不到前一段的 `let/const`——量過，不是猜的）。
-- **剩下的巷道**（`js/site.js`，`FILE=js/site.js node .verify/_coupling.mjs`，2026-11-14 量在 9,091 行時）：**
-  289 個宣告共用一個 closure**，其中 7 個名字被 5 個以上區塊讀（`a`、`card`、`layer`、`frames`、`view`、
-  `draw`、`district`）。這是介面，不是行數。
-- **為什麼還沒拆，而且不是靠改字就能拆**：切 closure 不是搬移，是把 289 個共用名字改成介面。量過
-  （`_shadow.py`：340 個頂層名字，其中 **20 個在程式更深的層級又被當成參數／區域變數**，最熱的 `a`
-  一個就 45 處）——所以任何「把 `name` 換成 `NS.name`」的文字改寫都會把那 20 個的內層綁定一起改掉，結果是
-  畫得出來、畫錯東西。正確做法需要真正的 scope 分析，而這裡不能有 parser：`acorn`／`babel`／`esbuild`
-  都不在（就算裝了也是 build step，硬規則 2），自己寫一個能正確處理樣板字串與 regex/除法歧義的 lexer
-  不是這一項的價值所在。**剩下的 320 個名字可以乾淨改寫，這 20 個不行**——這就是它一直是 rewrite 而不是
-  move 的原因。
-- **第二筆錢**：最快的閘門 `verify-walk`（213 條）現在把整段文字 eval 進 jsdom，而 **ES module 不能用
-  這種方式 eval**，所以一次真的模組化要同時付「設計介面」與「把 213 條搬去真瀏覽器」兩筆錢。
-- **範圍與驗收**（真的要做的那一輪）：先寫 scope 分析（或逐一手改那 20 個衝突名字並在 commit 裡列出）；
-  維持經典 script 或把介面寫成顯式匯出，二者擇一並在 commit 裡說清楚；
-  每個縫用 `_coupling.mjs` 命名；用 `verify-sources` 守；改動前後用 `_scenehash.mjs` 逐個 stop 比
-  「程式交給 renderer 的四邊形」，**不要**用整張影格的逐像素差異驗收（`skills/frame-evidence` §9e：
-  同一個 build 自己跟自己就差了 4,249 個 ±1 的像素）。
-- **不要**為了讓行數好看而把 500 行搬進 `helpers.js`、留下 9,000 行的檔案。
+- **介面 = 全部350 個頂層名字保持單義（`_shadow.py`：**0 of 350** 深層重用）+ `_coupling.mjs` 命名的六條縫**
+  （boundary → 跨縫名字；seam3 `authored surfaces → the model kit` 最厚：36 前向 /9 後向）。達成方式：
+  **逐一手改81 個深層綁定**（原21 名；清單列在該 commit），而不是寫 parser——`js/chrome.js`、`js/dot-game.js`
+  各幾處，`js/site.js`430 行改動（≈2.2%）。改名器規則：scope=縮進區塊／arrow body、跳過註解與字串字面
+  文字（`${}` 內的運算式照改）、`obj.name` 屬性與 `name:` 鍵不動、object shorthand 展開成 `name: new`
+  （kit 的 `return {…, win, …}` → `win: winq`，API 鍵不變）。
+- **守住**：`verify-sources` 新檢查6（fence 已記11/11）——深層重用 >0 就紅（反測：還原舊檔 → 「81 total」紅）。
+- **驗收跑過**：`node --test` 178/177 pass/fail0、`verify-walk`213、`verify-ux`、`verify-demo`20/20、
+  chain/tables/geometry/clash/shapes 全綠；**scenehash 逐 stop 57 案**（before=`.preview/prerenamed`@8fe89e8）
+  30 same／15 digest 相同只相機抖／12 digest 移動且全部落在同樹重跑的噪音底內（同樹自比 niagara stop2
+  亦 ±2–9 quads、camera DIFFERENT）——改名不動任何一站交給 renderer 的四邊形。
+- **決定**：**維持經典 script**（boot.cjs 以 `siteText()` 串接 eval、`verify-walk`213 條在 jsdom 跑、硬規則2
+  無 build step）；介面寫成 `_coupling` 的縫名單 + `_shadow`/`verify-sources` 的0- invariant，不寫 runtime namespace。
+- 為行數把500 行搬進 `helpers.js` 的事沒有做（同一規則）；ES 模組化的「第二筆錢」（213 條搬真瀏覽器）也沒有付——
+  那是另一輪的決定。
 
 ### P6 — 場景還欠的（站主 2026-10-23 的清單）
 

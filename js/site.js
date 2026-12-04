@@ -303,11 +303,11 @@
   // terrace. Absent, a glide keeps the walker's own x, as it always did.
   const stopX = stops.map((el) => { const v = el.style.getPropertyValue("--x"); return v ? parseFloat(v) : undefined; });
   const stopView = stops.map((el) => {
-    const view = (key) => {
+    const viewq = (key) => {
       const v = parseFloat(el.dataset[`view${key}`]);
       return Number.isFinite(v) ? v : null;
     };
-    return { yaw: view("Yaw"), pitch: view("Pitch"), h: view("H") };
+    return { yaw: viewq("Yaw"), pitch: viewq("Pitch"), h: viewq("H") };
   });
 
   /* ---- authored surfaces and the projection bridge ----
@@ -471,10 +471,10 @@
     c.fillStyle = "#70716e"; c.fillRect(0, 0, 128, 128);
     let seed = 1944;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const wrap = (x, y, r, draw) => {
+    const wrap = (x, y, r, drawq) => {
       for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) {
         if (x + dx + r < 0 || x + dx - r > 128 || y + dy + r < 0 || y + dy - r > 128) continue;
-        draw(x + dx, y + dy);
+        drawq(x + dx, y + dy);
       }
     };
     for (let i = 0; i < 16; i++) {
@@ -545,9 +545,9 @@
        between them, and a little spray crossing all of it. */
     let seed = 35071;                                  // a fresh tile is clear: nothing to clear
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const band = (x, w, stops) => {
+    const band = (x, w, stopq) => {
       const gr = c.createLinearGradient(x, 0, x + w, 0);
-      stops.forEach(([t, col]) => gr.addColorStop(t, col));
+      stopq.forEach(([t, col]) => gr.addColorStop(t, col));
       c.fillStyle = gr;
       c.fillRect(x, 0, w, 128);
       if (x + w > 128) c.fillRect(x - 128, 0, w, 128);
@@ -688,7 +688,7 @@
     c.fillStyle = "#dfe9e6"; c.fillRect(0, 0, 128, 128);
     let seed = 5700;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const blob = (x, y, r, col) => {
+    const blobq = (x, y, r, col) => {
       for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) {
         const px = x + dx, py = y + dy;
         if (px + r < 0 || px - r > 128 || py + r < 0 || py - r > 128) continue;
@@ -697,8 +697,8 @@
         c.fillStyle = gr; c.fillRect(px - r, py - r, 2 * r, 2 * r);
       }
     };
-    for (let i = 0; i < 26; i++) blob(rnd() * 128, rnd() * 128, 6 + rnd() * 16, `rgba(96,140,134,${(0.2 + rnd() * 0.3).toFixed(3)})`);
-    for (let i = 0; i < 30; i++) blob(rnd() * 128, rnd() * 128, 4 + rnd() * 10, `rgba(250,253,252,${(0.4 + rnd() * 0.4).toFixed(3)})`);
+    for (let i = 0; i < 26; i++) blobq(rnd() * 128, rnd() * 128, 6 + rnd() * 16, `rgba(96,140,134,${(0.2 + rnd() * 0.3).toFixed(3)})`);
+    for (let i = 0; i < 30; i++) blobq(rnd() * 128, rnd() * 128, 4 + rnd() * 10, `rgba(250,253,252,${(0.4 + rnd() * 0.4).toFixed(3)})`);
   };
   /* The upper river's rapids (round 35): above the Horseshoe the water runs fast and broken, white
      caps drawn out along the current over a blue-green that is the river's own (the flat colour it
@@ -732,9 +732,9 @@
     c.fillStyle = "#67635b"; c.fillRect(0, 0, 128, 128);
     let seed = 7349;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const rows = [0, 34, 58, 96, 128];
+    const rowq = [0, 34, 58, 96, 128];
     for (let r = 0; r < 4; r++) {
-      const y0 = rows[r], y1 = rows[r + 1];
+      const y0 = rowq[r], y1 = rowq[r + 1];
       let x = -Math.floor(rnd() * 30);
       while (x < 128) {
         const w = 26 + Math.floor(rnd() * 34), t = rnd();
@@ -1528,7 +1528,7 @@
   // instead of being stopped by a diagonal bump. Floor graphics, glass floors and stairs are not
   // solids: only the props the generator explicitly classifies as physical enter this list.
   const colliders = meta.filter((m) => m.solid).map((m) => {
-    const a = (m.ry * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const ang = (m.ry * Math.PI) / 180, c = Math.cos(ang), s = Math.sin(ang);
     const hx = (m.w * Math.abs(c) + m.d * Math.abs(s)) / 2 + PLAYER_RADIUS;
     const hz = (m.w * Math.abs(s) + m.d * Math.abs(c)) / 2 + PLAYER_RADIUS;
     return { x: m.x, z: m.z, w: m.w, d: m.d, c, s,
@@ -1558,22 +1558,22 @@
         // full-length diagonal of the first cut sealed the journey lane at both ends — V2 caught it.
         const q0 = pts[i], q1 = pts[(i + 1) % pts.length];
         if (Math.abs(q0[1] - base) > 30 || Math.abs(q1[1] - base) > 30) continue;
-        let a = [q0[0], q0[2]], b2 = [q1[0], q1[2]];
-        if (Math.max(a[1], b2[1]) < MIN_D - 4 || Math.min(a[1], b2[1]) > MAX_D + 4) continue;
-        if (a[0] < b2[0]) { const t = a; a = b2; b2 = t; }          // a is now the +x end
+        let pa = [q0[0], q0[2]], b2 = [q1[0], q1[2]];
+        if (Math.max(pa[1], b2[1]) < MIN_D - 4 || Math.min(pa[1], b2[1]) > MAX_D + 4) continue;
+        if (pa[0] < b2[0]) { const t = pa; pa = b2; b2 = t; }          // a is now the +x end
         const x0 = -WALL - 4, x1 = WALL + 4;
-        if (a[0] > x1) { const t = (x1 - b2[0]) / (a[0] - b2[0] || 1); a = [x1, b2[1] + (a[1] - b2[1]) * t]; }
-        if (b2[0] < x0) { const t = (x0 - a[0]) / (b2[0] - a[0] || 1); b2 = [x0, a[1] + (b2[1] - a[1]) * t]; }
-        if (a[0] <= b2[0]) continue;                                 // the segment never enters the lane
-        const len = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
+        if (pa[0] > x1) { const t = (x1 - b2[0]) / (pa[0] - b2[0] || 1); pa = [x1, b2[1] + (pa[1] - b2[1]) * t]; }
+        if (b2[0] < x0) { const t = (x0 - pa[0]) / (b2[0] - pa[0] || 1); b2 = [x0, pa[1] + (b2[1] - pa[1]) * t]; }
+        if (pa[0] <= b2[0]) continue;                                 // the segment never enters the lane
+        const len = Math.hypot(b2[0] - pa[0], b2[1] - pa[1]);
         if (len < 10 || len > WALL) continue;
         //  len > WALL is the cross-section tell: a floor wall may lean into the lane, but nothing
         //  real spans more than its half-width from inside the lane — the journey tunnel runs under
         //  the gorge rim, whose deck-side retaining walls project diagonally ACROSS the tunnel frame
         //  (10 m of "wall" over a 2.4 m lane); accepting them sealed the rail stops V2 just caught.
-        const ang = Math.atan2(b2[1] - a[1], b2[0] - a[0]);         // segment heading in lane space
+        const ang = Math.atan2(b2[1] - pa[1], b2[0] - pa[0]);         // segment heading in lane space
         const th = 6;                                                // 3 cm of relief each side of the face
-        colliders.push({ x: (a[0] + b2[0]) / 2, z: (a[1] + b2[1]) / 2, w: len, d: th,
+        colliders.push({ x: (pa[0] + b2[0]) / 2, z: (pa[1] + b2[1]) / 2, w: len, d: th,
                          c: Math.cos(ang), s: Math.sin(ang) });
       }
     }
@@ -1656,12 +1656,12 @@
           && prop.z >= b.minD && prop.z <= b.maxD);
         if (table) {
           // Collider bounds already include PLAYER_RADIUS; this small extra gap is just steering slack.
-          const pad = 4;
+          const padq = 4;
           const approaches = [
-            { x: table.minX - pad, depth: prop.z },
-            { x: table.maxX + pad, depth: prop.z },
-            { x: prop.x, depth: table.minD - pad },
-            { x: prop.x, depth: table.maxD + pad },
+            { x: table.minX - padq, depth: prop.z },
+            { x: table.maxX + padq, depth: prop.z },
+            { x: prop.x, depth: table.minD - padq },
+            { x: prop.x, depth: table.maxD + padq },
           ].map((p) => ({ x: clamp(p.x, -halfAt(depth), halfAt(depth)),
                           depth: clamp(p.depth, MIN_D, MAX_D) }))
             .filter((p) => !collidesAt(p.x, p.depth))
@@ -1679,9 +1679,9 @@
               return { ...p, distance, clear: !blockedByCloserProp };
             });
           const approach = approaches.find((p) => p.distance < REACH && p.clear)
-            || approaches.sort((a, b) => a.distance - b.distance)[0];
+            || approaches.sort((pa, b) => pa.distance - b.distance)[0];
           if (approach) { x = approach.x; depth = approach.depth; }
-          else { x = clamp(prop.x, -halfAt(depth), halfAt(depth)); depth = clamp(table.minD - pad, MIN_D, MAX_D); }
+          else { x = clamp(prop.x, -halfAt(depth), halfAt(depth)); depth = clamp(table.minD - padq, MIN_D, MAX_D); }
         } else if (Math.abs(prop.x) > halfAt(prop.z) - 42) {
           x = clamp(prop.x - Math.sign(prop.x) * 90, -halfAt(depth), halfAt(depth));
           depth = clamp(prop.z, MIN_D, MAX_D);
@@ -1728,15 +1728,15 @@
     let i0 = 0, i1 = 1, i2 = 2;
     const n = p.length;
     if (n > 3) {
-      const tri = (a, b, c) => Math.abs((uv[b][0] - uv[a][0]) * (uv[c][1] - uv[a][1]) -
-                                        (uv[c][0] - uv[a][0]) * (uv[b][1] - uv[a][1]));
+      const tri = (ang, b, c) => Math.abs((uv[b][0] - uv[ang][0]) * (uv[c][1] - uv[ang][1]) -
+                                        (uv[c][0] - uv[ang][0]) * (uv[b][1] - uv[ang][1]));
       let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
       for (let i = 0; i < n; i++) {
         u0 = Math.min(u0, uv[i][0]); u1 = Math.max(u1, uv[i][0]);
         v0 = Math.min(v0, uv[i][1]); v1 = Math.max(v1, uv[i][1]);
       }
       if (tri(0, 1, 2) < 0.25 * (u1 - u0) * (v1 - v0)) {
-        const d2 = (a, b) => (uv[a][0] - uv[b][0]) ** 2 + (uv[a][1] - uv[b][1]) ** 2;
+        const d2 = (pa, b) => (uv[pa][0] - uv[b][0]) ** 2 + (uv[pa][1] - uv[b][1]) ** 2;
         let far = -1;
         for (let i = 1; i < n; i++) if (d2(i, 0) > far) { far = d2(i, 0); i1 = i; }
         far = -1;
@@ -1892,8 +1892,8 @@
       return hex;
     }
     const to = k >= 0 ? [255, 238, 208] : [10, 17, 40];
-    const a = Math.abs(k);
-    return `rgb(${c.map((v, i) => Math.round(v + (to[i] - v) * a)).join(",")})`;
+    const ang = Math.abs(k);
+    return `rgb(${c.map((v, i) => Math.round(v + (to[i] - v) * ang)).join(",")})`;
   };
   /* Two authored colours, blended. `mix` can only push a colour toward warm white or the void's navy,
      which is enough for a shade and not enough for a sky: a sky that goes from a deep blue overhead to
@@ -2000,9 +2000,9 @@
        and their bars would only cost fills (the hall measured 6347 fills a frame with them, against
        1319 for the old table and 2707 for the busiest other page). */
     const dist = Math.hypot(C.x - m.x, C.eye - (m.y + m.h / 2), C.z - m.z) || 1;
-    const ppm = (focal * k) / dist, seen = (metres, px = 0.8) => metres * ppm >= px;
-    const a = ((m.ry || 0) * Math.PI) / 180;
-    const ux = Math.cos(a), uz = Math.sin(a), nx = Math.sin(a), nz = -Math.cos(a);
+    const ppm = (focal * k) / dist, seen = (metq, px = 0.8) => metq * ppm >= px;
+    const ang = ((m.ry || 0) * Math.PI) / 180;
+    const ux = Math.cos(ang), uz = Math.sin(ang), nx = Math.sin(ang), nz = -Math.cos(ang);
     const P = (u, v, y) => [m.x + (ux * u + nx * v) * k, m.y + y * k, m.z + (uz * u + nz * v) * k];
     const Nw = (du, dv) => [ux * du + nx * dv, 0, uz * du + nz * dv];
     const sees = (p, n) => n[0] * (C.x - p[0]) + n[1] * (C.eye - p[1]) + n[2] * (C.z - p[2]) > 0;
@@ -2024,10 +2024,10 @@
       return q;
     };
     const late = (q, d) => { if (q && d) q.sz = (q.sz ?? q.z) + d; return q; };
-    const newell = (W) => {
+    const newell = (Wq) => {
       let x = 0, y = 0, z = 0;
-      for (let i = 0; i < W.length; i++) {
-        const p = W[i], q = W[(i + 1) % W.length];
+      for (let i = 0; i < Wq.length; i++) {
+        const p = Wq[i], q = Wq[(i + 1) % Wq.length];
         x += (p[1] - q[1]) * (p[2] + q[2]); y += (p[2] - q[2]) * (p[0] + q[0]); z += (p[0] - q[0]) * (p[1] + q[1]);
       }
       const l = Math.hypot(x, y, z) || 1;
@@ -2035,14 +2035,14 @@
     };
     // A planar face given as [u, v, y] points; its outer side is decided against a point inside.
     const face = (pts, col, inside, l = 1, d = 0) => {
-      const W = pts.map((p) => P(p[0], p[1], p[2]));
-      let n = newell(W);
-      const c = [0, 1, 2].map((i) => W.reduce((s, p) => s + p[i], 0) / W.length);
+      const Wq = pts.map((p) => P(p[0], p[1], p[2]));
+      let n = newell(Wq);
+      const c = [0, 1, 2].map((i) => Wq.reduce((s, p) => s + p[i], 0) / Wq.length);
       const I = P(inside[0], inside[1], inside[2]);
       if (n[0] * (c[0] - I[0]) + n[1] * (c[1] - I[1]) + n[2] * (c[2] - I[2]) < 0) n = n.map((x) => -x);
       if (!sees(c, n)) return null;
       const keep = parent; parent = null;
-      const q = late(put(W, mix(col, tone(n)), lit * l), d);
+      const q = late(put(Wq, mix(col, tone(n)), lit * l), d);
       parent = keep;
       return q;
     };
@@ -2127,7 +2127,7 @@
     const GLASS = "#222a35";
     /* A window: its surround, dark glass by day and lamplight from this building's moment on, and the
        bars that make it a sash and not a slot. w x h is the opening; o.rise arches its head. */
-    const win = (f, tc, w, y0, h, o = {}) => {
+    const winq = (f, tc, w, y0, h, o = {}) => {
       if (!seen(w, 1.4)) return;
       f.at(tc);
       const hw = w / 2, s = o.fw ?? 0.2, rise = o.rise || 0;
@@ -2257,12 +2257,12 @@
            roofCol, [uc, vt, yS], 1, d - 1);
       if (fq && o.glass !== false) {
         const f = plane(uc - hw, vf, fq), ww = w * 0.56;
-        win(f, hw, ww, yS + h * 0.18, h * 0.8 + (o.round ? (yA - yT) * 0.5 : 0),
+        winq(f, hw, ww, yS + h * 0.18, h * 0.8 + (o.round ? (yA - yT) * 0.5 : 0),
             { frame: o.frame, fw: 0.1, rise: o.round ? ww / 2 : 0, lamp: o.lamp ?? 0.6 });
         done();
       }
     };
-    return { k, P, put, face, walls, rect, band, opening, disc, win, roof, inset, lid, frustum, ngon,
+    return { k, P, put, face, walls, rect, band, opening, disc, win: winq, roof, inset, lid, frustum, ngon,
              spire, dome, spike, late, plane, done, dormer, seen, NL, mix, tone };
   };
 
@@ -2904,8 +2904,8 @@
             [ym.x - 7, wy + ym.sphere - ym.r, ym.z]], "#8796a6", 0.7, 0.18);
         const sp = [];
         for (let i = 0; i < 14; i++) {
-          const a = (i / 14) * Math.PI * 2;
-          sp.push([ym.x + Math.cos(a) * ym.r, wy + ym.sphere + Math.sin(a) * ym.r, ym.z - 1]);
+          const ang = (i / 14) * Math.PI * 2;
+          sp.push([ym.x + Math.cos(ang) * ym.r, wy + ym.sphere + Math.sin(ang) * ym.r, ym.z - 1]);
         }
         S0(sp, nightK > 0.3 ? "#d9ecf6" : "#9fb6c6", nightK > 0.3 ? 1.4 : 0.8, 0.16);
         S0([[ym.x - 2, wy + ym.sphere + ym.r, ym.z], [ym.x + 2, wy + ym.sphere + ym.r, ym.z],
@@ -2951,7 +2951,7 @@
         const hl = sh.len / 2, hb = sh.len / 14, hh = sh.len / 12;
         const fade = Math.min(1, Math.min(t, 1 - t) * 8);
         const air = 0.1 + (1 - fade) * 0.5;
-        const p = (a, b, y) => [x + ux * a - uz * b, wy + y, z + uz * a + ux * b];
+        const p = (pa, b, y) => [x + ux * pa - uz * b, wy + y, z + uz * pa + ux * b];
         S0([p(-hl, -hb, 0), p(hl * 0.8, -hb, 0), p(hl * 0.8, -hb, hh), p(-hl, -hb, hh)], "#2a2f38", 0.7, air);
         S0([p(hl * 0.8, -hb, 0), p(hl, 0, 0), p(hl, 0, hh), p(hl * 0.8, -hb, hh)], "#262b33", 0.7, air);
         S0([p(-hl, -hb, hh), p(hl * 0.8, -hb, hh), p(hl, 0, hh), p(hl * 0.8, hb, hh), p(-hl, hb, hh)], "#5b6470", 0.7, air);
@@ -3216,12 +3216,12 @@
         for (let i = 0; i < panes; i++) {
           const px = paneLeft + ((i + 0.5) / panes) * paneSpan;
           const ww = Math.min(34, paneSpan / (panes * 1.7));
-          const win = add(C, [[px - ww / 2, hb.y + 108, sh.z - 1], [px + ww / 2, hb.y + 108, sh.z - 1],
+          const winq = add(C, [[px - ww / 2, hb.y + 108, sh.z - 1], [px + ww / 2, hb.y + 108, sh.z - 1],
                               [px + ww / 2, hb.y + 127, sh.z - 1], [px - ww / 2, hb.y + 127, sh.z - 1]],
                           ZERO8, "flat", dl > 0.2 ? "#557c90" : "#ffd9a0");
-          if (win) {
-            win.air = 0.1; win.lit = dl > 0.2 ? 0.34 : 1.5; win.daygain = 0.12;
-            if (dl <= 0.2) win.nolite = true;
+          if (winq) {
+            winq.air = 0.1; winq.lit = dl > 0.2 ? 0.34 : 1.5; winq.daygain = 0.12;
+            if (dl <= 0.2) winq.nolite = true;
           }
         }
         const fx = sh.x + sh.l * 0.02;
@@ -3398,7 +3398,7 @@
     // not painted at all, because the cladding will be. Anything less than full coverage keeps it, so
     // a half-dressed wall shows plaster behind the shutter rather than the void.
     const cladCovers = (side, z0, z1) => {
-      const rows = surfaces.filter((sc) => sc.side === side && sc.z0 < z1 && sc.z1 > z0).sort((a, b) => a.y0 - b.y0);
+      const rowq = surfaces.filter((sc) => sc.side === side && sc.z0 < z1 && sc.z1 > z0).sort((pa, b) => pa.y0 - b.y0);
       let y = 0;
       /* Round 59: "covers the wall" had to mean *covers the wall*, and 20 cm was enough to stop it.
 
@@ -3411,7 +3411,7 @@
          of the gap between the parapet's height and the ceiling's. A hand's breadth is the
          tolerance; anything shorter than that is not a wall a visitor can see. */
       const TOP = WALL_TOP - 24;
-      for (const r of rows) {
+      for (const r of rowq) {
         if (r.y0 > y + 0.01) break;
         if (r.y1 > y) y = r.y1;
         if (y >= TOP) return true;
@@ -3492,10 +3492,10 @@
       const z1 = Math.min(z + SEG, Z_FAR);
       const zc = (z + z1) / 2;
       // round 52: the lane's half is per-slice (the plaza widens the corridor where the place does)
-      const W = halfAt(zc);
+      const Wq = halfAt(zc);
       [-1, 1].forEach((side) => {
         if (surfaces.length && cladCovers(side, z, z1)) return;
-        const px = side * W;
+        const px = side * Wq;
         const q = add(C, [[px, 0, z], [px, 0, z1], [px, WALL_TOP, z1], [px, WALL_TOP, z]],
                       [z * DPM, 0, z1 * DPM, 0, z1 * DPM, -WALL_TOP * DPM, z * DPM, -WALL_TOP * DPM],
                       "pat", (WALLMAT && PATS[WALLMAT]) || tilePat);
@@ -3518,7 +3518,7 @@
           lidQuad([[xa, ya, z], [xb, yb, z], [xb, yb, z1], [xa, ya, z1]], z, z1, zc, (ya + yb) / 2);
         }
       }
-      const cl = OPEN || VAULT ? null : lidQuad([[-W, CEIL, z], [W, CEIL, z], [W, CEIL, z1], [-W, CEIL, z1]], z, z1, zc, CEIL);
+      const cl = OPEN || VAULT ? null : lidQuad([[-Wq, CEIL, z], [Wq, CEIL, z], [Wq, CEIL, z1], [-Wq, CEIL, z1]], z, z1, zc, CEIL);
       if (cl && !LID) cl.lit = AMBIENT * 0.8;   // out of the bulbs' reach, and it should look that way
     }
     /* The wall the lane runs into is the largest single surface in the deepest frame, and it was the
@@ -3873,8 +3873,8 @@
            own corners, so a block turned to the lane is windowed on the side the lane sees — a
            stone sill under each, and a cornice along the top. Nothing here is lettered. */
         if (m.win) {
-          const rows = Math.max(1, m.win | 0), cols = Math.max(1, m.wincol || 3);
-          const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+          const rowq = Math.max(1, m.win | 0), cols = Math.max(1, m.wincol || 3);
+          const lerp = (pa, b, t) => [pa[0] + (b[0] - pa[0]) * t, pa[1] + (b[1] - pa[1]) * t, pa[2] + (b[2] - pa[2]) * t];
           facesOf(m).forEach((f) => {
             if (f.n[1] !== 0) return;                       // walls, not the lid
             const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
@@ -3889,13 +3889,13 @@
                                at(1, 0.965).map((v, i) => i === 1 ? v - 2 : v),
                                at(1, 1), at(0, 1)], ZERO8, "flat", mix(base, -0.26));
             if (cq) { cq.lit = lit * 0.92; drawn.push(cq); }
-            for (let r = 0; r < rows; r++) {
+            for (let r = 0; r < rowq; r++) {
               for (let c = 0; c < cols; c++) {
                 const u0 = 0.12 + (c + 0.14) * (0.76 / cols), u1 = u0 + (0.76 / cols) * 0.64;
                 /* The top storey only: the front's own box and awning cover the bottom two and a
                    half metres of these walls from the street, so windows there would be joinery
                    nailed up behind a shopfront. */
-                const v0 = 0.46 + r * (0.46 / rows), v1 = v0 + (0.32 / rows);
+                const v0 = 0.46 + r * (0.46 / rowq), v1 = v0 + (0.32 / rowq);
                 const w = add(C, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], ZERO8, "flat",
                               blendHex("#22303f", "#93a6b8", DAY() * 0.55));
                 if (w) { w.lit = 0.9; drawn.push(w); }
@@ -3995,9 +3995,9 @@
         const ez = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
         const NL = m.liton ? NIGHT() * ez((np - (m.liton - 0.7) / 0.6) / 0.05) : NIGHT();
         // the face: a plate lit from within after dark, and a painted board by day
-        const plate = Q([P(-half, dep, y0), P(half, dep, y0), P(half, dep, y1), P(-half, dep, y1)],
+        const platq = Q([P(-half, dep, y0), P(half, dep, y0), P(half, dep, y1), P(-half, dep, y1)],
           blendHex(base, "#ffe0a8", NL * 0.82), 0.66 + 0.78 * NL, true);
-        if (plate) plate.self = NL;          // as far up as its own phase says, and no further
+        if (platq) platq.self = NL;          // as far up as its own phase says, and no further
         // the frame: a lip round the face, so the board is joinery and not a rectangle of colour
         Q([P(-half - 4, dep + 2, y1 - 10), P(half + 4, dep + 2, y1 - 10),
            P(half + 4, dep + 2, y1 + 4), P(-half - 4, dep + 2, y1 + 4)], mix(base, 0.16), lit);
@@ -4237,14 +4237,14 @@
            of this painter did. The air under the seat is the same argument the rack makes. */
         [-1, 1].forEach((sg) => {
           const u0 = sg * (m.w / 2 - 9), u1 = sg * (m.w / 2);
-          const a = Math.min(u0, u1), b = Math.max(u0, u1);
+          const ang = Math.min(u0, u1), b = Math.max(u0, u1);
           [6, dIn - 8].forEach((v) => {                // a front leg and a back one
-            Q([P(a, m.y, v), P(b, m.y, v), P(b, seatY - 2, v), P(a, seatY - 2, v)],
+            Q([P(ang, m.y, v), P(b, m.y, v), P(b, seatY - 2, v), P(ang, seatY - 2, v)],
               mix(base, -0.26), lit * 0.8);
-            Q([P(b, m.y, v), P(b, m.y, v + 6), P(b, seatY - 2, v + 6), P(a - 0, seatY - 2, v + 6)],
+            Q([P(b, m.y, v), P(b, m.y, v + 6), P(b, seatY - 2, v + 6), P(ang - 0, seatY - 2, v + 6)],
               mix(base, -0.34), lit * 0.68);
           });
-          Q([P(a, seatY - 8, 6), P(b, seatY - 8, 6), P(b, seatY - 2, dIn - 8), P(a, seatY - 2, dIn - 8)],
+          Q([P(ang, seatY - 8, 6), P(b, seatY - 8, 6), P(b, seatY - 2, dIn - 8), P(ang, seatY - 2, dIn - 8)],
             mix(base, -0.14), lit * 0.94);             // the rail the seat sits on
         });
         Q([P(-m.w / 2, seatY, 8), P(m.w / 2, seatY, 8), P(m.w / 2, seatY, dIn), P(-m.w / 2, seatY, dIn)],
@@ -4266,8 +4266,8 @@
         });
         [-1, 1].forEach((sg) => {                       // the two stiles that hold them
           const u0 = sg * (m.w / 2 - 14), u1 = sg * (m.w / 2 - 5);
-          const a = Math.min(u0, u1), b = Math.max(u0, u1);
-          Q([P(a, seatY, 12), P(b, seatY, 12), P(b, backY, 6), P(a, backY, 6)], mix(base, -0.2), lit * 0.9);
+          const ang = Math.min(u0, u1), b = Math.max(u0, u1);
+          Q([P(ang, seatY, 12), P(b, seatY, 12), P(b, backY, 6), P(ang, backY, 6)], mix(base, -0.2), lit * 0.9);
         });
       } else if (shape === "rack") {
         /* A rack (round 56): two end frames, a top rail and three bars. The object table's figure
@@ -4443,7 +4443,7 @@
           if (q) { q.lit = l; if (air !== undefined) q.air = air; drawn.push(q); }
           return q;
         };
-        const up = S && S.shut !== undefined ? S.shut : 0;
+        const upp = S && S.shut !== undefined ? S.shut : 0;
         const yA = m.h * 0.8;                       // the head of the unit's own wall
         /* The shop's own evening. `liton` is "the phase at which this prop's own windows come up"
            (see where the record is read), and until now a front handed it to its halo and did
@@ -4453,7 +4453,7 @@
            on the same curve the lit boards use. A front without it is unchanged. */
         const fnp = ((((dayPhase() - 0.7) % 1) + 1) % 1) / 0.6;
         const fez = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-        const NLF = m.liton ? NIGHT() * fez((fnp - (m.liton - 0.7) / 0.6) / 0.05) * fez(up * 2 - 1) : 0;
+        const NLF = m.liton ? NIGHT() * fez((fnp - (m.liton - 0.7) / 0.6) / 0.05) * fez(upp * 2 - 1) : 0;
         /* Round 64: a shopfront is a wall with a hole in it, and the hole has two parts.
 
            The strip's units had one: a window bay across the whole frontage. At three metres --
@@ -4487,7 +4487,7 @@
             Q([P(pa - 4, 3, yA - 18), P(pb + 4, 3, yA - 18), P(pb + 4, 3, yA), P(pa - 4, 3, yA)],
               mix(base, 0.18), lit);
           }
-          if (up > 0.5) {
+          if (upp > 0.5) {
             // Open: display glass at the wall's own face, mullions over it, and one warm shelf of
             // light that the sun mostly takes. The glass is pale by day and dark by night, so an
             // open shop reads as glass in both, not as a hole.
@@ -4514,7 +4514,7 @@
             for (let i = 0; i < 3; i++) {
               const u0 = w0 + (i / 3) * wspan;
               const hang = Q([P(u0, 7, 88), P(u0 + wspan * 0.26, 7, 88), P(u0 + wspan * 0.26, 7, 132),
-                              P(u0, 7, 132)], i % 2 ? "#c9a06a" : "#d8b483", (0.42 + up * 0.5) * dl, 0.05);
+                              P(u0, 7, 132)], i % 2 ? "#c9a06a" : "#d8b483", (0.42 + upp * 0.5) * dl, 0.05);
               if (hang) hang.self = NLF;
             }
             for (let i = 0; i <= 5; i++) {
@@ -4537,7 +4537,7 @@
             Q([P(dIn, 3, 0), P(dOut, 3, 0), P(dOut, 3, yA - 4), P(dIn, 3, yA - 4)],
               mix(base, -0.64), lit * 0.3);                      // the reveal behind the leaf
             Q([P(dIn + 9, 4, 0), P(dOut - 9, 4, 0), P(dOut - 9, 4, doorH), P(dIn + 9, 4, doorH)],
-              blendHex("#3c2f26", base, 0.3), lit * (0.62 + up * 0.38) * dl);
+              blendHex("#3c2f26", base, 0.3), lit * (0.62 + upp * 0.38) * dl);
             // the frame: two jambs and a head, proud of the leaf
             for (const uu of [dIn + 2, dOut - 9]) {
               Q([P(uu, 2, 0), P(uu + 7, 2, 0), P(uu + 7, 2, doorH + 44), P(uu, 2, doorH + 44)],
@@ -4606,11 +4606,11 @@
         } else {
           // The proud closed front: recess, jambs, transom — a building with nobody in it.
           Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, m.h), P(-half, ins, m.h)], mix(base, -0.14), lit);
-          Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, head * (0.34 + up * 0.66)),
-             P(-half, ins, head * (0.34 + up * 0.66))], "#e8b87a", (0.7 + up * 1.15) * dl, 0.05);
+          Q([P(-half, ins, 0), P(half, ins, 0), P(half, ins, head * (0.34 + upp * 0.66)),
+             P(-half, ins, head * (0.34 + upp * 0.66))], "#e8b87a", (0.7 + upp * 1.15) * dl, 0.05);
           Q([P(-half, ins, head), P(half, ins, head), P(half, ins, m.h), P(-half, ins, m.h)], "#f0c98a",
-            (1.35 + up * 0.5) * dl, 0.05);
-          const bot = head * (1 - up * 0.95);
+            (1.35 + upp * 0.5) * dl, 0.05);
+          const bot = head * (1 - upp * 0.95);
           if (head - bot > 2) {
             const blade = add(C, [P(-half, 8, bot), P(half, 8, bot), P(half, 8, head), P(-half, 8, head)],
                 [m.z * DPM - half * DPM, -bot * DPM, m.z * DPM + half * DPM, -bot * DPM,
@@ -4642,8 +4642,8 @@
           if (q) { q.lit = l; if (air !== undefined) q.air = air; drawn.push(q); }
           return q;
         };
-        const rgba = (hex, a) =>
-          `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+        const rgba = (hex, pa) =>
+          `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${pa})`;
         const ySt = 12, yS = m.h * 0.55, yE = m.h * 0.64, yF = m.h * 0.83, yR = m.h;
         const glowK = 0.45 + 0.55 * NIGHT();
         /* The demonstration (001-3-4-complete, pressed by hand — see act): the roll shutter
@@ -4658,8 +4658,8 @@
             const dt = (performance.now() - dAt) / 1000;
             if (dt >= 0 && dt < 6.5) {
               const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-              const up = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm((6.5 - dt) / 2);
-              yB = ySt + (yS - ySt) * up;
+              const upp = dt < 2 ? sm(dt / 2) : dt < 4.5 ? 1 : sm((6.5 - dt) / 2);
+              yB = ySt + (yS - ySt) * upp;
             }
           }
         }
@@ -4937,11 +4937,11 @@
              its own line, so the triangles between them stay open and the bicycle keeps the air
              that makes it read as a bicycle. */
           const steel = mix(base, 0.24);
-          const tube = (a, bb, wid, col, l) => {
-            const du = bb[0] - a[0], dy = bb[1] - a[1], len = Math.hypot(du, dy) || 1;
+          const tube = (pa, bb, wid, col, l) => {
+            const du = bb[0] - pa[0], dy = bb[1] - pa[1], len = Math.hypot(du, dy) || 1;
             const nu = (-dy / len) * wid / 2, ny = (du / len) * wid / 2;
-            const q = add(C, [P(xc, zc, a[0] + nu, a[1] + ny), P(xc, zc, bb[0] + nu, bb[1] + ny),
-                              P(xc, zc, bb[0] - nu, bb[1] - ny), P(xc, zc, a[0] - nu, a[1] - ny)],
+            const q = add(C, [P(xc, zc, pa[0] + nu, pa[1] + ny), P(xc, zc, bb[0] + nu, bb[1] + ny),
+                              P(xc, zc, bb[0] - nu, bb[1] - ny), P(xc, zc, pa[0] - nu, pa[1] - ny)],
                           ZERO8, "flat", col);
             if (q) { q.lit = lit * l; drawn.push(q); }
           };
@@ -4979,11 +4979,11 @@
            not the square tub and three triangular leaves of a street planter. The trees sit on the
            small flattened crowns authored in the Toronto record. */
         const N = 12, seed = m.x * 0.013 + m.z * 0.021;
-        const irregularity = (a) => 0.91 + 0.055 * Math.sin(3 * a + seed) + 0.035 * Math.sin(5 * a - seed);
-        const point = (a, rf, yf) => {
-          const r = rf * irregularity(a);
-          return [m.x + Math.cos(a) * m.w * 0.5 * r, m.y + m.h * yf,
-                  m.z + Math.sin(a) * m.d * 0.5 * r];
+        const irregularity = (ang) => 0.91 + 0.055 * Math.sin(3 * ang + seed) + 0.035 * Math.sin(5 * ang - seed);
+        const point = (pa, rf, yf) => {
+          const r = rf * irregularity(pa);
+          return [m.x + Math.cos(pa) * m.w * 0.5 * r, m.y + m.h * yf,
+                  m.z + Math.sin(pa) * m.d * 0.5 * r];
         };
         const layers = [[0.02, 0.98], [0.18, 1.00], [0.56, 0.76], [0.84, 0.48]];
         for (let j = 0; j < layers.length - 1; j++) {
@@ -5029,7 +5029,7 @@
                 if (u < 0 || u > 1) continue;
                 const rise = m.h * 0.55 * u;               // up off the crown…
                 const spread = 1 + u * 1.7;                // …and thinning as it climbs
-                const a = 0.34 * Math.sin(Math.PI * u);    // gone by the time the window closes
+                const ang = 0.34 * Math.sin(Math.PI * u);    // gone by the time the window closes
                 const cxw = m.x + (i - 2) * m.w * 0.17;
                 const czw = m.z + ((i % 2) ? 1 : -1) * m.d * 0.14;
                 const y = m.y + m.h * 0.85 + rise;
@@ -5037,7 +5037,7 @@
                 const q = add(C, [[cxw - w, y, czw - w * 0.6], [cxw + w, y, czw - w * 0.6],
                                   [cxw + w * 0.75, y + m.h * 0.3, czw + w * 0.6],
                                   [cxw - w * 0.75, y + m.h * 0.3, czw + w * 0.6]],
-                              ZERO8, "flat", `rgba(226,236,244,${a.toFixed(3)})`);
+                              ZERO8, "flat", `rgba(226,236,244,${ang.toFixed(3)})`);
                 if (q) { q.lit = 1.1; q.nolite = true; q.air = 0; drawn.push(q); }
               }
             }
@@ -5086,8 +5086,8 @@
         const disc = (rad, off, col, l) => {
           const pts = [];
           for (let i = 0; i < 12; i++) {
-            const a = (i / 12) * 6.2832;
-            pts.push(P(Math.cos(a) * rad, cy + Math.sin(a) * rad, off));
+            const av = (i / 12) * 6.2832;
+            pts.push(P(Math.cos(av) * rad, cy + Math.sin(av) * rad, off));
           }
           const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; drawn.push(q); }
@@ -5232,17 +5232,17 @@
               }
               // Five caged lamps down the bore, each taking its light in turn.
               for (let k = 0; k < 5; k++) {
-                const a = clamp01((dt - (0.3 + k * 0.7)) / 0.45) * g;
-                if (a <= 0.01) continue;
+                const av = clamp01((dt - (0.3 + k * 0.7)) / 0.45) * g;
+                if (av <= 0.01) continue;
                 const lx = px + side * (dep + 28 + k * 38);
                 const ly = m.h * 0.74, lz = m.z;
                 const halo = add(C, [[lx, ly - 26, lz - 26], [lx, ly - 26, lz + 26],
                                      [lx, ly + 26, lz + 26], [lx, ly + 26, lz - 26]],
-                                 ZERO8, "flat", `rgba(255,206,138,${(0.34 * a).toFixed(3)})`);
+                                 ZERO8, "flat", `rgba(255,206,138,${(0.34 * av).toFixed(3)})`);
                 if (halo) { halo.lit = 1.3; halo.nolite = true; halo.air = 0; drawn.push(halo); }
                 const core = add(C, [[lx - side * 0.5, ly - 7, lz - 6], [lx - side * 0.5, ly - 7, lz + 6],
                                      [lx - side * 0.5, ly + 7, lz + 6], [lx - side * 0.5, ly + 7, lz - 6]],
-                                 ZERO8, "flat", `rgba(255,240,214,${(0.95 * a).toFixed(3)})`);
+                                 ZERO8, "flat", `rgba(255,240,214,${(0.95 * av).toFixed(3)})`);
                 if (core) { core.lit = 1.6; core.nolite = true; core.air = 0; drawn.push(core); }
                 // the cage: two bars and a top plate, dark against the glow
                 const bar = (zOff) => {
@@ -5254,12 +5254,12 @@
                   if (b) { b.lit = lit * 0.7; b.nolite = true; b.air = 0; drawn.push(b); }
                 };
                 bar(-11); bar(11);
-                const plate = add(C, [[lx - side * 0.8, ly + 16, lz - 13],
+                const platq = add(C, [[lx - side * 0.8, ly + 16, lz - 13],
                                       [lx - side * 0.8, ly + 16, lz + 13],
                                       [lx - side * 0.8, ly + 21, lz + 13],
                                       [lx - side * 0.8, ly + 21, lz - 13]],
                                   ZERO8, "flat", "#191d22");
-                if (plate) { plate.lit = lit * 0.7; plate.nolite = true; plate.air = 0; drawn.push(plate); }
+                if (platq) { platq.lit = lit * 0.7; platq.nolite = true; platq.air = 0; drawn.push(platq); }
               }
             }
           }
@@ -5343,8 +5343,8 @@
            LookOut deck, the smaller SkyPod and the antenna. Twelve facets keep the silhouette
            circular without asking this canvas renderer to pretend a box is a cylinder. */
         const N = 12, radius = Math.min(m.w, m.d) * 0.5;
-        const point = (r, a, yf) => [m.x + radius * r * Math.cos(a), m.y + m.h * yf,
-                                     m.z + radius * r * Math.sin(a)];
+        const point = (r, ang, yf) => [m.x + radius * r * Math.cos(ang), m.y + m.h * yf,
+                                     m.z + radius * r * Math.sin(ang)];
         const band = (y0, y1, r0, r1, colour, brightness = 1, patterned = false, nolite = false) => {
           for (let i = 0; i < N; i++) {
             const a0 = (i / N) * Math.PI * 2 - Math.PI / 2;
@@ -5445,13 +5445,13 @@
             facesOf({ ...m, x: m.x + cx * m.w, z: m.z + dz * m.d, h: m.h * hf, w: m.w * wf,
                       d: m.d * 0.5 }).forEach((f) => {
               if (!faceToward(f)) return;
-              const win = f.n[1] !== 1
+              const winq = f.n[1] !== 1
                 ? PATS[(NIGHT() > 0.45 ? "skyn" : "sky") + ((bi + Math.floor(T * 0.7)) % 3)]
                 : null;
-              const q = win
-                ? add(C, f.p, patUV(f), "pat", win)
+              const q = winq
+                ? add(C, f.p, patUV(f), "pat", winq)
                 : add(C, f.p, ZERO8, "flat", mix(base, f.k + (lit - 0.7) * 0.2));
-              if (q) { q.lit = win ? Math.max(lit, 0.9) : lit; if (win) q.nolite = true; drawn.push(q); }
+              if (q) { q.lit = winq ? Math.max(lit, 0.9) : lit; if (winq) q.nolite = true; drawn.push(q); }
             });
           });
         }
@@ -5490,7 +5490,7 @@
         const P = (u, v, yf) => along
           ? [m.x + v, m.y + m.h * yf, m.z + u]
           : [m.x + u, m.y + m.h * yf, m.z + v];
-        const ep = (a, ru, rv, yf) => P(Math.cos(a) * ax * ru, Math.sin(a) * bz * rv, yf);
+        const ep = (ang, ru, rv, yf) => P(Math.cos(ang) * ax * ru, Math.sin(ang) * bz * rv, yf);
         const wall = (y0, y1, ru0, rv0, ru1, rv1, colour, brightness = lit) => {
           for (let i = 0; i < N; i++) {
             const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
@@ -5537,7 +5537,7 @@
            turned about the stadium's centre by `rot` — and lifted by `lift` so the stack reads as a
            stack. Its height follows the closed roof where it came from, which is what a panel is. */
         const NU = 6, NV = 3;
-        const panel = (v0, v1, dv, rot, lift, tone) => {
+        const panlq = (v0, v1, dv, rot, lift, tone) => {
           const cr = Math.cos(rot), sr = Math.sin(rot);
           // The panel rides the roof's own curve wherever it has got to, lifted by its place in the stack.
           const at = (u, v) => {
@@ -5561,10 +5561,10 @@
           }
         };
         // North panel, fixed; south panel turning half a circle onto it; the middle pair sliding north.
-        panel(bz * 0.5, bz, 0, 0, 0, "#87939c");
-        panel(-bz, -bz * 0.5, 0, Math.PI * op, 0.012 * op, "#8d989f");
-        panel(0, bz * 0.5, bz * 0.5 * op, 0, 0.024 * op, "#848f98");
-        panel(-bz * 0.5, 0, bz * op, 0, 0.036 * op, "#808b94");
+        panlq(bz * 0.5, bz, 0, 0, 0, "#87939c");
+        panlq(-bz, -bz * 0.5, 0, Math.PI * op, 0.012 * op, "#8d989f");
+        panlq(0, bz * 0.5, bz * 0.5 * op, 0, 0.024 * op, "#848f98");
+        panlq(-bz * 0.5, 0, bz * op, 0, 0.036 * op, "#808b94");
       } else if (shape === "falls" && m.drop) {
         /* Round 58: everything this branch draws is water, and water opts out of the lane's
            daylight wash. The shader adds a warm sun term to every quad that does not say
@@ -5595,8 +5595,8 @@
            curtain of water hangs in when you are standing twenty metres back from it. (The
            pattern tiles themselves are 128 units wide and `DPM` 2 makes a brick 64 cm — that is
            why the paving uses its own scale; the water's UVs are divided out here directly.) */
-        const Pt = (a, y, t) => along ? [m.x + away * t, y, m.z + a]
-                                      : [m.x + a, y, m.z + away * t];
+        const Pt = (pa, y, t) => along ? [m.x + away * t, y, m.z + pa]
+                                      : [m.x + pa, y, m.z + away * t];
         /* The sheet moves without the visitor moving. The strands travel down a tile every 1.7 s
            on the frame clock — the same clock that lights the lamps and turns the wheel, so a
            frame rate this machine cannot hold never changes how fast the water falls. */
@@ -5659,23 +5659,23 @@
            frame clock, faster as they get closer (a river accelerates into its own drop), and a
            standing boil where it breaks. Without these the brink is a painted plane seen edge-on. */
         for (let i = 0; i < 9; i++) {
-          const a = -hw * 0.94 + (i / 8) * hw * 1.88;
+          const av = -hw * 0.94 + (i / 8) * hw * 1.88;
           const w = 90 + (i % 4) * 70;
           for (let k = 0; k < 3; k++) {
-            const phase = ease ? ((T * 0.42 + k / 3 + i * 0.17) % 1) : (k / 3);
-            const t = -reach * 0.92 * (1 - phase);          // from upstream toward the lip
-            const len = 120 + 260 * phase;                   // stretches as it accelerates
-            const q = add(C, [Pt(a - w, crestY + 3, t), Pt(a + w, crestY + 3, t),
-                              Pt(a + w * 0.7, crestY + 3, t + len), Pt(a - w * 0.7, crestY + 3, t + len)],
-                          ZERO8, "flat", `rgba(226,244,243,${(0.06 + 0.12 * phase).toFixed(3)})`);
+            const phasq = ease ? ((T * 0.42 + k / 3 + i * 0.17) % 1) : (k / 3);
+            const t = -reach * 0.92 * (1 - phasq);          // from upstream toward the lip
+            const len = 120 + 260 * phasq;                   // stretches as it accelerates
+            const q = add(C, [Pt(av - w, crestY + 3, t), Pt(av + w, crestY + 3, t),
+                              Pt(av + w * 0.7, crestY + 3, t + len), Pt(av - w * 0.7, crestY + 3, t + len)],
+                          ZERO8, "flat", `rgba(226,244,243,${(0.06 + 0.12 * phasq).toFixed(3)})`);
             if (q) { q.lit = 0.9; q.air = 0.0; drawn.push(q); }
           }
         }
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
+          const av = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
           const ph = ease ? Math.sin(T * 1.1 + i * 1.7) : 0;
-          const b0 = Pt(a - 34, crestY + 2, -64 + ph * 6), b1 = Pt(a + 34, crestY + 2, -64 + ph * 6);
-          const b2 = Pt(a + 26, crestY + 2, -30 + ph * 4), b3 = Pt(a - 26, crestY + 2, -30 + ph * 4);
+          const b0 = Pt(av - 34, crestY + 2, -64 + ph * 6), b1 = Pt(av + 34, crestY + 2, -64 + ph * 6);
+          const b2 = Pt(av + 26, crestY + 2, -30 + ph * 4), b3 = Pt(av - 26, crestY + 2, -30 + ph * 4);
           const q = add(C, [b0, b1, b2, b3], ZERO8, "flat", `rgba(238,250,250,${(0.16 + (i % 3) * 0.05).toFixed(2)})`);
           if (q) { q.lit = 1.1; drawn.push(q); }
         }
@@ -5713,18 +5713,18 @@
         const NB = 44;
         const bt = (v) => 1 - (1 - v) ** 1.6;      // slice edges crowd toward the foot
         for (let i = 0; i < NB; i++) {
-          const a = bt(i / NB), b = bt((i + 1) / NB);
+          const av = bt(i / NB), b = bt((i + 1) / NB);
           // The curve is not linear: the water stays deep most of the way and pales at the foot.
-          const t = Math.max(0, (a - 0.22) / 0.78) ** 1.6;
+          const t = Math.max(0, (av - 0.22) / 0.78) ** 1.6;
           /* Round 58, sixth pass — the palette. A falls is *aerated water*: the sheet is nearly white
              over most of its face and the teal is what you see *between* the ropes, where the water
              is still water. Round 57 painted it the other way round (teal sheet, dark seams) and that
              is why every close frame read as a painted wall. The sheet is now the pale half of the
              pair and the seams carry all the colour. */
-          BANDS.push([a, b, blendHex("#a7cfc9", "#eaf6f4", t)]);
+          BANDS.push([av, b, blendHex("#a7cfc9", "#eaf6f4", t)]);
         }
         const NA = 12;
-        const bow = (a) => drop * 0.012 * Math.max(0, 1 - (a / (hw * 0.88)) ** 2);
+        const bow = (ang) => drop * 0.012 * Math.max(0, 1 - (ang / (hw * 0.88)) ** 2);
         const throwAt = (p) => drop * 0.035 * Math.sqrt(p);
         /* Round 58, sixth pass — the base course is gone.
 
@@ -5860,12 +5860,12 @@
            coming back up the face, thinnest at the lip and thickest where the water has just landed.
            Seven soft quads, drifting on the frame clock, each denser at its foot. */
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.92 + (i / 6) * hw * 1.84;
+          const av = -hw * 0.92 + (i / 6) * hw * 1.84;
           const drift = ease ? Math.sin(T * 0.33 + i * 1.7) * 90 : 0;
           const reach2 = 0.42 + 0.16 * Math.sin(i * 2.1);        // how far up the face it climbs
           const yTop = crestY - drop * (1 - reach2), yBot = crestY - drop * 0.99;
-          const q = add(C, [Pt(a - 420 + drift, yBot, 46), Pt(a + 420 + drift, yBot, 46),
-                            Pt(a + 300 + drift, yTop, 40), Pt(a - 300 + drift, yTop, 40)],
+          const q = add(C, [Pt(av - 420 + drift, yBot, 46), Pt(av + 420 + drift, yBot, 46),
+                            Pt(av + 300 + drift, yTop, 40), Pt(av - 300 + drift, yTop, 40)],
                         ZERO8, "soft", "rgba(244,251,250,0.30)");
           if (q) { q.lit = 1.15; q.day = false; q.air = 0.0; drawn.push(q); }
         }
@@ -5877,14 +5877,14 @@
         /* The billows standing at the foot: the water has landed and is coming back up. Four slabs
            across the crest, drifting on the frame clock, each one highest where the water is. */
         for (let i = 0; i < 9; i++) {
-          const a = -hw * 0.9 + (i / 8) * hw * 1.8;
+          const av = -hw * 0.9 + (i / 8) * hw * 1.8;
           const rise = 0.10 + 0.07 * Math.sin(i * 1.9);
           const drift = ease ? Math.sin(T * 0.4 + i * 1.3) * 60 : 0;
           const top = crestY - drop * (1 - rise);
           /* Round 58: nine of these at `air` 0.30 stacked into one flat paper lid across the bottom
              of the frame. Smaller, and each one its own soft centre. */
-          const q = add(C, [Pt(a - 170 + drift, crestY - drop * 0.995, 40), Pt(a + 170 + drift, crestY - drop * 0.995, 40),
-                            Pt(a + 120 + drift, top, 30), Pt(a - 120 + drift, top, 30)],
+          const q = add(C, [Pt(av - 170 + drift, crestY - drop * 0.995, 40), Pt(av + 170 + drift, crestY - drop * 0.995, 40),
+                            Pt(av + 120 + drift, top, 30), Pt(av - 120 + drift, top, 30)],
                         ZERO8, "soft", "#ffffff", PATS.foam);
           if (q) { q.lit = 1.05; q.air = 0.10; drawn.push(q); }
         }
@@ -5898,25 +5898,25 @@
            and thinning as they rise — thin enough that the ropes are still legible through them,
            which is the whole point of a veil. */
         for (let i = 0; i < 11; i++) {
-          const a = -hw * 0.95 + (i / 10) * hw * 1.9;
+          const av = -hw * 0.95 + (i / 10) * hw * 1.9;
           const rise = 0.30 + 0.26 * hash(i * 7.7 + 3.1);
           const ph = ease ? ((T * 0.13 + hash(i * 3.3)) % 1) : 0.4;
           const lift = drop * rise * (0.25 + 0.75 * ph);
           const yB = crestY - drop * (0.62 + 0.30 * ph);
           const yT = yB + drop * (0.30 + 0.22 * hash(i * 5.1));      // taller as it climbs
           const drift = ease ? Math.sin(T * 0.21 + i * 1.9) * 140 : 0;
-          const q = add(C, [Pt(a - 520 + drift, yB, 120), Pt(a + 520 + drift, yB, 120),
-                            Pt(a + 380 + drift, yT, 120), Pt(a - 380 + drift, yT, 120)],
+          const q = add(C, [Pt(av - 520 + drift, yB, 120), Pt(av + 520 + drift, yB, 120),
+                            Pt(av + 380 + drift, yT, 120), Pt(av - 380 + drift, yT, 120)],
                         ZERO8, "soft", `rgba(232,246,246,${(0.055 + 0.055 * (1 - ph)).toFixed(3)})`);
           if (q) { q.lit = 1.2; q.day = false; q.air = 0; drawn.push(q); }
         }
         /* Spray breaking over the lip: the puffs a falls throws *up*, above the crest line, small
            and fast. Six, on the same clock, so the brink is never still. */
         for (let i = 0; i < 6; i++) {
-          const a = -hw * 0.9 + (i / 5) * hw * 1.8 + (ease ? Math.sin(T * 0.9 + i) * 90 : 0);
-          const up = drop * (0.02 + 0.03 * Math.abs(Math.sin(i * 2.1)));
-          const q = add(C, [Pt(a - 230, crestY - up * 0.2, 60), Pt(a + 230, crestY - up * 0.2, 60),
-                            Pt(a + 170, crestY + up, 60), Pt(a - 170, crestY + up, 60)],
+          const ang = -hw * 0.9 + (i / 5) * hw * 1.8 + (ease ? Math.sin(T * 0.9 + i) * 90 : 0);
+          const upp = drop * (0.02 + 0.03 * Math.abs(Math.sin(i * 2.1)));
+          const q = add(C, [Pt(ang - 230, crestY - upp * 0.2, 60), Pt(ang + 230, crestY - upp * 0.2, 60),
+                            Pt(ang + 170, crestY + upp, 60), Pt(ang - 170, crestY + upp, 60)],
                         ZERO8, "soft", "rgba(240,252,251,0.10)");
           if (q) { q.lit = 1.3; q.day = false; q.air = 0; drawn.push(q); }
         }
@@ -5937,9 +5937,9 @@
         /* The headlands: the rock the water goes between, standing the drop's own height on the
            bank so the sheet has an edge to disappear behind at either end. */
         [-1, 1].forEach((sd) => {
-          const a = sd * (hw + 90);
-          const c0 = Pt(a - 90, crestY + 120, 120), c1 = Pt(a + 90, crestY + 120, 120);
-          const c2 = Pt(a + 70, crestY - drop, 260), c3 = Pt(a - 70, crestY - drop, 260);
+          const av = sd * (hw + 90);
+          const c0 = Pt(av - 90, crestY + 120, 120), c1 = Pt(av + 90, crestY + 120, 120);
+          const c2 = Pt(av + 70, crestY - drop, 260), c3 = Pt(av - 70, crestY - drop, 260);
           const q = add(C, [c0, c1, c2, c3], ZERO8, "flat", sd < 0 ? "#2f3b46" : "#33404a");
           if (q) { q.lit = 0.55; q.air = 0.28; drawn.push(q); }
         });
@@ -5948,7 +5948,7 @@
            nested slabs per column, wide and faint outside, narrow and denser in: a gradient made of
            quads, because that is what this painter has. */
         for (let i = 0; i < 7; i++) {
-          const a = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
+          const av = -hw * 0.86 + (i + 0.5) * (hw * 1.72 / 7);
           const drift = ease ? Math.sin(T * 0.5 + i * 1.9) * 20 : 0;
           const rise = 130 + (i % 4) * 55;
           for (let k = 0; k < 3; k++) {
@@ -5956,8 +5956,8 @@
             /* Soft, not a slab. The lane's painter has one soft-edged quad (`soft`, a radial falloff
                the renderer makes once): spray is the reason it exists, and a hard-edged pale
                rectangle is exactly what mist must not look like up close. */
-            const q = add(C, [Pt(a - w + drift, crestY - 30, -40), Pt(a + w + drift, crestY - 30, -40),
-                              Pt(a + w * 0.8 + drift, top, -22), Pt(a - w * 0.8 + drift, top, -22)],
+            const q = add(C, [Pt(av - w + drift, crestY - 30, -40), Pt(av + w + drift, crestY - 30, -40),
+                              Pt(av + w * 0.8 + drift, top, -22), Pt(av - w * 0.8 + drift, top, -22)],
                           ZERO8, "flat", "#eef8f8");
             if (q) {
               q.lit = 1.02; q.air = 0.03;
@@ -5984,9 +5984,9 @@
            because only half the water was ever told what time it was. Warm wash, low, and the pool
            surfaces lit from the falls' own side. */
         if (nightK > 0.12) {
-          const wash = (t0, t1, y, a) => {
+          const wash = (t0, t1, y, pa) => {
             const q = add(C, [Pt(-hw, y, t0), Pt(hw, y, t0), Pt(hw, y, t1), Pt(-hw, y, t1)],
-                          ZERO8, "flat", "rgba(255,232,198," + (a * nightK).toFixed(3) + ")");
+                          ZERO8, "flat", "rgba(255,232,198," + (pa * nightK).toFixed(3) + ")");
             if (q) { q.lit = 1.35; q.day = false; q.nolite = true; q.air = 0.02; drawn.push(q); }
           };
           wash(40, 900, crestY - drop + 1, 0.34);      // the churn, nearest the sheet
@@ -6007,8 +6007,8 @@
            off the lane and the lane is where the walker is, so the sheet turns out of its object to
            face across: `P(a, y, t)` is a point on the face at `a` across it and `t` back into it. */
         const along = Math.abs(m.ry) > 45, sgn = m.ry > 0 ? 1 : -1;
-        const P = (a, y, t) => along ? [m.x + sgn * (hd - t), y, m.z + a]
-                                     : [m.x + a, y, m.z - hd + t];
+        const P = (pa, y, t) => along ? [m.x + sgn * (hd - t), y, m.z + pa]
+                                     : [m.x + pa, y, m.z - hd + t];
         // The two headlands the water falls between.
         [[-1], [1]].forEach(([s]) => {
           const off = s * (hw - m.w * 0.11);
@@ -6035,7 +6035,7 @@
            whose endpoints follow one continuous bow instead of a row of parallel curtains. */
         const NA = 13;
         // Exaggerated only enough to read at table scale: the centre of the Horseshoe recedes.
-        const bow = (a) => hd * 1.75 * Math.max(0, 1 - (a / (hw * 0.82)) ** 2);
+        const bow = (ang) => hd * 1.75 * Math.max(0, 1 - (ang / (hw * 0.82)) ** 2);
         const across = (t, fn) => {
           for (let k = 0; k < NA; k++) {
             const a0 = -hw * 0.76 + (k / NA) * hw * 1.52;
@@ -6084,10 +6084,10 @@
           const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16);
           const fall = ease ? ((T * 0.32 + i / 12) % 1) : 0.45;
           const yTop = m.y + m.h * (1 - fall), yBot = Math.max(m.y, yTop - m.h * 0.32);
-          const a = 0.16 + 0.09 * Math.sin(T * 3.1 + i * 2.3);
+          const ang = 0.16 + 0.09 * Math.sin(T * 3.1 + i * 2.3);
           const st = add(C, [P(sx - 1.8, yBot, bow(sx) - 2.6), P(sx + 1.8, yBot, bow(sx) - 2.6),
                              P(sx + 1.8, yTop, bow(sx) - 2.6), P(sx - 1.8, yTop, bow(sx) - 2.6)],
-                         ZERO8, "flat", `rgba(255,255,255,${a.toFixed(2)})`);
+                         ZERO8, "flat", `rgba(255,255,255,${ang.toFixed(2)})`);
           if (st) { st.lit = 1.2; drawn.push(st); }
         }
         // Continuous, fine white-blue streams keep the curtain visibly falling between the moving surges.
@@ -6106,12 +6106,12 @@
         // Broken spray at the plunge line: small uneven flecks, not a single straight white stripe.
         for (let i = 0; i < 18; i++) {
           const sx = -hw * 0.72 + (i + 0.35) * (hw * 1.44 / 18);
-          const size = 1.8 + (i % 4) * 0.65;
+          const sizq = 1.8 + (i % 4) * 0.65;
           const y = m.y + m.h * (0.075 + (i % 5) * 0.014) + (ease ? Math.sin(T * 1.2 + i) * 0.35 : 0);
           const t = bow(sx) - 15;
-          const splash = add(C, [P(sx - size, y, t), P(sx - size * 0.2, y - size * 0.7, t - 0.7),
-                                 P(sx + size * 0.55, y - size * 0.15, t - 0.4),
-                                 P(sx + size, y + size * 0.28, t), P(sx + size * 0.05, y + size, t + 0.2)],
+          const splash = add(C, [P(sx - sizq, y, t), P(sx - sizq * 0.2, y - sizq * 0.7, t - 0.7),
+                                 P(sx + sizq * 0.55, y - sizq * 0.15, t - 0.4),
+                                 P(sx + sizq, y + sizq * 0.28, t), P(sx + sizq * 0.05, y + sizq, t + 0.2)],
                             new Array(10).fill(0), "flat", `rgba(244,252,252,${(0.38 + (i % 3) * 0.06).toFixed(2)})`);
           if (splash) { splash.lit = 1.35; drawn.push(splash); }
         }
@@ -6143,10 +6143,10 @@
           along ? [bp[0] + v, y, bp[2] + u] : [bp[0] + u, y, bp[2] + v];
         const boatPlan = [[-8, 0], [-5, 3.0], [4, 3.0], [8, 0], [4, -3.0], [-5, -3.0]];
         for (let i = 0; i < boatPlan.length; i++) {
-          const a = boatPlan[i], b = boatPlan[(i + 1) % boatPlan.length];
-          const hull = add(C, [boatP(a[0] * 0.82, a[1] * 0.82, m.y + 2.5),
+          const ang = boatPlan[i], b = boatPlan[(i + 1) % boatPlan.length];
+          const hull = add(C, [boatP(ang[0] * 0.82, ang[1] * 0.82, m.y + 2.5),
                                boatP(b[0] * 0.82, b[1] * 0.82, m.y + 2.5),
-                               boatP(b[0], b[1], m.y + 4.0), boatP(a[0], a[1], m.y + 4.0)],
+                               boatP(b[0], b[1], m.y + 4.0), boatP(ang[0], ang[1], m.y + 4.0)],
                             ZERO8, "flat", i % 2 ? "#31536e" : "#27465f");
           if (hull) { hull.lit = lit * 1.0; drawn.push(hull); }
         }
@@ -6284,11 +6284,11 @@
         const plan = [[-0.50, 0], [-0.31, 0.44], [0.29, 0.44], [0.50, 0], [0.29, -0.44], [-0.31, -0.44]];
         const hullBand = (y0, y1, s0, s1, colour) => {
           for (let i = 0; i < plan.length; i++) {
-            const a = plan[i], b = plan[(i + 1) % plan.length];
-            const q = add(C, [P(a[0] * L * s0, a[1] * B * s0, y0),
+            const ang = plan[i], b = plan[(i + 1) % plan.length];
+            const q = add(C, [P(ang[0] * L * s0, ang[1] * B * s0, y0),
                               P(b[0] * L * s0, b[1] * B * s0, y0),
                               P(b[0] * L * s1, b[1] * B * s1, y1),
-                              P(a[0] * L * s1, a[1] * B * s1, y1)],
+                              P(ang[0] * L * s1, ang[1] * B * s1, y1)],
                           ZERO8, "flat", typeof colour === "function" ? colour(i) : colour);
             if (q) { q.lit = lit * 0.96; drawn.push(q); }
           }
@@ -6372,12 +6372,12 @@
         }
         if (NIGHT() > 0.15) {
           [-1, 1].forEach((side) => {
-            const nav = add(C, [P(cabU, side * (cabB * 0.56), cabY + cabH * 0.82),
+            const navq = add(C, [P(cabU, side * (cabB * 0.56), cabY + cabH * 0.82),
                                 P(cabU + 1.7, side * (cabB * 0.56), cabY + cabH * 0.82),
                                 P(cabU + 1.7, side * (cabB * 0.56), cabY + cabH * 0.92),
                                 P(cabU, side * (cabB * 0.56), cabY + cabH * 0.92)],
                             ZERO8, "flat", side < 0 ? "#e64d42" : "#58b985");
-            if (nav) { nav.lit = 1.5; nav.nolite = true; drawn.push(nav); }
+            if (navq) { navq.lit = 1.5; navq.nolite = true; drawn.push(navq); }
           });
         }
       } else if (shape === "drawbridge" || shape === "ship") {
@@ -6542,8 +6542,8 @@
         const hubW = 230;                                   // the hub's own radius
         const gondola = 168;                                // a CWA cabin's width, and its height
         const pt = (i, r, zOff, dy) => {
-          const a = th0 + (i / 42) * Math.PI * 2;
-          return [m.x + Math.sin(a) * r, hubY + Math.cos(a) * r + (dy || 0), m.z + (zOff || 0)];
+          const ang = th0 + (i / 42) * Math.PI * 2;
+          return [m.x + Math.sin(ang) * r, hubY + Math.cos(ang) * r + (dy || 0), m.z + (zOff || 0)];
         };
         const Q = (pts, col, l) => {
           const q = add(C, pts, ZERO8, "flat", col);
@@ -6615,8 +6615,8 @@
           const hw = gondola / 2;
           const oct = [];
           for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-            oct.push([Math.cos(a) * hw, Math.sin(a) * hw]);
+            const ang = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            oct.push([Math.cos(ang) * hw, Math.sin(ang) * hw]);
           }
           const face = (k, y0, y1, shrink) => {
             const a0 = oct[k], a1 = oct[(k + 1) % 8];
@@ -6713,7 +6713,7 @@
            Round 58, third pass: this squashed one axis by 0.42 — an *oval deck*, because I mistook
            the ellipse perspective draws for something the geometry had to draw. A carousel's deck is
            a circle on the ground; the camera is what makes it an ellipse. */
-        const P = (a, r, y) => [m.x + Math.cos(a) * r, y, m.z + Math.sin(a) * r];
+        const P = (ang, r, y) => [m.x + Math.cos(ang) * r, y, m.z + Math.sin(ang) * r];
         // the deck: 24 sectors, so the ring is round rather than a square with corners cut off
         for (let i = 0; i < 24; i++) {
           const a0 = th0 * 0.35 + (i / 24) * Math.PI * 2, a1 = th0 * 0.35 + ((i + 1) / 24) * Math.PI * 2;
@@ -6745,9 +6745,9 @@
         if (mast) { mast.lit = lit; drawn.push(mast); }
         // twelve horses, each on its own brass pole, rising and falling as the ride turns
         for (let i = 0; i < 12; i++) {
-          const a = th + (i / 12) * Math.PI * 2;
+          const ang = th + (i / 12) * Math.PI * 2;
           const bob = Math.sin(th * 2 + i * 1.3) * 26;
-          const p = P(a, R * 0.72, 0);
+          const p = P(ang, R * 0.72, 0);
           const pole = add(C, [[p[0] - 5, m.y + 18, p[2] - 5], [p[0] + 5, m.y + 18, p[2] - 5],
                                [p[0] + 5, canopyY, p[2] - 5], [p[0] - 5, canopyY, p[2] - 5]],
                           ZERO8, "flat", "#c9a94e");
@@ -6760,8 +6760,8 @@
         // after dark the canopy's rim runs a ring of bulbs; the ride is the strip's light source
         if (night > 0.15) {
           for (let i = 0; i < 24; i++) {
-            const a = th + (i / 24) * Math.PI * 2;
-            const p = P(a, R * 1.02, canopyY + 6);
+            const ang = th + (i / 24) * Math.PI * 2;
+            const p = P(ang, R * 1.02, canopyY + 6);
             const b = add(C, [[p[0] - 22, p[1] - 22, p[2] - 22], [p[0] + 22, p[1] - 22, p[2] - 22],
                               [p[0] + 22, p[1] + 22, p[2] + 22], [p[0] - 22, p[1] + 22, p[2] + 22]],
                           ZERO8, "flat", i % 3 ? "#ffe6b0" : "#ffd07a");
@@ -6796,12 +6796,12 @@
           const roof = add(C, [c[3], c[2], [px(len), py(len, 40 + hh), m.z + track + hw],
                                [px(-len), py(-len, 40 + hh), m.z + track + hw]], ZERO8, "flat", "#33414e");
           if (roof) { roof.lit = lit; drawn.push(roof); }
-          const win = add(C, [[px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
+          const winq = add(C, [[px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
                                [px(len * 0.72), py(len * 0.72, 40 + hh * 0.32), m.z + track - hw - 4],
                                [px(len * 0.72), py(len * 0.72, 40 + hh * 0.72), m.z + track - hw - 4],
                                [px(-len * 0.72), py(-len * 0.72, 40 + hh * 0.72), m.z + track - hw - 4]],
                           ZERO8, "flat", night > 0.15 ? "#ffd9a0" : "#263b4f");
-          if (win) { win.lit = night > 0.15 ? 1.5 : lit; if (night > 0.15) win.nolite = true; drawn.push(win); }
+          if (winq) { winq.lit = night > 0.15 ? 1.5 : lit; if (night > 0.15) winq.nolite = true; drawn.push(winq); }
         };
         // the two running rails of the double track, and each car's cable beyond it
         [-925, 925].forEach((track) => {
@@ -7318,12 +7318,12 @@
               K.put([f.F(lo, transferY, 0.08), f.F(hi, transferY, 0.08),
                      f.F(hi, transferY + transferH, 0.08), f.F(lo, transferY + transferH, 0.08)],
                     K.mix(TRANSFER, f.shade), lit * 1.08);
-              const pad = Math.min(0.28, (hi - lo) * 0.08), thick = Math.min(0.18, (hi - lo) * 0.045);
+              const padq = Math.min(0.28, (hi - lo) * 0.08), thick = Math.min(0.18, (hi - lo) * 0.045);
               const low = transferY + 0.22, high = transferY + transferH - 0.22;
-              K.put([f.F(lo + pad, low, 0.09), f.F(lo + pad + thick, low, 0.09),
-                     f.F(hi - pad, high, 0.09), f.F(hi - pad - thick, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
-              K.put([f.F(hi - pad - thick, low, 0.09), f.F(hi - pad, low, 0.09),
-                     f.F(lo + pad + thick, high, 0.09), f.F(lo + pad, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
+              K.put([f.F(lo + padq, low, 0.09), f.F(lo + padq + thick, low, 0.09),
+                     f.F(hi - padq, high, 0.09), f.F(hi - padq - thick, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
+              K.put([f.F(hi - padq - thick, low, 0.09), f.F(hi - padq, low, 0.09),
+                     f.F(lo + padq + thick, high, 0.09), f.F(lo + padq, high, 0.09)], K.mix(BRACE, f.shade), lit * 1.05);
             }
           }
         }, null, -16);
@@ -7371,8 +7371,8 @@
         const capBase = frameTop, capH = Math.max(1, totalH - capBase), capU = 12.0, capV = 7.8;
         const capFoot = [];
         for (let i = 0; i < 20; i++) {
-          const a = (i / 20) * Math.PI * 2;
-          capFoot.push([capU * Math.cos(a), capV * Math.sin(a)]);
+          const ang = (i / 20) * Math.PI * 2;
+          capFoot.push([capU * Math.cos(ang), capV * Math.sin(ang)]);
         }
         const capRings = 4, capSegments = 20;
         for (let ring = 0; ring < capRings; ring++) {
@@ -7574,24 +7574,24 @@
           }
         });
         // The arched roof: a half-round vault from clerestory to clerestory, with its ribs.
-        const SEG = 7, vaultPt = (t, u) => P(u, vC * Math.cos(t), yC + (H - yC) * Math.sin(t));
-        for (let i = 0; i < SEG; i++) {
-          const t0 = (i / SEG) * Math.PI, t1 = ((i + 1) / SEG) * Math.PI;
+        const SEGq = 7, vaultPt = (t, u) => P(u, vC * Math.cos(t), yC + (H - yC) * Math.sin(t));
+        for (let i = 0; i < SEGq; i++) {
+          const t0 = (i / SEGq) * Math.PI, t1 = ((i + 1) / SEGq) * Math.PI;
           Q([vaultPt(t0, -hw), vaultPt(t0, hw), vaultPt(t1, hw), vaultPt(t1, -hw)],
             mix("#5b666e", i % 2 ? 0.04 : -0.04), lit * (0.78 + 0.18 * Math.sin((t0 + t1) / 2)));
         }
         for (let k = 1; k < 8; k++) {
           const u = -hw + (k / 8) * m.w, rib = [];
-          for (let i = 0; i <= SEG; i++) rib.push(vaultPt((i / SEG) * Math.PI, u));
-          for (let i = 0; i < SEG; i++) {
-            const a = rib[i], b = rib[i + 1];
-            Q([a, b, [b[0], b[1] + 0.8, b[2]], [a[0], a[1] + 0.8, a[2]]], "rgba(214,220,224,0.5)", 1);
+          for (let i = 0; i <= SEGq; i++) rib.push(vaultPt((i / SEGq) * Math.PI, u));
+          for (let i = 0; i < SEGq; i++) {
+            const av = rib[i], b = rib[i + 1];
+            Q([av, b, [b[0], b[1] + 0.8, b[2]], [av[0], av[1] + 0.8, av[2]]], "rgba(214,220,224,0.5)", 1);
           }
         }
         // The end walls follow the section: walls, aisle roofs, clerestory, and the vault's arch.
         [-hw, hw].forEach((u) => {
           const sec = [P(u, hd, 0), P(u, hd, yE), P(u, vC, yA), P(u, vC, yC)];
-          for (let i = 1; i < SEG; i++) sec.push(vaultPt((i / SEG) * Math.PI, u));
+          for (let i = 1; i < SEGq; i++) sec.push(vaultPt((i / SEGq) * Math.PI, u));
           sec.push(P(u, -vC, yC), P(u, -vC, yA), P(u, -hd, yE), P(u, -hd, 0));
           Q(sec, mix("#7f4234", -0.12), lit * 0.82);
           const lun = [];
@@ -7698,10 +7698,10 @@
         const A = m.w / 2 - 20;
         const dwell = 0.12, leg = 0.5 - dwell;          // a twelfth of the cycle standing still
         const smooth = (t) => t * t * (3 - 2 * t);
-        const phase = (T * 0.0796) % 1;                 // one out-and-back every 12.6 s
-        const at = phase < leg ? smooth(phase / leg)
-                 : phase < 0.5 ? 1
-                 : phase < 0.5 + leg ? 1 - smooth((phase - 0.5) / leg)
+        const phasq = (T * 0.0796) % 1;                 // one out-and-back every 12.6 s
+        const at = phasq < leg ? smooth(phasq / leg)
+                 : phasq < 0.5 ? 1
+                 : phasq < 0.5 + leg ? 1 - smooth((phasq - 0.5) / leg)
                  : 0;
         const dx = ease ? (at * 2 - 1) * A : 10;
         facesOf({ ...m, x: m.x + dx, w: 30, d: 9, h: 11 }).forEach((f) => {
@@ -8424,10 +8424,10 @@
        in front of the lower station. A landing a solid stands on is not a landing, so each is
        checked against the same colliders the walk obeys. */
     const top = Number(el.dataset.rideTop || 2990);
-    const up = height < top / 2;
+    const upp = height < top / 2;
     const xIn = Number(el.dataset.rideX || 300);
     let x1 = xIn, d1 = depth;
-    if (up) {
+    if (upp) {
       const deck = FLOORS.find((f) => f[2] === top && (f.length < 4 || (xIn >= f[3] && xIn <= f[4])));
       if (deck) {
         const lo = Math.min(deck[0] + 90, deck[1]), hi = Math.max(deck[1] - 90, deck[0]);
@@ -8445,9 +8445,9 @@
     }
     ride = {
       t0: performance.now(), h0: height, x0: x, d0: depth,
-      h1: up ? top : 0,
+      h1: upp ? top : 0,
       x1, d1,
-      say: up ? "You step off at the top, onto the Fallsview deck, level with the bluff's lip."
+      say: upp ? "You step off at the top, onto the Fallsview deck, level with the bluff's lip."
               : "You step off at the bottom, by the rail, with the falls a short walk east.",
     };
     if (recordEl) {
@@ -8750,11 +8750,11 @@
     const where = card.querySelector("[data-walk-where]");
     const title = card.querySelector("[data-walk-title]");
     const hint = card.querySelector("[data-walk-hint]");
-    const liveEl = card.querySelector("[data-walk-live]");
+    const liveElq = card.querySelector("[data-walk-live]");
     if (where) where.textContent = `${district} · the record`;
     if (title) title.textContent = m.el.dataset.title || "";
     if (hint) hint.textContent = m.el.dataset.hint || "";
-    if (liveEl) liveEl.textContent = "";
+    if (liveElq) liveElq.textContent = "";
     card.dataset.mode = "words";
     if (asideEl) asideEl.hidden = true;
     const wasOpen = !card.hidden;
@@ -9140,10 +9140,10 @@
   if (pad) {
     const knob = pad.querySelector(".walk-knob");
     const set = (event) => {
-      const box = pad.getBoundingClientRect();
-      const r = box.width / 2 || 1;
-      const nx = clamp((event.clientX - box.left - r) / r, -1, 1);
-      const ny = clamp((event.clientY - box.top - r) / r, -1, 1);
+      const boxq = pad.getBoundingClientRect();
+      const r = boxq.width / 2 || 1;
+      const nx = clamp((event.clientX - boxq.left - r) / r, -1, 1);
+      const ny = clamp((event.clientY - boxq.top - r) / r, -1, 1);
       stick = { x: nx, y: ny };
       if (knob) knob.style.transform = `translate(${(nx * r * 0.55).toFixed(1)}px, ${(ny * r * 0.55).toFixed(1)}px)`;
     };
@@ -9412,7 +9412,7 @@
        subtracts a band of height that nothing is using -- measured 969 px of picture where 992 fit. */
     const others = Array.from(panel.children)
       .filter((el) => el !== railEl && getComputedStyle(el).position !== "absolute");
-    const chrome = others.reduce((a, el) => a + el.getBoundingClientRect().height, 0) + gap * others.length;
+    const chrome = others.reduce((pa, el) => pa + el.getBoundingClientRect().height, 0) + gap * others.length;
     const availH = panel.clientHeight - (parseFloat(cs.paddingTop) || 0)
       - (parseFloat(cs.paddingBottom) || 0) - chrome;
     const availW = panel.clientWidth - (parseFloat(cs.paddingLeft) || 0)
@@ -9537,11 +9537,11 @@
     });
     panel.addEventListener("pointerup", (event) => {
       if (event.button !== 0 || event.target.closest("button")) return;
-      const box = panel.getBoundingClientRect();
-      if (box.width) {
-        const dx = event.clientX - box.left;
-        if (dx > box.width * 0.66) fi = (fi + 1) % frames.length;
-        else if (dx < box.width * 0.33) fi = (fi - 1 + frames.length) % frames.length;
+      const boxq = panel.getBoundingClientRect();
+      if (boxq.width) {
+        const dx = event.clientX - boxq.left;
+        if (dx > boxq.width * 0.66) fi = (fi + 1) % frames.length;
+        else if (dx < boxq.width * 0.33) fi = (fi - 1 + frames.length) % frames.length;
         paint();
       }
       paused = false;
