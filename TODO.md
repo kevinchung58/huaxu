@@ -266,11 +266,10 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    （`verify-hour`），也就是開頁就是夜的那一張深藍。對照在 `.preview/hour/sheet-nia.png`。
    再往下走是「fold 上限」那一項（§4），不是再加燈——加在售票亭與旋轉木馬的兩顆光暈在任何一站的
    框裡都看不到，而且白天的殘光把售票亭洗平了（sd 21.3 → 18.2，`audit-all STRICT` 紅），已拿掉。
-3. **prim 的 `a`（空氣）與 `dg`（日間增益）是死資料**：`gen/world.py` 寫它們、四個 place 檔帶著它們
-   （`cntower.js` 44,919 B、`journey.js` 33,333、`niagara.js` 32,771、`goat.js` 4,505），renderer 不讀
-   （Goat 兩條林線 `air × 1.9` ⇒ 786,432 個像素裡 0 個變）。`gen/world.py` 的註解卻把它們當成「遠景霧」
-   的把手在調。要嘛接上（renderer 讀 `a` 把顏色往天空混——四頁的遠景全變，要站主看），要嘛刪掉
-   （`skills/dead-ballast`；用 `_scenehash.mjs` 證明四頁逐站不變）。哪一個是站主的（§4）。
+3. ~~prim 的 `a`／`dg` 是死資料~~ **已收（2026-12-01，§4 裁定：刪）**：四個 place 檔的 `"a"`／`"dg"`
+   歸零（`al` 74/74/22 保留、kanmon 岸線 `a` 向量保留），payload 少 9,889 個值；證據鏈 = 零讀者 grep、
+   `_strip_dead_prim_keys` 只碰 prim 型別、`_scenehash` 四頁 22 站 A/B + 同樹自比噪音重現、
+   `verify-three` 三角數相同、`node --test` 178/177/0、`verify-island` 57/57、`verify-walk` 213/213。
 4. **平面閘門的邊界值會晃**：sd 門檻 20，同一顆 prop 兩跑差到 ±1.5（`plaza-rail` 20.0／20.1、
    `point-rail-sw` 20.6、`plaza-ticket` 21.3／20.2）。`plaza-rail`、`point-rail-sw`／`se` 已在清單上所以不會紅；
    `plaza-ticket` 不在（它是售票亭，不是天生一面）。它若在沒人動它的情況下掉到 20 以下，先重跑一次
@@ -278,16 +277,14 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 
 ### P7 — 進去玩找到、還開著的（真瀏覽器，一站一站按）
 
-1. **手機上轉頭很慢**：拖曳是 `DRAG_DEG_PER_PX 0.065`（桌機調的），390 px 寬的螢幕橫掃一整次只轉 25°，
-   量到 180 px 轉 12°（street 與 Niagara 都是）；搖桿只管走與橫移，不轉頭。轉 180° 要掃七次，或按工具列的
-   轉向鈕。**驗收**：站主選了觸控的轉速之後（§4），`PART=3 sh bin/gate node .verify/_hands.mjs` 印出的
-   「180 px 轉幾度」等於那個數字乘 180，且 `verify-feel`、`verify-look` 重跑（常數有四個地方在用，
-   `skills/walk-input` §4）。
+1. ~~手機上轉頭很慢~~ **已收（2026-12-01，§4 裁定 ×3.6）**：touch 拖曳 0.065 → 0.234 °/px（mouse/pen 不動）。
+   **驗收達成**：`PART=3 _hands` 兩例「180 px drag」= **42°**（= 0.234 × 180）；`verify-feel`、
+   `verify-look` 重跑綠；`_turnprobe` 的 mouse drag 仍 0.065（桌面不受影響）。見 §4 該條的完整數字。
 2. **瀏覽器那幾遍還是等牆上的鐘**：`_uxwalk` 等 700／2200 ms、閘門等 `sleep`。OpenAI 的
    `develop-web-game` 要求 `window.advanceTime(ms)`、three.js 自己的截圖測試把 `performance.now` 凍住；
    這裡只有 jsdom 那一層有假時鐘（`tests/helpers/boot.cjs`、`tests/idle-pulse`）。後果是量到的：`verify-hour`
    Niagara 同一棵樹兩跑「超過 24 的格子」是 0 與 1（輪子在轉），`verify-demo` 5 只能判幀率、不能判 tick。
-   **驗收**（要不要做見 §4）：`__walk` 多一個 `advance(ms)`，`_uxwalk` 同一頁連跑兩次 `presses.txt` 逐字相同。
+   **§4 已裁：不做**——兩跑判定行與 answers 本來就逐字相同，漂移只在無斷言讀的牆鐘欄（見 §4 該條）。
 3. **`audit-all STRICT` 在三頁是紅的，旗標集還會跟著瞄準品質移**：2026-12-01 整段 43 條時
    `FAIL on 3 of 8 pages (rooms, fukuoka, niagara)`（2462 s）。與改動前的樹 @eca364e 對跑，**兩邊同樣紅、
    同樣的旗標**——舊探針：rooms `planter-nakamise-2 + mirror-nakamise`、fukuoka `mart-crown + mart-base +
@@ -299,16 +296,27 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    rooms-niagara.html STRICT=1 sh bin/gate node .verify/audit-all.mjs` 兩跑都綠；
    (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠。
 
-## 4. 需要站主決定（代理不能替他決定）
+## 4. 決定（2026-12-01 站主授權代理逐條「你自行調整」——每條都要量到的證據，不重基線任何會晃的閘門）
 
 - **瀑布的圈要不要更亮**（`.preview/r65e/`、`.preview/r65b/falls2/`）；文字要不要縮短。
 - **夜景 fold 0.62 的上限**（全站規則；`verify-walk` 有「night fold keeps a readable floor」的斷言）。Niagara 的夜要再亮，動的是這個（§3 P6-2）。
 - **站點 6 的 A 字架要不要進畫面**（先量那條直線，不許先改後說）。
 - **Goat 的瀑布與 Toronto 的 falls 要不要也做地標盤**。
-- **觸控的轉頭速度**（§3 P7-1：現在橫掃一次 25°）。
-- **瀏覽器量具要不要加一個可以數的時鐘**（§3 P7-2：`__walk.advance(ms)`；做了之後按壓表可以逐字重現，代價是巷道多一條只有測試會走的路）。
+- ~~**觸控的轉頭速度**~~ **已裁並落地（2026-12-01，站主授權 `你自行調整`）**：touch pointer ×3.6
+  （0.234 °/px；mouse/pen 維持 0.065）。量到：改前 390 px 掃 330 px = **21.45°**，改後 = **77.22°**；
+  `_hands PART=3` 兩例「180 px drag」= **42°**（= 0.234×180）✓；`verify-feel`、`verify-look`、
+  `verify-press` 115、`verify-targets`、`verify-ux`、`verify-walk` 213 全重跑綠（commit `61196b7`）。
+- ~~**瀏覽器量具的時鐘**~~ **已裁：不做（2026-12-01，附證據）**。量測：`_uxwalk`（rooms-niagara,
+  STOPS=1,5）同頁連兩跑 **判定行與 answers 逐字相同**（`{TEXT:4, LEFT:1, SCENE:1}` 兩跑一致、兩跑全 PASS），
+  差只在牆鐘 ms（3410↔3110）與動畫中的 quad 快照（2088↔2083）——**沒有任何斷言讀這兩欄**。
+  代價（巷道多一條只有測試會走的路）不換這個；若哪天有斷言要逐字重現再回來開這項。
 - **哪幾顆光暈要縮**（§3 P6-1：Street 巷底與門、Fukuoka 的三顆大光暈；`.preview/p6/sheet-all-night-*.png`）。
-- **prim 的 `a`／`dg` 要接上還是刪掉**（§3 P6-3）。
+- ~~**prim 的 `a`／`dg`**~~ **已裁並落地（2026-12-01）：刪**。零讀者證明：lane 光路的 `q.air`／`q.daygain`
+  由 painter 給（`buildLaneGeometry`），世界網格的顏色路只讀 `il/t/c/cn`（`sourceColor`），霧的活 alpha 是 `al`、
+  燈只讀 `c/pts`；四個 place 檔共 6,881 個 `a` + 3,008 個 `dg` 全程式 grep 0 讀者。剝在 `gen/render.py`
+  的 writer（`_strip_dead_prim_keys`，只碰帶 prim 型別鍵的物件——kanmon 的岸線 `a` 向量原樣保留）。
+  `_scenehash` 四頁 22 站 A/B：moved 的 8 案 **同樹自比複製出一模一樣的差集**（niagara stop0
+  `only in after:978, before:978` 在零改動下重現）→ 純噪音；`verify-three` 三角數逐頁相同（8755/8755…）。
 - **`flat-by-nature.json` 收不收這些天生平的 prop**（§3 P7-3：rooms 的 `planter-nakamise-2`／`mirror-nakamise`／
   `pipe-nakamise-w`、fukuoka 的 `mart-crown`／`mart-base`／`osakashosen-mj`／`plinth-retrohighmart`、
   niagara 的 `lights-c`／`plaza-ticket`——裁定「天生平進清單」還是「要修 prop」；判決會隨瞄準質量晃，
