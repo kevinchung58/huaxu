@@ -2392,6 +2392,51 @@ body.shell {
   gap: 0.5rem;
   align-items: center;
 }
+/* A time-of-day scrubber (continuing the 3D rooms). It is chrome, not a scene tap: the visitor moves
+   the sun with a real slider, and the lane relights through its existing day/night pipeline — the
+   painter's sun-shadows stretch and swing with it. It shares the icon row's height and quiet border so
+   it reads as one control surface, and the track is a sun arc from night through noon back to night. */
+.walk-time {
+  display: inline-flex;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 0.55rem;
+  border: 1px solid rgba(205, 214, 238, 0.34);
+  border-radius: 6px;
+  background: rgba(6, 11, 26, 0.6);
+}
+.walk-time-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 5.5rem;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1a2546 0%, #5b6f9e 26%, #f3c969 50%, #c98a4a 74%, #1a2546 100%);
+  outline: none;
+  cursor: pointer;
+}
+.walk-time-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffd98a;
+  border: 1px solid #1a2440;
+  box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.4);
+}
+.walk-time-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffd98a;
+  border: 1px solid #1a2440;
+}
+.walk-time-range:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
 /* Round 71: the reach bar. It is the only thing on the picture a tap can press, it appears only
    while something is in front of you, and it carries that thing's name -- so a press is always on a
    control the visitor can read. It sits above the tools and never over the middle of the scene:

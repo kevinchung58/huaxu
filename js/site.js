@@ -2391,6 +2391,8 @@
     const stored = window.localStorage.getItem(HOUR_KEY);
     if (stored) hourChosen = true;
     if (stored === "night") { hourPref = "night"; hourPhaseSet = HOUR_NIGHT; }
+    else if (stored === "day") { hourPref = "day"; hourPhaseSet = 0.5; }
+    else { const p = parseFloat(stored); if (Number.isFinite(p)) hourPhaseSet = clamp(p, 0, 1); }
   } catch (e) { /* private mode: the choice lives this visit only */ }
   const dayPhase = () => hourPhaseSet;                  // the station clock reads the hour the visitor
                                                          // chose, so the hands and the light agree
@@ -9340,41 +9342,79 @@
   /* The hour button: one icon in the chrome's tools row, sun by day and moon by night. The label
      states the choice it will make, the announcement goes to the live region the reader already
      listens to, and nothing about the toggle writes itself over the scene. */
+  // The sun's place is the visitor's, and so is the verb that moves it. A slider lets the hand set
+  // any hour, not just the two the toggle names, and the whole lane relights through the same
+  // `skyLight`/PMREM/`DAY`/`NIGHT` path a toggle press takes — and the painter's sun-shadows stretch
+  // and swing with it, because scene3d reads `state.sunAz` and the sun's altitude from this one phase
+  // (`draw()` passes `sunAz()` into every frame). The sun/moon icon, its pressed state, the stored
+  // choice and the slider are all derived from the same phase, so none of them can disagree.
+  const timeLabel = (p) => {
+    if (p >= 0.92 || p < 0.25) return "Night on the lane.";
+    if (p < 0.4) return "Dawn on the lane.";
+    if (p < 0.5) return "Morning on the lane.";
+    if (p < 0.6) return "Midday on the lane.";
+    if (p < 0.75) return "Afternoon on the lane.";
+    return "Dusk on the lane.";
+  };
   const hourBtn = layer.querySelector("[data-walk-hour]");
+  const timeInput = layer.querySelector("[data-walk-time]");
+  const isNight = () => sunNow() < 0.5;
+  const syncTimeInput = () => { if (timeInput) timeInput.value = String(hourPhaseSet); };
+  // State only — no redraw. Used at boot so the icon, the aria state and the slider agree before the
+  // first paint, and by the slider so the icon tracks the hand without firing its own repaint.
+  const applyHourState = () => {
+    const night = isNight();
+    if (hourBtn) {
+      hourBtn.classList.toggle("is-night", night);
+      hourBtn.setAttribute("aria-pressed", night ? "true" : "false");
+      hourBtn.setAttribute("aria-label", night
+        ? "Night now. Switch this lane back to day." : "Daylight now. Bring on the night.");
+    }
+    layer.dataset.walkClock = night ? "night" : "day";
+    syncTimeInput();
+  };
+  // State plus the one redraw the toggle and the slider share: a repaint through the tick keeps a
+  // gliding body gliding; a bare draw would strand it between frames.
+  const setHour = () => {
+    applyHourState();
+    /* `stopPulse` first. The handle has one owner; writing a timer into it over the one already
+       there left that one running, and when it fired it zeroed the handle so this one could not
+       be stopped either -- one more redraw chain per press, for the rest of the visit (measured:
+       30 ticks in three seconds at rest, 146 after four presses; `tests/idle-pulse.test.cjs`). */
+    stopPulse();
+    pulse = setTimeout(() => { pulse = 0; nudge(); }, 90);
+  };
   if (hourBtn && !HELD) {
-    const hourLabel = () => hourBtn.setAttribute("aria-label", hourPref === "night"
-      ? "Night now. Switch this lane back to day." : "Daylight now. Bring on the night.");
-    const setHour = () => {
-      layer.dataset.walkClock = hourPref;
-      hourBtn.classList.toggle("is-night", hourPref === "night");
-      hourBtn.setAttribute("aria-pressed", hourPref === "night" ? "true" : "false");
-      hourLabel();
-      // the card's own nudge, for the same reason: a repaint that goes through the tick keeps a
-      // gliding body gliding; a bare draw would strand it between frames.
-      /* `stopPulse` first. The handle has one owner; writing a timer into it over the one already
-         there left that one running, and when it fired it zeroed the handle so this one could not
-         be stopped either -- one more redraw chain per press, for the rest of the visit (measured:
-         30 ticks in three seconds at rest, 146 after four presses; `tests/idle-pulse.test.cjs`). */
-      stopPulse();
-      pulse = setTimeout(() => { pulse = 0; nudge(); }, 90);
-    };
     hourBtn.addEventListener("click", () => {
-      hourPref = hourPref === "day" ? "night" : "day";
-      hourPhaseSet = hourPref === "night" ? HOUR_NIGHT : 0.5;
-      try { window.localStorage.setItem(HOUR_KEY, hourPref); } catch (e) { /* this visit only */ }
+      const night = !isNight();
+      hourPhaseSet = night ? HOUR_NIGHT : 0.5;
+      try { window.localStorage.setItem(HOUR_KEY, String(hourPhaseSet)); } catch (e) { /* this visit only */ }
+      hourChosen = true;
       setHour();
       // The falls are named only where there are falls: the sentence was written at Niagara and
       // was being read out on the street and in Tokyo as well.
-      holdLine(hourPref === "night"
+      holdLine(night
         ? (layer.querySelector('[data-obj^="falls"]')
           ? "Night comes: the lamps, the lit windows, and the falls' own colours."
           : "Night comes: the lamps and the lit windows.")
         : "Daylight returns over the lane.", 3000);
     });
-    layer.dataset.walkClock = hourPref;
-    hourBtn.classList.toggle("is-night", hourPref === "night");
-    hourBtn.setAttribute("aria-pressed", hourPref === "night" ? "true" : "false");
-    hourLabel();
+    applyHourState();
+  }
+  if (timeInput && !HELD) {
+    // `input` follows the finger and repaints (debounced by the same pulse the toggle uses); `change`
+    // is the release, where the choice is stored and named out loud.
+    timeInput.addEventListener("input", () => {
+      const v = parseFloat(timeInput.value);
+      if (!Number.isFinite(v)) return;
+      hourPhaseSet = clamp(v, 0, 1);
+      hourChosen = true;
+      setHour();
+    });
+    timeInput.addEventListener("change", () => {
+      try { window.localStorage.setItem(HOUR_KEY, String(hourPhaseSet)); } catch (e) { /* this visit only */ }
+      holdLine(timeLabel(hourPhaseSet), 2600);
+    });
   }
   if (listPanel) listPanel.classList.add("is-closed");   // scripting present: fold it, then obey
   if (listBtn) listBtn.setAttribute("aria-expanded", "false");
