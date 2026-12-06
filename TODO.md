@@ -18,7 +18,7 @@
   「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，它讀的就是那份清單，現在 43 條命令）→ 量具（§2.4，只在需要
   數字時跑）。效能看 `tools/bench.mjs`（§5.6）。
 - **規模**：頁面程式 4 支共 10,087 行（載入順序在 `bin/site-sources.json`；巷道的 9,561 行仍是一個 closure，§3 P3）、
-  產生器 7,772 行、`.verify` 112 支（其中閘門 37 支）、`skills/` 19 個。
+  產生器 7,772 行、`.verify` 113 支（其中閘門 37 支）、`skills/` 19 個。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
   `tests/env.test.cjs` 對 `node_modules` 逐一核對。升版是一個有意的動作：改那一行、跑整段、把結果一起 commit。
@@ -59,7 +59,10 @@
 清單，所以清單不會跟磁碟漂移：磁碟上有一支 `verify-*` 而清單沒寫，或清單寫了磁碟沒有的，`--check` 直接
 exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--list`、`--only=walk,box`、`--skip=collision`、
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
-**整段一次的實測時間**（2026-12-01，沙盒，43 條）：**108.5 分鐘**（最久 `audit-all` 2462 s、
+**整段一次的實測時間**：最終全量（沙盒，43 條）**42/43、印出來 1250.5 分鐘**——但第一條 `node --test`
+的 dt 67,031 s 裝的是沙盒休眠（牆鐘照走、node 自報 monotonic `duration_ms` 96 s；該窗口 workspace 與
+/tmp 零寫入），扣掉後**實際跑閘約 135 分鐘**（其餘 42 條 7,998 s + node --test 96 s），排時間用這個；
+唯一紅 `verify-hour` 24/25（環境性，見 P7-3(c)）。前一輪（2026-12-01，沙盒，43 條）：**108.5 分鐘**（最久 `audit-all` 2462 s、
 `verify-collision` 958 s、`verify-targets` 648 s、`tools/bench` 278 s、`verify-press` 276 s；當時
 `verify-demo` 與 `audit-all` 兩條是紅的，見 P7-3——41/43）。同沙盒 2026-11-14 在 37 條時是 41.0 分鐘
 （最久 `verify-collision` 770 s、`verify-island` 501 s、`tools/bench` 255 s、`verify-tables` 200 s）。
@@ -174,6 +177,9 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   `__walk.glide` 收工）、`_reach.mjs`（走過去按得到嗎）、`_deadui.mjs`（每個控制元件按下去有沒有變化；
   jsdom 不能導航、也看不到畫面是它的盲點：`Jump` 在它那裡是 DEAD，真點擊量到跳起 21 cm——以 `_hands` `PART=4` 為準）、`_uxwalk.mjs`（每站轉四個方向、對伸手可及的東西按 E，一列一次按壓；`HOUR=night` 走夜裡那一遍、`SHOTS=1` 每次按壓留前後兩張影格）、`_hands.mjs`（只有手找得到的事：真的用滑鼠點時刻鈕、夜裡走向街牆、390×844 觸控手機的拖曳／搖桿／時刻鈕尺寸、**`PART=4` 把頁面上看得到的每一顆鈕各用真滑鼠點一次**——印「這個點是誰的」(`COVERED`)、頁面說什麼變了、畫面變了幾 %（`px idle>press`），兩欄都空的印 `NOTHING`；`PAGE4=頁:站`。`PART=1,2,3,4`，**要獨佔跑**）、`_gap.mjs`（缺面：覆蓋圖＋向下 miss）、`_aisleprobe.cjs`。
 - **診斷**：`_stuck.mjs` / `_stuck2.mjs`、`_tapdiag.mjs`、`_wallgap.mjs`、`_csscheck.mjs`、`wall-probe.cjs`、
+  `_scenestate.mjs`（**場景內部狀態只從這裡讀**：導覽前攔截 `js/scene3d.js` 注入 `window.__hx`
+  （scene/hemisphere/environment/envDay/lastSky），再 `page.evaluate` 讀——`__walk.renderer` 拿不到這些；
+  needle 不符會印 `NEEDLE MISSING` 退回原檔；`BASE=` 換埠）、
   `verify-rooms-e2e.cjs`（jsdom 啟動樣板；`tests/helpers/boot.cjs` 是同一份）。
 - **任何「等滑行結束」都要問 `__walk.glide`**，不要用固定秒數或「看起來停了」。
 - **刪掉就不要留名字**：方法在 `skills/dead-ballast`（七種垃圾怎麼找、四種判決、怎麼證明移除是隱形的）。
@@ -295,7 +301,10 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
    (a) 同一探針、同一頁連兩跑旗標一致 —— **達成**（sd 表逐位可複現，見 §4 該條）；
    (b) `ROOMS=rooms.html,rooms-fukuoka.html,rooms-niagara.html STRICT=1` 兩跑都綠 —— **達成**
    （2026-12-01 連兩跑 `3 of 3 pages; no prop is flat that is not listed...`，exit 0）；
-   (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠 —— **待最終全量電池**。
+   (c) 整段 `python3 bin/gate-all.py` 不帶 `--skip` 全綠 —— 最終全量已跑：**42/43、印 1250.5 分鐘**
+   （扣掉沙盒休眠實際 ≈135 分鐘）；`audit-all` STRICT **綠**（2751.7 s）。唯一紅 `verify-hour` 24/25 =
+   journey 日對的 4–6 秒渲染暫態——環境性、`8fe89e8` 同紅、**不重定基線**（根因與探針見 PR #24
+   root-cause 節），與本項的 audit-all 無關；字面「全綠」未達，本項的紅已消。
 
 ## 4. 決定（2026-12-01 站主授權代理逐條「你自行調整」——每條都要量到的證據，不重基線任何會晃的閘門）
 
@@ -554,7 +563,7 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
 
 ## 6. 已知限制（不要假裝解決了）
 
-- 夜裡的 fold 壓到 0.62 是全站規則（待站主決定）。
+- 夜裡的 fold 壓到 0.62 是全站規則（§4-2 已裁 2026-12-01：雙槓桿皆 no-op、保持現值——fold `0.40/0.58`、`murkK*3.2`）。
 - **站點刻度維持一排，不為了 44 px 拆成兩排**（站主 2026-11-17 把這個決定交給代理）：Fukuoka 14 站在直拿
   390 px 上每格 26 × 48、street 10 站 36、Niagara 9 站 40；橫拿 640 px 上 Fukuoka 43.5。理由：刻度的高度是
   那一站的深度，一排才讀得出「這條巷子有多長、我在哪裡」，拆成兩排就只是兩排按鈕；查到的規則把 44 寫成
