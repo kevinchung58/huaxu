@@ -79,15 +79,15 @@
   }
 
   document.querySelectorAll(".persona").forEach((p) => {
-    const toggle = () => {
+    const toggq = () => {
       p.classList.add("is-controlled");
       p.setAttribute("aria-pressed", String(p.classList.toggle("is-alt")));
     };
-    p.addEventListener("click", toggle);
+    p.addEventListener("click", toggq);
     p.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        toggle();
+        toggq();
       }
     });
     // A new hover/focus may preview the portrait again, but an explicit toggle takes

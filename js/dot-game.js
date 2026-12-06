@@ -161,11 +161,11 @@
 
   const openGame = (btn) => {
     lastFocus = btn;
-    const act = btn.dataset.act || "Act I";
-    seq = newSequence(PATH_LENGTH[act] || 4);
+    const actq = btn.dataset.act || "Act I";
+    seq = newSequence(PATH_LENGTH[actq] || 4);
     progress = 0;
     revealed = false;
-    actEl.textContent = act;
+    actEl.textContent = actq;
     titleEl.textContent = `${btn.dataset.num} · ${btn.dataset.name}`;
     capEl.textContent = btn.dataset.cap;
     capEl.hidden = true;

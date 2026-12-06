@@ -210,9 +210,40 @@ if (RECORDS.size) console.log(`record-only (no body; the written list carries th
 if (excused.length) console.log(`flat by nature (flat-by-nature.json): ${excused.map((id) => `${id} — ${BY_NATURE[id]}`).join("; ")}`);
 if (notFlat.length) console.log(`listed as flat by nature but not flat on this run (the entry may be removable): ${notFlat.join(", ")}`);
 if (stale.length) console.log(`STALE: flat-by-nature.json names props this page does not have: ${stale.join(", ")}`);
-if (missing.length || flat.length || stale.length) {
+/* Two-run rule (the owner's P6-4 policy -- "先重跑一次再判" -- implemented as the §4-9 ruling,
+   2026-12-01): a prop whose largest view lands ON the sd line may fail only when a second,
+   independent measurement of that same view says the same thing. The two populations separate
+   cleanly in the probe: deterministic flats reproduce to the digit (pipe-nakamise-w 19.7/19.7,
+   mart-base 13.4/13.4), while the flappers do not (plaza-ticket 21.8 / 21.7 / 19.6 across three
+   runs of the same view -- the aim's sub-pixel landing and the wheel's glow in the frame;
+   lights-c 20.3/19.3). Only UNLISTED flats are retried, only when the page would otherwise fail,
+   so a listed prop costs nothing and a genuinely flat prop still fails (its retry reproduces). */
+let flatGate = flat;
+if (flat.length) {
+  console.log(`\ntwo-run rule: re-measuring ${flat.length} flagged prop(s) once before judging`);
+  const flapped = new Set();
+  for (const id of flat) {
+    const r = best[id];
+    const a = await arrive(page, r.stop);
+    if (!a.target || !a.arrived) { console.log(`  ${id}: retry could not reach stop ${r.stop} -- original verdict stands`); continue; }
+    const g = await aim(page, r.yaw, { width: VW, height: VH });
+    if (!g.aimed) { console.log(`  ${id}: retry not aimed (${g.off.toFixed(1)} deg) -- original verdict stands`); continue; }
+    await park(page);
+    const box = (await boxes())[id];
+    if (!box) { console.log(`  ${id}: not on screen on retry -- original verdict stands`); continue; }
+    const files = [];
+    for (let i = 0; i < 3; i++) { files.push(await shoot()); if (i < 2) await sleep(600); }
+    const m = await measure(files, box);
+    for (const f of files) fs.unlinkSync(f);
+    if (m.sd >= MIN_SD) { flapped.add(id); console.log(`  ${id}: retry sd ${m.sd} (was ${r.sd}) >= ${MIN_SD} -- a flap, not flat`); }
+    else console.log(`  ${id}: retry sd ${m.sd} (was ${r.sd}) < ${MIN_SD} -- flat on both runs`);
+  }
+  flatGate = flat.filter((id) => !flapped.has(id));
+}
+
+if (missing.length || flatGate.length || stale.length) {
   const strict = process.env.STRICT === "1";
-  console.log(`${strict ? "FAIL" : "REPORT (not a gate)"}: ${flat.length} flat (${flat.join(", ")}), ${missing.length} unseen, ${stale.length} stale` +
+  console.log(`${strict ? "FAIL" : "REPORT (not a gate)"}: ${flatGate.length} flat (${flatGate.join(", ")}), ${missing.length} unseen, ${stale.length} stale` +
               (small.length ? `; too small to judge: ${small.join(", ")}` : ""));
   await browser.close();
   process.exit(strict ? 1 : 0);

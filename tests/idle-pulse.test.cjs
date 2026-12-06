@@ -66,10 +66,11 @@ test("walking while a demonstration runs is still one tick a frame", async () =>
     await advance(1000);
     env.doc.querySelector('[data-walk-stop="5"]').click();
     for (let i = 0; i < 60 && env.walk().glide; i++) await advance(500);
-    await turnTo(env, 90);
+    await turnTo(env, 35);   // P7-2: at 90 the bar named the wheel with only grass in the frame;
+                             // the wheel's box stands inside the picture from 20 to 45 here.
     await advance(600);
     const reach = env.doc.querySelector(".walk-hit.is-reach");
-    assert.equal(reach && reach.dataset.obj, "skywheel", "the wheel is the thing in reach at stop 5 facing 90");
+    assert.equal(reach && reach.dataset.obj, "skywheel", "the wheel is the thing in reach at stop 5 facing 35");
     env.key("e"); env.keyUp("e");
     await advance(300);
     assert.ok(reach.__demoAt !== undefined, "the demonstration is running");

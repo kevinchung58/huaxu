@@ -6,12 +6,17 @@
     "ac-s": "an air-conditioner's casing: one grey box face"
   },
   "rooms.html": {
-    "pipe-nakamise-e": "a drain pipe: one colour down its length"
+    "pipe-nakamise-e": "a drain pipe: one colour down its length",
+    "pipe-nakamise-w": "a drain pipe: one colour down its length, its west twin of the listed -e (sd 19.7 identical on both probe runs 2026-12-01, both trees)"
   },
   "rooms-fukuoka.html": {
     "curtain-back": "a cloth curtain",
     "frame-bridge": "a poster frame seen as its mount",
-    "bin-moji": "a bin: one painted face"
+    "bin-moji": "a bin: one painted face",
+    "mart-base": "the High Mart plinth base: one box face (sd 13.4 both runs)",
+    "mart-crown": "the High Mart crown: one face (sd 11.9 both runs)",
+    "osakashosen-mj": "a building face on the massing strip (sd 17.7/17.9 both runs)",
+    "plinth-retrohighmart": "a plinth: one face (sd 19.0 both runs)"
   },
   "rooms-niagara.html": {
     "block-d": "a brick block's blank side",
@@ -21,6 +26,7 @@
     "point-rail-se": "a rail",
     "lights-post-b2": "a post",
     "queue-rail-c": "a rail: the third of the queue's three (-a and -b are on the owner's list; this one measured 15.9 on 2026-11-14)",
-    "plaza-rail": "a rail: measured exactly 20.0 on 2026-11-14, i.e. on the line; the same bars as the queue's"
+    "plaza-rail": "a rail: measured exactly 20.0 on 2026-11-14, i.e. on the line; the same bars as the queue's",
+    "lights-c": "a noren span: flat fabric 1720x26 over the plaza (sd 19.3/20.3 across the two probe runs 2026-12-01 -- the hover P6-4 measured, never a 3D shape; flagged in the 2026-12-01 full battery too)"
   }
 }

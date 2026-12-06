@@ -101,6 +101,26 @@ def rooms_plate_html(districts):
 '''
 
 
+
+def _strip_dead_prim_keys(o):
+    """P6-3 (§4, ruled by the owner's `你自行調整`): `a` and `dg` on a prim were authored
+    and never read. Measured across the four place files: 6,881 `a` + 3,008 `dg` values,
+    zero readers -- the lane's light path takes `q.air`/`q.daygain` from the painter
+    (scene3d buildLaneGeometry), the world mesh's colour path reads only il/t/c/cn
+    (sourceColor), and the mist's live alpha is `al`, the lights' colour is `c`.
+    Strip at the writer so the authoring lines keep their history in gen/world.py and
+    the shipped payload stops paying for a key nothing opens. Objects are only touched
+    when they carry a prim type tag: the kanmon shoreline's `a`/`b` vectors and every
+    other named datum keep their names."""
+    PRIM_TAGS = {"f", "x", "w", "m", "rb", "l", "fw"}
+    if isinstance(o, dict):
+        if o.get("t") in PRIM_TAGS:
+            o = {k: v for k, v in o.items() if k not in ("a", "dg")}
+        return {k: _strip_dead_prim_keys(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_strip_dead_prim_keys(v) for v in o]
+    return o
+
 def walk_islands(d, placed):
     """The bulbs and the cables, as data, so the renderer cannot contradict a light nobody chose.
 
@@ -221,7 +241,7 @@ def walk_islands(d, placed):
     for name, data in islands:
         if not data:
             continue
-        body = json.dumps(data)
+        body = json.dumps(_strip_dead_prim_keys(data))
         (external if place and len(body) > 60000 else inline).append((name, body))
     tags = [f'<script type="application/json" {name}>{body}</script>' for name, body in inline]
     if external:

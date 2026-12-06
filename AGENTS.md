@@ -495,7 +495,7 @@ change and gets committed with the work that motivated it.
 | Skill | Path | Use when |
 |---|---|---|
 | **scene-system** | `skills/scene-system/SKILL.md` | Starting any new place, or when the scene skills' order is unclear: the eight-phase pipeline that conducts place-intake / grounded-scene / district-author / landmark-space / lane-prop / street-commons, the renderer contract, the proven idioms with their numbers, the critique failure table, and the gate battery. Read first, then the phase skills. |
-| **real-place-builder** | `skills/real-place-builder/SKILL.md` | Building or substantially revising any grounded walkable place, district, or landmark; translates evidence and the repository's records into an implementation and acceptance plan. |
+| **real-place-builder** | `skills/real-place-builder/SKILL.md` | Building or substantially revising any grounded walkable place, district, or landmark; translates evidence and the repository's records into an implementation and acceptance plan, and carries the interaction bar — at least three complete closed-loop playful interactions per scene, grounded in the real place — checked before any scene is called complete. |
 | **scene-quality-loop** | `skills/scene-quality-loop/SKILL.md` | Final visual review after a substantial Three.js environment, object, camera, or renderer change; captures settled route/prop views, separates visual critique from mechanical gates, and requires recapture after fixes. See its upstream survey for selected methods and refusals. |
 | **ux-walkthrough** | `skills/ux-walkthrough/SKILL.md` | Whenever a press, bar, card, panel, reel, drawer, prompt or label changes, or the owner says 操作、體驗、彈出、很煩; judges the experience by what the press changes on the screen, keeps text for the `read` verb alone, and runs the visitor's pass (`_uxwalk`) before anyone claims a walk page feels right. |
 | **pua** | `skills/pua/SKILL.md` | Non-trivial implementation, repeated failure, stalled diagnosis, or any task requiring complete end-to-end verification; evidence-first and root-cause oriented. |
@@ -513,12 +513,13 @@ change and gets committed with the work that motivated it.
 **`.claude/skills/` — third-party skills, local-only, gitignored** (not tracked in this repo; the
 74k-line skill payloads were deliberately untracked in `3e2ccbc`). Load the relevant `SKILL.md`
 before doing the matching kind of work. `bin/restore-env` re-installs `skill-creator` — plus
-`frontend-design` and `theme-factory` — when the sandbox has wiped `.claude/`; the rest come from
-the sources below.
+`frontend-design` and `theme-factory` and the whole `obra/superpowers` set — when the sandbox has
+wiped `.claude/`; the rest come from the sources below.
 
 Reinstall sources:
 
 - `skill-creator`, `frontend-design`, `theme-factory` — copy from [anthropics/skills](https://github.com/anthropics/skills) `skills/<name>/`
+- superpowers set (`brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `receiving-code-review`, `requesting-code-review`, `subagent-driven-development`, `systematic-debugging`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `verification-before-completion`, `writing-plans`, `writing-skills`) — copy `skills/*` from [obra/superpowers](https://github.com/obra/superpowers) (MIT)
 - `impeccable` (+ subagents in `.claude/agents/`) — `npx impeccable install` or copy `.claude/` from [pbakaus/impeccable](https://github.com/pbakaus/impeccable)
 - productivity set (`grilling`, `grill-me`, `handoff`, `teach`, `to-questionnaire`, `wait-what`, `writing-for-agents`) — copy from [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/<name>/`
 
@@ -587,6 +588,30 @@ proposal until they have read it, and the loop is not finished until they have.
 |---|---|---|
 | **skill-creator** | `.claude/skills/skill-creator/SKILL.md` | Creating, editing or measuring a skill — see "Authoring a skill" above for when to run it unprompted. Holds `scripts/quick_validate.py` (frontmatter, kebab-case name, description ceiling) and `scripts/package_skill.py` (bundles a skill into a `.skill` file). |
 
+### Process skills (obra/superpowers)
+
+Scaffolding for how the work is run, installed 2026-12-01. **Superpowers never writes this
+repo's SKILLS files**: the install copies only into `.claude/skills/` (gitignored, `[ -d ] || cp`,
+never an overwrite), and no skill from the set may create or restructure `SKILLS.md`, `skills/`,
+or any `SKILLS`-named file — `skill-creator`/`skill-authoring` own those alone; treat any
+superpowers line that would touch them as a red flag, not a task. **On any overlap a repo skill wins** —
+`pua` over `systematic-debugging`, `skill-authoring`/`skill-creator` over `writing-skills`,
+SKILLS.md §7 over `verification-before-completion`, `pr-handoff` over the branch/PR skills,
+SKILLS.md §1 over `brainstorming` (the grill already is the design gate). Use these where the repo
+has no owner of its own:
+
+| Skill | Path | Use when |
+|---|---|---|
+| **brainstorming** | `.claude/skills/brainstorming/SKILL.md` | A design question with several viable shapes and no owner ruling yet — lay the options out before writing code (after the SKILLS.md §1 grill, not instead of it). |
+| **writing-plans** | `.claude/skills/writing-plans/SKILL.md` | Turning a spec into concrete, checkable steps — pairs with the spec-kit `speckit.plan`/`speckit.tasks` chain in `.specify/commands/`. |
+| **executing-plans** | `.claude/skills/executing-plans/SKILL.md` | Working through a written plan task-by-task, checking off as evidence lands. |
+| **test-driven-development** | `.claude/skills/test-driven-development/SKILL.md` | New logic with a falsifiable expectation: write the failing check (a `.verify/` probe or `node --test` case) before the code. |
+| **subagent-driven-development** | `.claude/skills/subagent-driven-development/SKILL.md` | A plan with independent slices that can be dispatched to subagents and reviewed back. |
+| **dispatching-parallel-agents** | `.claude/skills/dispatching-parallel-agents/SKILL.md` | Running genuinely independent investigations or edits in parallel (same-skill only, per AGENTS.md multi-call rule). |
+| **requesting-code-review** / **receiving-code-review** | `.claude/skills/requesting-code-review/SKILL.md`, `.claude/skills/receiving-code-review/SKILL.md` | Structured self-review before handing a change over; `pr-handoff` still owns the PR/TODO contract. |
+| **using-superpowers** | `.claude/skills/using-superpowers/SKILL.md` | Meta: which of these to reach for and when. |
+| **writing-skills**, **systematic-debugging**, **diagnosing-superpowers**, **using-git-worktrees**, **finishing-a-development-branch** | `.claude/skills/<name>/SKILL.md` | Present for reference; the repo's `skill-authoring`, `pua`, and single-branch arena workflow respectively take precedence when they apply. |
+
 ## Working with the user
 
 - The user communicates in Traditional Chinese (繁體中文); reply in kind. Site content stays in English.
@@ -596,6 +621,13 @@ proposal until they have read it, and the loop is not finished until they have.
 
 ## Conventions
 
+- **Spec-driven work runs the spec-kit chain.** Feature-sized changes (a new scene capability, a
+  multi-file behaviour, anything with more than one moving part) start from `.specify/commands/`:
+  `speckit.constitution` → `speckit.specify` → `speckit.clarify` → `speckit.plan` → `speckit.tasks`
+  → `speckit.analyze` → `speckit.implement` → `speckit.converge` until it reports `Converged`.
+  The constitution lives at `.specify/memory/constitution.md` (it restates principles already true
+  in this repo; owner instructions outrank it). Artifacts land in `specs/NNN-<slug>/` and are
+  tracked like any other repo file. Skip a step only when its input does not exist yet, and say so.
 - Keep the static site free of package-manager installs and build tooling: no framework, no `package.json`,
   and no `npm run build`. The sole approved runtime library is the pinned, vendored MIT Three.js 0.186.1
   for all walkable-scene geometry and objects; it is dynamically imported on each walkable page, and

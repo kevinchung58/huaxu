@@ -103,5 +103,43 @@ for (const [file, groups] of Object.entries(blockOf)) {
               : ok(`${file} still holds its block`);
 }
 
+
+/* 6. every top-level name means one thing everywhere (P3's interface invariant): a spelling
+   declared at a part's top level (the file's own base indent -- chrome and dot-game are IIFEs,
+   so their tops sit at two spaces) is never introduced again as a local or parameter deeper in
+   the programme. A text-only split -- or any `name` -> `NS.name` rewrite -- would rebind the
+   inner binding and the scene would draw the wrong thing while every syntax check still passes.
+   `_shadow.py` measured 21 of these before the rename pass; this keeps the count at zero. */
+{
+  const DECL = /^(\s*)(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/;
+  const RX = [/\(([^()]*)\)\s*=>/g, /function\s*[\w$]*\s*\(([^()]*)\)/g, /(?:^|[\s(,])([A-Za-z_$][\w$]*)\s*=>/g];
+  const IDENT = /^[A-Za-z_$][\w$]*$/;
+  const namesIn = (group) => group.split(",").map((p) => p.split("=")[0].trim().replace(/^\./, "")).filter((n) => IDENT.test(n));
+  const parts = files.map((f) => ({ f, ls: fs.readFileSync(f, "utf8").split("\n") }));
+  const tops = new Set();
+  const bases = new Map();
+  for (const { f, ls } of parts) {
+    const decls = ls.map((l) => { const m = l.match(DECL); return m ? m[1].length : null; }).filter((v) => v !== null);
+    const base = decls.length ? Math.min(...decls) : 0;
+    bases.set(f, base);
+    ls.forEach((l) => { const m = l.match(DECL); if (m && m[1].length === base) tops.add(m[2]); });
+  }
+  const shadows = [];
+  for (const { f, ls } of parts) {
+    const base = bases.get(f);
+    ls.forEach((l, i) => {
+      const m = l.match(DECL);
+      const ind = m ? m[1].length : l.length - l.trimStart().length;
+      if (ind <= base) return;                            // the file's own top level is the list
+      const got = new Set();
+      if (m) got.add(m[2]);                               // a deeper declaration of the spelling
+      for (const rx of RX) for (const mm of l.matchAll(rx)) for (const n of namesIn(mm[1] || "")) got.add(n);
+      for (const n of got) if (n && tops.has(n)) shadows.push(`${f}:${i + 1} ${n}`);
+    });
+  }
+  shadows.length ? bad(`top-level names re-introduced deeper (a text-only split would rebind them):\n    ${shadows.slice(0, 12).join("\n    ")}${shadows.length > 12 ? `\n    ... ${shadows.length} total` : ""}`)
+                 : ok(`every top-level name means one thing everywhere (0 of ${tops.size} re-introduced deeper)`);
+}
+
 console.log(fails.length ? `\n${fails.length} failure(s)` : `\nverify-sources: ${pass}/${pass} pass -- ${files.length} parts, ${pages.length} pages, one programme`);
 if (fails.length) process.exit(1);
