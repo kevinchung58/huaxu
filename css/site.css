@@ -2314,7 +2314,8 @@ body.shell {
    goes here, and gets pressed by a real pointer before it is called done. */
 .walk-hud .walk-icon,
 .walk-hud .walk-stop,
-.walk-hud .walk-open {
+.walk-hud .walk-open,
+.walk-hud .walk-time {
   pointer-events: auto;
 }
 /* The bounded guide, unlike the full-width layout rows, is itself scrollable and interactive. */
@@ -2391,6 +2392,79 @@ body.shell {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+/* A time-of-day scrubber (continuing the 3D rooms). It is chrome, not a scene tap: the visitor moves
+   the sun with a real slider, and the lane relights through its existing day/night pipeline — the
+   painter's sun-shadows stretch and swing with it. It shares the icon row's height and quiet border so
+   it reads as one control surface, and the track is a sun arc from night through noon back to night. */
+.walk-time {
+  display: inline-flex;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 0.55rem;
+  border: 1px solid rgba(205, 214, 238, 0.34);
+  border-radius: 6px;
+  background: rgba(6, 11, 26, 0.6);
+}
+.walk-time-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 5.5rem;
+  /* The answering height, not the drawn line: 4 px is the sun-arc track below, but a control that
+     answers over 4 px fails the size floor at a desk (24) and on a touch (44) — verify-targets
+     walks outward from the centre and stops at this box, so the box is the floor. The extra height
+     is transparent; the pill around it stays 1.9rem. */
+  height: 2.75rem;
+  margin: 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+}
+.walk-time-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1a2546 0%, #5b6f9e 26%, #f3c969 50%, #c98a4a 74%, #1a2546 100%);
+}
+.walk-time-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #ffd98a;
+  border: 1px solid #1a2440;
+  box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.4);
+}
+.walk-time-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1a2546 0%, #5b6f9e 26%, #f3c969 50%, #c98a4a 74%, #1a2546 100%);
+}
+.walk-time-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffd98a;
+  border: 1px solid #1a2440;
+}
+.walk-time-range:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+/* Below 447 px the row cannot hold seven glyphs plus the 108 px pill on one line (417 px of
+   content), and flex-wrap would drop the glyphs' line onto the dpad — verify-targets reads the
+   pad's z4 circle as covering those buttons, and a finger agrees. The pill takes its own line
+   first, right of the circle, borderless so it reads as the track alone; the glyphs keep the
+   single line they had before the scrubber (order matters: without -1 the pill joins their line). */
+@media (max-width: 446px) {
+  .walk-time {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: flex-end;
+    border: 0;
+    padding: 0;
+  }
 }
 /* Round 71: the reach bar. It is the only thing on the picture a tap can press, it appears only
    while something is in front of you, and it carries that thing's name -- so a press is always on a

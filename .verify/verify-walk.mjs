@@ -759,7 +759,9 @@ ok("the head-up display's rows are layout, not targets",
    /\.walk-hud > \* \{[^}]*pointer-events: none/.test(css)
      // ...and every control in them opts back in. This line used to spell the list as two classes,
      // which pinned the bar (`.walk-open`) OUT of it: no pointer could press it, and this passed.
-     && /\.walk-hud \.walk-icon,\n\.walk-hud \.walk-stop,\n\.walk-hud \.walk-open \{\n  pointer-events: auto/.test(css)
+     // The scrubber's pill joined the list the same way: three classes became four when
+     // `verify-targets` read the pad's circle over the wrapped row and a finger agreed.
+     && /\.walk-hud \.walk-icon,\n\.walk-hud \.walk-stop,\n\.walk-hud \.walk-open,\n\.walk-hud \.walk-time \{\n  pointer-events: auto/.test(css)
      && !/\.walk-(top|bottom|pick|read|tools|stops) \{[^}]*pointer-events: auto/.test(css));
 ok("and the one control that must never be hunted for is louder than the tools",
    q("[data-walk-exit]").classList.contains("walk-exit")
