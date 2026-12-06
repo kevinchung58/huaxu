@@ -9388,7 +9388,10 @@
     hourBtn.addEventListener("click", () => {
       const night = !isNight();
       hourPhaseSet = night ? HOUR_NIGHT : 0.5;
-      try { window.localStorage.setItem(HOUR_KEY, String(hourPhaseSet)); } catch (e) { /* this visit only */ }
+      // The toggle keeps the two-word contract the walk gate asserts (`huaxu.walk-hour.v1` is
+      // "night"/"day" — round 49's ruling that the choice carries across lanes); the slider, which
+      // can mean any hour, persists the numeric phase. The reader takes both.
+      try { window.localStorage.setItem(HOUR_KEY, night ? "night" : "day"); } catch (e) { /* this visit only */ }
       hourChosen = true;
       setHour();
       // The falls are named only where there are falls: the sentence was written at Niagara and
