@@ -21,7 +21,7 @@
        — per-axis rejection against the walls, and against solids a contact-normal slide with
        push-out recovery, so a braced shoulder against a plinth lets the visitor walk past it (round
        41; the reject-only version pinned bodies at corners and sealed the wall aisles);
-     - yaw is free and pitch is clamped to ±24°; turning is drag or keys (A/D, arrows) with double-click
+     - yaw is free; pitch is clamped to 24° up and 34° down so a visitor can look over a real parapet; turning is drag or keys (A/D, arrows) with double-click
        Pointer Lock as a desktop bonus — the space stays operable on phones, where drag is the whole
        control and Pointer Lock is unavailable;
      - world units are centimetres: eye at 168, walk at 165 cm/s, run at 206 cm/s, and a 420 cm/s
@@ -208,7 +208,8 @@
     for (const w of WPSEGS) if (z >= w[0] && z <= w[1]) h = Math.max(h, w[2]);
     return Math.max(h, halfAt(z));
   };
-  const MIN_D = -30, REACH = 190, MAX_PITCH = 24;
+  const MIN_D = -30, REACH = 190, MAX_PITCH_UP = 24, MAX_PITCH_DOWN = 34;
+  const clampPitch = (value) => clamp(value, -MAX_PITCH_UP, MAX_PITCH_DOWN);
   const MAX_HEIGHT = Math.max(0, CEIL - EYE - HEAD_CLEARANCE);
   /* Round 52 borrows two idioms from the browser open worlds the owner pointed at: the lane is
      allowed a *floor height* — the Falls Incline's upper deck stands 18 m over the Parkway and a
@@ -233,9 +234,9 @@
   /* The funicular ride (round 52). GTA's F-key does one thing that matters: for a few seconds the
      vehicle carries you and the world carries on around it. Here the world is the real Falls
      Incline — 59.8 m of double track at 30 degrees, two 40-passenger cars counterbalanced so one
-     is always meeting you — and the crossing it makes in 62 seconds the model compresses to 3.1,
+     is always meeting you — and the crossing it makes in 62 seconds the model compresses to 6.2,
      which the record line states while it is happening. */
-  const RIDE_T = 3.1;
+  const RIDE_T = 6.2;
   const sm01 = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
   let ride = null;
   let ridePulse = 0;   // the ride's own pump (see `boardRide`); never the idle pulse's handle
@@ -267,7 +268,17 @@
        `TURN_TAP`   what a press too short for a frame is worth, and it is a nudge, not a step.
      Round 65 raised the held rate from 75 to 120 for the opposite complaint ("a right angle took a
      second and a quarter"); 85 keeps most of that gain and costs the overshoot. */
-  const SPEED = 165, RUN = 1.25, TURN_RATE = 85;    // release decay tau is 90 ms, in stepMotion
+  const SPEED = 165, RUN = 1.55, CYCLE_SPEED = 560, TURN_RATE = 85;    // bicycle cruise is collision-constrained and cancellable
+  let cycling = false;
+  const cycleButton = layer.querySelector("[data-walk-cycle]");
+  const setCycling = (next) => {
+    cycling = !!next;
+    if (cycleButton) cycleButton.setAttribute("aria-pressed", String(cycling));
+    layer.classList.toggle("is-cycling", cycling);
+    if (recordEl) recordEl.textContent = cycling ? "Bicycle ready. Hold W or the forward control to ride; press B to park." : "Bicycle parked.";
+    loop();
+  };
+  if (cycleButton) cycleButton.addEventListener("click", () => setCycling(!cycling));
   const TURN_TAP_MS = 35;            // ms of turn a tap is worth: 85 deg/s x 0.035 = 3.0 degrees
   const DRAG_DEG_PER_PX = 0.065;     // a drag sets the heading from distance; 100 px = 6.5 degrees
   const GRAV = 2400, JUMP = 420, GLIDE_SPEED = 165;
@@ -2358,7 +2369,7 @@
     open: { hold: 24.5, say: "The demonstration runs: the leaves rise, a boat takes the opening, the leaves fall." },
     /* 001-3-4-complete: one row per new `demo` value, same rule as above — a key with no row
        would speak another model's sentence. hold = the branch's window + half a second. */
-    vend: { hold: 2.5, say: "The machine vends: a can leaves the shelf, drops through the port, and is done." },
+    vend: { hold: 4.5, say: "The machine vends: a can leaves the shelf, drops through the port, and is done." },
     shutter: { hold: 6.5, say: "The shutter goes up on the Asakusa Emaki — morning, played backwards from seven — "
       + "and comes down again over the dark bay." },
     post: { hold: 3.0, say: "The slot flap gives, takes the card, and shuts: the one thing a postbox does." },
@@ -3423,7 +3434,7 @@
     /* Holes in the floor (round 33): a glass floor is a window, so where one lies the floor is not
        painted and the surveyed world under it shows through -- only on a page that has a world to
        show. What you see through it is whatever the camera's own angle reaches: the walk cannot
-       pitch past 24 degrees, so the glass shows the ground a few hundred metres out, which is what
+       pitch past 34 degrees down, so the glass shows the ground a few hundred metres out, which is what
        the same glass shows a visitor whose head is where this camera is. */
     const holes = bd && bd.world
       ? meta.filter((m) => kindOf(m.kind) === "glassfloor")
@@ -4144,12 +4155,12 @@
           "#33506c", 1.28, true);
         /* The demonstration (001-3-4-complete, pressed by hand — see act): a can leaves the
            top shelf's middle slot, drops through the delivery port and is gone — the machine's
-           own mechanism on the record's 2.5 s window. The slot it left stays empty for the
+           own mechanism on the record's 4.5 s window. The slot it left stays empty for the
            window, and when the pump lets go every byte is the static machine again. */
         const dAt = m.el && m.el.__demoAt;
         const vendT = dAt ? (performance.now() - dAt) / 1000 : -1;
-        const vendFly = vendT >= 0 && vendT < 2;            // the can is in the air
-        const vendGone = vendT >= 2 && vendT < 2.5;         // it went through; slot stays empty
+        const vendFly = vendT >= 0 && vendT < 3.5;          // the can is visibly in the air
+        const vendGone = vendT >= 3.5 && vendT < 4.5;       // it went through; slot stays empty
         // three shelves, three cans a row with a band round each, and not one of them labelled
         for (let r = 0; r < 3; r++) {
           const y = gy0 + (gy1 - gy0) * (0.18 + r * 0.27);
@@ -4181,7 +4192,7 @@
         // …and the can in flight: it left the top shelf's middle slot and falls, easing in the
         // way a released can does, until the port's mouth takes it (v above, window vend 2.5 s).
         if (vendFly) {
-          const drop = Math.pow(vendT / 2, 2);
+          const drop = Math.pow(vendT / 3.5, 2);
           const yLeave = gy0 + (gy1 - gy0) * 0.72 + 2;          // the slot it left
           const yEnd = m.y + m.h * 0.33 - 24;                   // top of the can at the port's lip
           const y = yLeave + (yEnd - yLeave) * drop;
@@ -6207,10 +6218,14 @@
                 if (k < 0 || k > 1) return;
                 const u = m.w * 0.46 * k;
                 [-1, 1].forEach((sd) => {
-                  const q = add(C, [[m.x + sd * u - 3, m.y + 2, m.z - m.d * 0.4],
-                                   [m.x + sd * u + 3, m.y + 2, m.z - m.d * 0.4],
-                                   [m.x + sd * u + 3, m.y + 2, m.z + m.d * 0.4],
-                                   [m.x + sd * u - 3, m.y + 2, m.z + m.d * 0.4]],
+                  // A six-centimetre line vanished at the falls' surveyed distance: the basin's
+                  // impact foam reads as a broad, short-lived band in this compressed model. Keep
+                  // its center on the real pool and its expansion inside the surveyed basin.
+                  const halfBand = 100;
+                  const q = add(C, [[m.x + sd * u - halfBand, m.y + 2, m.z - m.d * 0.4],
+                                   [m.x + sd * u + halfBand, m.y + 2, m.z - m.d * 0.4],
+                                   [m.x + sd * u + halfBand, m.y + 2, m.z + m.d * 0.4],
+                                   [m.x + sd * u - halfBand, m.y + 2, m.z + m.d * 0.4]],
                                  ZERO8, "flat", `rgba(221,239,246,${(a * (1 - k)).toFixed(3)})`);
                   if (q) { q.lit = 1.2; q.nolite = true; drawn.push(q); }
                 });
@@ -6397,15 +6412,20 @@
         const hour = dayPhase() * 24;
         const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
         const OPENS = [10, 11, 13, 14, 15, 16], WIN = 20 / 60, RISE = 4.5 / 60;
-        let lift = 0, win = -1, into = 0;
+        let lift = 0, win = -1, into = 0, demoAt = 0;
         OPENS.forEach((h0, i) => { const t = hour - h0; if (t >= 0 && t < WIN) { win = i; into = t; } });
         if (win >= 0) lift = into < RISE ? sm(into / RISE) : into > WIN - RISE ? sm((WIN - into) / RISE) : 1;
         // The demonstration (pressed by hand, see act): 24 s of opening on demand, an envelope over
         // whatever the clock is doing. The ship takes the opening too — a demo without a boat is a
         // bridge being rude to it.
         {
-          const dAt = m.el && m.el.__demoAt;
+          // The bridge demo is shared with its paired boat. Reading only the painted prop's
+          // timestamp opened the leaves but left the vessel berthed.
+          const eventProp = shape === "drawbridge" ? m.el
+            : meta.find((prop) => prop.kind === "drawbridge" && prop.el && prop.el.__demoAt)?.el;
+          const dAt = eventProp && eventProp.__demoAt;
           if (dAt) {
+            demoAt = dAt;
             const dt = (performance.now() - dAt) / 1000;
             if (dt >= 0 && dt < 24) {
               const dLift = dt < 6 ? sm(dt / 6) : dt > 18 ? sm((24 - dt) / 6) : 1;
@@ -6429,7 +6449,9 @@
             const done = OPENS.filter((h0) => hour >= h0 + WIN - RISE).length;
             s = done % 2 === 1 ? half : -half;
           }
-          if (!ease) s = -half;
+          // Idle ship traffic rests in reduced-motion mode, but an explicit bridge demonstration
+          // still leaves the visitor with the visible result: the boat has taken the opening.
+          if (!ease) s = demoAt ? half : -half;
           const hw = m.w / 2, hd = m.d / 2, h = m.h, y0 = m.y;
           const B = (u, y, v) => PT(u + s, y, v);
           const Qs = (pts, col, l) => {
@@ -6777,7 +6799,7 @@
            each going up as its twin goes down, 62 seconds a crossing, electric, and since 2013
            enclosed. Opened 8 October 1966 by Von Roll. The cars here run the real clock forever,
            so one is always meeting you; the car YOU board compresses the crossing to the walk
-           model's three seconds — which the record line says out loud, both numbers. */
+           model's six seconds — which the record line says out loud, both numbers. */
         const L = m.run || 5980, CA = Math.cos(30 * Math.PI / 180), SA = 0.5;
         const per = m.period || 62;
         const night = NIGHT();
@@ -7769,7 +7791,13 @@
              body is still hidden rather than pinned to the wrong edge. */
           const M = 8;
           sx = clamp(sx, R + M, W - R - M);
-          sy = clamp(sy, R + M, H - R - M);
+          // Keep a projected off-screen mark above the lane's bottom control strip. A submerged
+          // interaction point otherwise clamps under the HUD, so the visitor can hear its action
+          // without being able to see the marker that answered.
+          // The guide card and the left movement pad also occupy the lower third, not only the
+          // 92 px icon strip. Keep the remote-point marker above both, where its pulse is visible.
+          const hudClear = Math.min(240, H * 0.32);
+          sy = clamp(sy, R + M, H - R - hudClear);
           m.el.style.visibility = "visible";
           m.el.tabIndex = m.quiet ? -1 : 0;
           m.el.style.setProperty("--padx", "0px");
@@ -8357,7 +8385,7 @@
         if (keys.has("w") || keys.has("arrowup")) md += 1;
         if (keys.has("s") || keys.has("arrowdown")) md -= 1;
         const len = Math.hypot(mx, md) || 1;
-        const r = keys.has("shift") ? RUN : 1;
+        const r = cycling ? CYCLE_SPEED / SPEED : (keys.has("shift") ? RUN : 1);
         // WASD and the stick live in the view plane, not the room's fixed axes. `camPt` maps a
         // camera-forward step to (sin(yaw), cos(yaw)) in the lane, and camera-right to
         // (cos(yaw), -sin(yaw)); using the same basis here keeps movement and the view aligned after
@@ -8400,6 +8428,8 @@
     height = ride.h0 + (ride.h1 - ride.h0) * k;
     x = ride.x0 + (ride.x1 - ride.x0) * k;
     depth = ride.d0 + (ride.d1 - ride.d0) * k;
+    yaw = wrapYaw(ride.y0 + wrapYaw(ride.y1 - ride.y0) * k);
+    pitch = ride.p0 + (ride.p1 - ride.p0) * k;
     vy = 0;
     if (t >= 1) {
       const done = ride;
@@ -8428,6 +8458,8 @@
     const top = Number(el.dataset.rideTop || 2990);
     const upp = height < top / 2;
     const xIn = Number(el.dataset.rideX || 300);
+    const endYaw = Number(upp ? (el.dataset.rideYawTop ?? yaw) : (el.dataset.rideYawBottom ?? yaw));
+    const endPitch = Number(upp ? (el.dataset.ridePitchTop ?? pitch) : (el.dataset.ridePitchBottom ?? pitch));
     let x1 = xIn, d1 = depth;
     if (upp) {
       const deck = FLOORS.find((f) => f[2] === top && (f.length < 4 || (xIn >= f[3] && xIn <= f[4])));
@@ -8446,9 +8478,9 @@
       x1 = spot[0]; d1 = spot[1];
     }
     ride = {
-      t0: performance.now(), h0: height, x0: x, d0: depth,
+      t0: performance.now(), h0: height, x0: x, d0: depth, y0: yaw, p0: pitch,
       h1: upp ? top : 0,
-      x1, d1,
+      x1, d1, y1: endYaw, p1: endPitch,
       say: upp ? "You step off at the top, onto the Fallsview deck, level with the bluff's lip."
               : "You step off at the bottom, by the rail, with the falls a short walk east.",
     };
@@ -8456,7 +8488,7 @@
       recordEl.dataset.demoHold = "1";
       recordEl.textContent = "You ride the Falls Incline: 59.8 m of track at 30 degrees, two cars pulling "
                            + "each other up and down. The real crossing takes 62 seconds; this model keeps "
-                           + "the climb to three.";
+                           + "the climb to six.";
     }
     // the same redraw contract the hour button and the demonstrations use: the loop must be awake
     // for the length of the ride, and the announcement must survive one frame of it
@@ -8612,7 +8644,7 @@
     if (tapTurn) yaw = wrapYaw(yaw + tapTurn * TURN_RATE);   // tapTurn is in seconds
     if (tapWalk) {
       const th = a(), sy = Math.sin(th), cy = Math.cos(th);
-      moveBody(x + sy * SPEED * tapWalk, depth + cy * SPEED * tapWalk);
+      moveBody(x + sy * (cycling ? CYCLE_SPEED : SPEED) * tapWalk, depth + cy * (cycling ? CYCLE_SPEED : SPEED) * tapWalk);
     }
     const steps = Math.max(1, Math.ceil(elapsed / 0.025));
     const step = elapsed / steps;
@@ -8622,8 +8654,8 @@
     if (!reduce() && speed > 4) {
       // At cruise this is a gentle ~1.7 Hz gait, under 6 mm of eye motion. There is no camera roll;
       // body motion is a cue, not a sway that competes with the view.
-      phase += (speed / SPEED) * elapsed * Math.PI * 3.4;
-      bob = Math.sin(phase) * 0.55 * Math.min(1, speed / SPEED);
+      phase += (cycling ? 7.2 : (speed / SPEED) * 3.4) * elapsed * Math.PI;
+      bob = Math.sin(phase) * (cycling ? 0.24 : 0.55 * Math.min(1, speed / SPEED));
     } else bob = 0;
     draw();
     checkReach();
@@ -8828,7 +8860,7 @@
   };
   const TUT = [
     "Turn first: the lane continues behind you. Arrow keys or A / D, or drag the view.",
-    "Now walk in: hold W, or push the stick on a touch screen; Shift lets it run. The walls hold you — nothing here is a picture to walk through.",
+    "Now walk in: hold W, or push the stick on a touch screen; Shift runs, and B or the bicycle button brings the handlebars up for a faster ride. The walls still hold you — nothing here is a picture to ride through.",
     "Stand in front of something and press E, or press the bar that names it at the foot of the picture: a door takes you through, a picture shows you the reel, a machine plays. What everything else is, and why, is written in the list.",
     "Those ticks above are the rail. Press one and the lane carries you to where the view is worth stopping for; Esc walks you back out.",
   ];
@@ -8933,6 +8965,7 @@
     // museum's own idiom: a demo button on a model does not move the thing it models.
     if (m.el.dataset.demo !== undefined) {
       m.el.__demoAt = performance.now();
+      m.el.classList.add("is-demo");
       const demo = DEMOS[m.el.dataset.demo] || DEMOS.open;
       if (recordEl) {
         recordEl.dataset.demoHold = "1";
@@ -8956,6 +8989,7 @@
         const t = (performance.now() - at) / 1000;
         if (t > ENVELOPE) {
           delete el.__demoAt;
+          el.classList.remove("is-demo");
           demoPulse = 0;
           if (recordEl) { delete recordEl.dataset.demoHold; recordEl.textContent = ""; }
           /* One more frame, or the screen keeps the envelope's last pose: under
@@ -9016,7 +9050,7 @@
     // Authored view if the stop has one, the page default if it does not (never the head you
     // arrived with -- the owner's reset decision; the default lives with DEFAULT_YAW above).
     yaw = stopView[i].yaw !== null ? wrapYaw(stopView[i].yaw) : DEFAULT_YAW;
-    pitch = stopView[i].pitch !== null ? clamp(stopView[i].pitch, -MAX_PITCH, MAX_PITCH) : DEFAULT_PITCH;
+    pitch = stopView[i].pitch !== null ? clampPitch(stopView[i].pitch) : DEFAULT_PITCH;
     // a stop authored on a deck you cannot walk onto arrives there outright (round 52: the
     // Fallsview overlook; its h is the record's, its stair is the incline)
     if (stopView[i].h !== null) {
@@ -9094,7 +9128,7 @@
        The pitch axis shares the yardstick -- a vertical swipe was the same inch-and-a-half. */
     const dragDeg = down.pointerType === "touch" ? DRAG_DEG_PER_PX * 3.6 : DRAG_DEG_PER_PX;
     yaw = wrapYaw(down.yaw + dx * dragDeg);     // turn through the room without Pointer Lock
-    pitch = clamp(down.pitch - dy * dragDeg, -MAX_PITCH, MAX_PITCH);
+    pitch = clampPitch(down.pitch - dy * dragDeg);
     gliding = null;
     /* A pointer reports at 60–240 Hz; this renderer draws one frame at a time and, on a software
        rasteriser, one frame is a quarter of a second. Drawing inside the event meant every one of
@@ -9212,6 +9246,7 @@
       else showSpace();     // a prop's card is replaced by the lane's note, not buried under it
       return;
     }
+    if (k === "b") { event.preventDefault(); setCycling(!cycling); return; }
     if (k === "e") {
       // E is the verb and only the verb. It used to double as the right-hand turn key, which made
       // "press E to open this" mean two different things depending on what else was held down; now
@@ -9279,7 +9314,7 @@
   document.addEventListener("mousemove", (event) => {
     if (document.pointerLockElement !== view) return;
     yaw = wrapYaw(yaw + (event.movementX || 0) * 0.14);
-    pitch = clamp(pitch - (event.movementY || 0) * 0.10, -MAX_PITCH, MAX_PITCH);
+    pitch = clampPitch(pitch - (event.movementY || 0) * 0.10);
     loop();
   });
   window.addEventListener("resize", () => { size(); draw(); });

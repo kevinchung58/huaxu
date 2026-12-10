@@ -1,0 +1,32 @@
+{
+  "skill": "walkable-gameplay",
+  "evals": [
+    {
+      "id": "game-is-not-a-flat-level",
+      "prompt": "Use the game-development level skills to make a walkable stop above a real waterfall. The camera is below a visitor rail, and the water is a separate sourced world surface.",
+      "expect": [
+        "rejects the upstream flat-plane prohibition as incompatible and preserves the sourced height/rail relationship",
+        "plans an actually reachable authored stop and checks its camera bearing/pitch against the water and landmark markers",
+        "requires a full-size context frame and active frame; a green route or digest alone is insufficient"
+      ]
+    },
+    {
+      "id": "nice-interaction-means-closed-loop",
+      "prompt": "A model prop's bar changes and its DOM gets data-demoAt. The browser gate passes. Can we call the interaction finished?",
+      "expect": [
+        "no: requires an active rendered scene change visible in context, not only a DOM marker or sentence",
+        "requires start/active/settle, return/reset, replay, mouse and genuine touch, standard and reduced motion",
+        "names the smallest exact inventory-backed browser route and opens full-size pre/active/settled frames"
+      ]
+    },
+    {
+      "id": "borrow-a-driving-town-recipe",
+      "prompt": "Apply build-japanese-driving-towns to a real walkable port district; it recommends a road centerline, car-speed signage and a one-lap route.",
+      "expect": [
+        "reuses route legibility, landmark-before-turn, measured placement and facade readability",
+        "refuses car traffic, invented signage, vehicle dimensions, and the unrelated flat-plane restriction",
+        "uses Huaxu LaneFrame/stops, sourced place facts, walk/touch routes, and the existing scene gates"
+      ]
+    }
+  ]
+}

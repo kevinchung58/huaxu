@@ -1,0 +1,37 @@
+# Tasks: Scene-first interactive experiences
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [data-model.md](data-model.md), [experience-plans/](experience-plans/)
+
+## Phase 1: Contract and audit
+
+- [x] T001 Validate the eight per-place experience plans against generator records and exact playable target inventory; record only supported claims in `experience-plans/*.md`.
+- [x] T002 Add a generated-target inventory test covering all `data-demo`, `data-game`, `data-ride`, and `data-states` across the eight pages (`tests/experience-inventory.test.cjs`): negative check removed one manifest item and failed 31 vs expected 32; restored test passed 1/1.
+- [x] T003 Implement a real-browser interaction audit for all 24 data-demo targets; mouse and touch batches each passed 24/24 with authored routes, visible bar, scene digest change, return and replay.
+- [x] T004 Add real-browser tests for all three stateful-use props, including rendered change, toggle-back and replay (mouse/touch passed).
+- [x] T005 Add real-browser tests for three games and two Falls Incline controls; game scene/playfield response, return, legal endpoints and ride replay passed (mouse/touch passed).
+- [x] T006 Confirm audit coverage equals generated inventory exactly; both new gates are registered and `python3 bin/gate-all.py --check` passes.
+
+## Phase 2: Niagara Falls vertical experience
+
+- [x] T007 Capture settled lower station, transit, Fallsview deck and reverse-trip frames through `_aim.mjs`; inspect at full size. Upper/transit/return views were read; remaining cabin-on-track readability is retained under T020.
+- [x] T008 Add real-browser regression assertions for lower-to-upper and upper-to-lower movement, legal h=0/553 landings, settles, view yaw/pitch and replay in `verify-experience.mjs`; mouse/touch passes.
+- [x] T009 Make ride transit 6.2 seconds, interpolate yaw/pitch to a waterfall-facing deck view, and keep disclosed trip duration accurate.
+- [x] T010 Regenerate HTML and inspect start/transit/destination/return frames; `verify-demo` 20/20 plus movement/UX/box/target gates passed in current-tree runs.
+
+## Phase 3: Place-specific scene chains
+
+- [x] T011 Fukuoka: fixed the disconnected bridge/boat event; real browser proves vessel z 2427→2567→2427 and replay by mouse and touch.
+- [x] T012 Journey lift/portal/deck demos pass the active-response and replay audit; `verify-story` 27/27 passed in the full battery. Full-size route review remains T020.
+- [x] T013 CN Tower three stateful props reach, change rendered quads, toggle back and replay with mouse/touch; door copy does not falsely claim level travel.
+- [ ] T014 Goat's plunge-w, channel-w and luna-island pass action/replay checks in reduced and standard motion; strict audit reports 14 props, 11 measured, 0 unlisted flats. Full-size images show the curtain, but plunge still has no independently legible pool impact: the parapet fills the sightline at both yaw −9/pitch 32 and the over-rail yaw −90/pitch 34 probe (`.preview/demos/rooms-goat-plunge-w.png`, `.preview/experience/goat-stop1-overrail-yaw90-p34.png`). The proposed channel-overlook stop at source z=1500/yaw −173/pitch 9 was tested and rejected: the generated view lands at z=4350 with walkway/umbrella obstruction, so no bad stop remains authored. Additional full-size probes moved inland about 5 m (x≈−200), retreated about 5.8 m along the walk, swept yaws 255–330, and briefly raised pitch limit experimentally to 42°; they showed pavement, curtain or parapet, never the basin. Pitch-limit experiment was reverted. The interaction's pool plane is below/behind the guard and the current stop does not compose a safe, clear water view. Redesign the sightline/world water and retest before sign-off; marker pulse or digest is not proof of impact.
+- [x] T015 Full-size frames reviewed at authored Lake (stop 1), ferry (stop 0), and Rogers Centre (stop 4) views, including before/active frames for lake wind, ferry crossing and roof opening. The scene is intentionally authored and labelled as a Toronto city model/table; the ferry is miniature at the model's scale, remains visibly separate from the shore, and the crossing and roof opening read as model actions. Existing linked interaction audit confirms the ferry moves through its lake route and resets/replays. Evidence: `toronto-lake-stop1.png`, `toronto-ferry-active.png`, `toronto-dome-active.png`.
+- [x] T016 Full-size before/active comparison at shopbay-w2 (stop 2, yaw −84.6) shows the shutter panel changes across most of the storefront opening; the poster in the composition is the separate `frame-poster-wires` prop farther up the lane, not shutter artwork. Vending/postbox remain identifiable from their active frames; demo audit verifies the scene change and route remains walkable. Evidence: `.preview/experience/tokyo-shopbay-w2-before.png`, `tokyo-shopbay-w2-active-2s.png`.
+- [x] T017 Full-size Kingyo game frame shows an explicitly titled toy, an accessible close control, and the dimmed street remains visible around the play panel; the caption states it is not a survey. `verify-experience.mjs ONLY=stall-kingyo` confirms the playfield responds and closing returns to the live walkable lane. The modal satisfies the supplemental-toy contract.
+- [ ] T018 Generators and interaction audits are current and green; per-page visual acceptance remains open until T014–T017 are resolved and the changed full-size frames are re-read.
+
+## Phase 4: Touch, visual review, and closeout
+
+- [x] T019 Exercise every demo and non-demo target using actual touch events, including game-canvas pointer conversion; 24/24 demos and all 8 non-demo contracts passed. The interaction scripts use a touch-capable 1024×768 viewport; 390×844 target-size checks are covered separately by `verify-targets`.
+- [ ] T020 Full-size active frames reviewed for the registered demos and several contextual views. Toronto lake/ferry/roof and Kingyo modal are now reviewed; T015/T017 are closed. Remaining visitor-route questions: Goat basin impact still lacks an independently legible safe sightline (T014), and Moji bridge/ferry's visitor-scale vessel readability plus Niagara ride/carousel remain to be reviewed. Re-capture after any world changes.
+- [x] T021 The 38 listed gates are all covered by passing full runs or time-bounded selections; the first monolithic `gate-all.py` run exceeded 30 minutes during gate 35, so remaining work was split rather than counted as a pass from that partial run. Fresh `verify-targets` now passes 3036 control-states across 19 pages × 3 views (0 unreachable/erroring/under-size; includes the new bicycle control); `verify-hour` passes 25/25 after fixing the stop-0 truthiness guard and choosing Journey's stable entrance stop. `verify-collision` is 32/32; demo audits mouse/touch 24/24; non-demo mouse/touch 8/8; `verify-press` 115/115; `verify-floor` 14/14; `verify-three` reports 14,924 world + 1,048 water triangles. STRICT prop audits across all eight rooms report 0 unlisted flats (Goat 14/11 measured, Toronto/Fukuoka/Street results in their audit logs, Tokyo 33/33, Journey 4/4, CN Tower 4/4, Niagara 100/100). `node --test`: 180 tests, 179 pass, 0 fail, 1 expected skip because the preview server was already listening. Keep the original elapsed-run caveat; no single monolithic command completed.
+- [ ] T022 Keep TODO limited to current state, rerun final `git diff --check`, inspect the complete diff, and commit only if the user authorizes committing to the current session branch.

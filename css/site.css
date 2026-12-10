@@ -1499,6 +1499,30 @@ footer .social svg { width: 1.25rem; height: 1.25rem; }
                               rgba(242, 200, 142, 0.16) 50%, transparent 78%);
   transform: scale(1.14);
 }
+/* A deep-water demo may be physically below a safe visitor rail. Its real-location marker is the
+   interaction surface: the pool's ripple travels across that point rather than disappearing
+   behind the bank. This is a short, visible answer, not a permanent animation. */
+@keyframes landmark-ripple {
+  from { transform: scale(0.35); opacity: 0.9; }
+  to { transform: scale(2.15); opacity: 0; }
+}
+.walk-hit[data-landmark][data-demo="churn"].is-demo::after,
+.walk-hit[data-landmark][data-demo="run"].is-demo::after {
+  inset: 34%;
+  border: 2px solid rgba(208, 244, 250, 1);
+  border-radius: 50%;
+  box-shadow: 0 0 28px 8px rgba(151, 225, 238, 0.9);
+  animation: landmark-ripple 1.5s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-hit[data-landmark][data-demo="churn"].is-demo::after,
+  .walk-hit[data-landmark][data-demo="run"].is-demo::after {
+    inset: 24%;
+    opacity: 0.9;
+    transform: scale(1);
+    animation: none;
+  }
+}
 .walk-hit:focus-visible {
   outline: none;
 }
@@ -2033,6 +2057,48 @@ body.shell {
 .walk-icon:focus-visible {
   outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
+}
+.walk-cycle svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.walk-cycle::before { inset: -7px; }
+.cycle-cockpit {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  bottom: 6.8rem;
+  width: min(48vw, 360px);
+  height: clamp(38px, 7vh, 58px);
+  transform: translateX(-50%) translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 260ms cubic-bezier(.2,.8,.2,1);
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.55));
+}
+.cycle-cockpit svg { width: 100%; height: 100%; overflow: visible; }
+.cycle-bar { fill: none; stroke: #20252a; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.cycle-cable { fill: none; stroke: #a9b6b7; stroke-width: 2; opacity: .8; }
+.cycle-grip { fill: none; stroke: #8e483c; stroke-width: 11; stroke-linecap: round; }
+.is-cycling .cycle-cockpit { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 600px) {
+  .cycle-cockpit { bottom: 9.2rem; width: 76vw; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .cycle-cockpit { transition: none; } }
+.walk-cycle[aria-pressed="true"] {
+  border-color: #85d6c0;
+  background: rgba(24, 94, 78, 0.88);
+  color: #f3fff9;
+  box-shadow: 0 0 14px rgba(90, 220, 180, 0.35);
+}
+.walk-hud .walk-bottom:has(.walk-cycle[aria-pressed="true"])::before {
+  content: "🚲  CYCLING · HOLD W TO RIDE";
+  align-self: center;
+  margin: 0 0.6rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(133, 214, 192, 0.55);
+  border-radius: 999px;
+  background: rgba(6, 30, 35, 0.82);
+  color: #dcfff3;
+  font: 600 0.68rem/1.2 ui-monospace, monospace;
+  letter-spacing: 0.08em;
 }
 .walk-icon svg {
   width: 1rem;

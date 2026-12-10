@@ -17,7 +17,7 @@
    This gate holds the class shut:
 
      1. every pressable box carries a verb, and every scenery box carries none;
-     2. `read` is exactly the landmark set, and it is a small minority of the props;
+     2. `read` is only for landmarks with no scene action to show, and it is a small minority of props;
      3. pressing every pressable box is answered by the answer its verb promises;
      4. **a text surface opens for `read` and for nothing else** — the owner's sentence as an assertion;
      5. a `read` press that opens nothing is a dead press, not a quiet one;
@@ -123,9 +123,12 @@ for (const file of PAGES) {
      scenery.every((el) => el.dataset.verb === undefined),
      scenery.filter((el) => el.dataset.verb).map((el) => `${el.dataset.obj}=${el.dataset.verb}`).join(", "));
   const reads = pressable.filter((el) => el.dataset.verb === "read");
-  ok(`${file}: the things that must be read are exactly the things the place is named for`,
+  ok(`${file}: text is reserved for landmarks with no scene action`,
      reads.every((el) => el.dataset.landmark === "1")
-       && pressable.filter((el) => el.dataset.landmark === "1").every((el) => el.dataset.verb === "read"),
+       && pressable.filter((el) => el.dataset.landmark === "1" && el.dataset.demo === undefined
+          && el.dataset.game === undefined && el.dataset.ride === undefined && el.dataset.leave === undefined
+          && el.dataset.frame === undefined && el.dataset.story === undefined)
+         .every((el) => el.dataset.verb === "read"),
      `${reads.length} read of ${pressable.length} pressable`);
 
   /* press every pressable box the way a keyboard does (detail === 0), and read the answer back */

@@ -1662,6 +1662,7 @@ DISTRICTS = [
              "w": 241, "h": 117, "d": 90,
              "run": 1106, "deck": 553, "period": 62, "phase0": 0.5,
              "ride": "1", "rideX": 500, "rideTop": 553,
+             "rideYawTop": -109, "ridePitchTop": 14, "rideYawBottom": 20, "ridePitchBottom": -2,
              "title": "The Falls Incline Railway",
              "hint": "59.8 m of double track at 30 degrees, two 40-passenger cars counterbalanced "
                      "over the head pulley, electric since 8 October 1966; the enclosed cars are "
@@ -1690,6 +1691,7 @@ DISTRICTS = [
             {"id": "incline-upper-door", "kind": "door", "x": 528, "z": 1620, "y": 553, "ry": -90,
              "w": 128, "h": 236, "d": 26,
              "leaf": "#33414e", "ride": "1", "rideX": 500, "rideTop": 553,
+             "rideYawTop": -109, "ridePitchTop": 14, "rideYawBottom": 20, "ridePitchBottom": -2,
              "title": "The upper station's door",
              "hint": "It keeps the weather off the car. Press it and the incline brings you back "
                      "down to the rail, the way it does every minute of the day."},
@@ -2269,6 +2271,10 @@ DISTRICTS = [
             # lintel 24 up: 58 deg apart, no frame carries both, and the approach is named for
             # the gate.
             {"z": 3480, "x": 0, "yaw": 0, "pitch": -14, "label": "the bridge approach"},
+            # A playable rapids shed belongs on the promenade, not only in the prop list. This
+            # collision-free point lands within the 190 cm interaction radius and faces the board;
+            # visitors can press the toy from the walk without tunnelling into the lower station.
+            {"z": 760, "x": 500, "yaw": 67, "pitch": 0, "label": "by the rapids shed"},
         ],
         "exit": {"id": "door-back", "kind": "door", "x": 678, "z": 340, "y": 0, "ry": -90, "leaf": "#33414e",
                  "title": "Back through the centre", "hint": "It opens onto the hall, at the falls' "
@@ -2480,7 +2486,7 @@ DISTRICTS = [
                       "street by street.",
         "objects": [
             # The lift landing in the core (landmark-space §7 beat 1): six glass-fronted cars, 58 s.
-            {"id": "lift-cn", "kind": "door", "x": -278, "z": 60, "y": 0, "ry": 90,
+            {"id": "lift-cn", "kind": "door", "lift": True, "x": -278, "z": 60, "y": 0, "ry": 90,
              "leaf": "#2b3852",
              "glow": [{"r": 130, "k": 0.6, "dy": 210, "tint": "rgba(255,214,170,0.45)"}],
              "states": [{"say": "The lift doors, shut. The ride up is 58 seconds; here it is a press."},
@@ -2545,8 +2551,7 @@ DISTRICTS = [
             # (160, 580); rendered, it holds the lake's horizon line across the middle third.
             {"z": 200, "x": 160, "yaw": 135, "pitch": -2, "label": "the window wall, south-east"},
             # Measured: the glass floor (0, 1247) is underfoot, its far edge 250 cm ahead at
-            # 34 deg down; +24 is the head's own clamp (MAX_PITCH) and the deepest tilt it
-            # will take -- it still puts the panel's far half and the city below in frame.
+            # 34 deg down; +24 is an authored tilt that puts the panel's far half and the city below in frame.
             {"z": 430, "x": 40, "yaw": -4, "pitch": 24, "label": "on the glass floor"},
             # Measured: the SkyPod lift (-278, 1624) bears -53.8 from (-40, 1450), 295 cm out;
             # +8 as stop 0, the doors centred under their lintel.
@@ -2673,15 +2678,20 @@ DISTRICTS = [
             # falls the page is named for were behind the eye. The crest is the world's now: the
             # survey's own last 148 m, at the walk's own level, curving round the point. What is
             # left for the prop is the mark -- the same trade the Canadian page made in round 65.
-            {"id": "falls-horseshoe", "kind": "landmark", "x": 2600, "z": 3448, "y": -1500, "ry": 0,
+            # Its mark is on the far Canadian bank (BANK = 90 m), not halfway across the gorge:
+            # from the island rail the waterfall occupies its own right-hand sightline.
+            {"id": "falls-horseshoe", "kind": "landmark", "x": 9000, "z": 3448, "y": -1500, "ry": 0,
              "w": 2000, "h": 900, "d": 20, "landmark": True,
              "title": "The Horseshoe, from the American side",
              "hint": "57 metres over a curve that runs 670 round, the Canadian bank's own water. "
                      "From Terrapin Point it is not a fall in front of you; it is a wall of noise "
                      "to the right, nearer than the buildings behind it. Drawn from the record of "
                      "the place, at the record's size."},
+            # The island's mist is an intentional interaction, but its small shoreline form sits
+            # below the walk's long sightline. The landmark marker keeps the press on the island
+            # itself reachable from the rail; the mist still animates at the authored position.
             {"id": "luna-island", "kind": "island", "x": -690, "z": 1400, "y": 0, "ry": 0,
-             "w": 300, "h": 46, "d": 200, "solid": False,
+             "w": 300, "h": 46, "d": 200, "solid": False, "landmark": True,
              # 001-3-4-complete: the island's own weather — mist off the crown, the moonbow's
              # mist the hint names, with no moon to throw it.
              "demo": "mist",
@@ -2742,8 +2752,11 @@ DISTRICTS = [
             # standing far-bank wall at the rail's own height filled the frame with a beige slab,
             # which is what it was: a 13 m wall 47 m away. What stands on the far side is the gorge
             # wall, and the gorge wall is *below* the crest.
+            # This channel's interaction is another below-rail water surface. Its hit point stays
+            # on the near island-side stretch of the 100 m plane, where the American-falls rail can
+            # see the current without aiming through Luna Island or the plunge-pool mark.
             {"id": "channel-w", "kind": "pool", "x": -1500, "z": 2400, "y": -1900, "ry": 90,
-             "w": 2700, "h": 14, "d": 10000, "solid": False,
+             "w": 2700, "h": 14, "d": 10000, "solid": False, "landmark": True,
              # 001-3-4-complete: the channel's own mechanism — it runs (the pool branch's ring
              # envelope), the hint's "it runs past the walk before it goes over".
              "demo": "run",
@@ -2753,8 +2766,12 @@ DISTRICTS = [
             # Round 58: the plunge pool, west of the sheet and far below the crest — the water the
             # American Falls lands in. Without it the drop hung into nothing and the white at the
             # foot had no surface to sit on.
-            {"id": "plunge-w", "kind": "pool", "x": -4000, "z": 2400, "y": -1900, "ry": 90,
-             "w": 1800, "h": 14, "d": 10000, "solid": False,
+            # The plunge pool is below and outside the walkable bank; its point marker is the
+            # visitor's handle for the in-place churn demonstration, not a claim that the water can
+            # be walked onto. The basin spans roughly 100 m along this lane; place the hit point at
+            # its northern end, where the rail's sightline separates it from the falls' record mark.
+            {"id": "plunge-w", "kind": "pool", "x": -4000, "z": 9500, "y": -1900, "ry": 90,
+             "w": 1800, "h": 14, "d": 10000, "solid": False, "landmark": True,
              # 001-3-4-complete: the plunge pool's own mechanism — it churns where the falls
              # land (the pool branch's ring envelope), the hint's "the water lands in a basin".
              "demo": "churn",
@@ -2806,7 +2823,10 @@ DISTRICTS = [
             # 1.2 m away it cuts at 31 -- at the rail the coping is at the bottom of the frame and
             # the sheet is the frame.
             # turning this stop the wrong way before the frames were compared.)
-            {"z": 2450, "x": -700, "yaw": 285, "pitch": 12, "label": "the rail at the American Falls"},
+            # The plunge pool sits 19 m below the island's walk and 33 m across from this rail.
+            # Pitch the stop down enough to include the impact basin while keeping the brink in view;
+            # the churn demonstration now answers in the same sightline as the falling sheet.
+            {"z": 2450, "x": -700, "yaw": 285, "pitch": 18, "label": "the rail above the American Falls and plunge pool"},
             # Round 69m: from the middle of the walk the falls cannot be in frame, and that is a
             # measurement now, not an opinion. The crest runs 6-17 m off the walk's right edge and
             # the sheet falls *away* from it, so mid-walk the frame is paving, rail, a 6 m channel

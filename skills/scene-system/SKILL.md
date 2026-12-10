@@ -16,6 +16,7 @@ skip.
 | 1 evidence | `grounded-scene` §1, `place-intake` | the ladder: what the sources say, ranked | every number has a source or is refused |
 | 2 measure | `grounded-scene` §2 | the measurement table in TODO + record comment | the table survives a reader who trusts nothing |
 | 2b scope | this skill §2b | the inventory table: every sourced item placed in-frame / drawer / off-frame, each with a reason | the caveat mirrors the frame, the drawer mirrors the table |
+| 2c play | `walkable-gameplay` plus `walk-input`/`ux-walkthrough` | the visitor journey and target matrix: route, approach, visible action, return and replay | every authored route is reachable and every action has a visible, repeatable answer |
 | 3 form | this skill §2, `landmark-space` §2-3, `district-author` §0 | one decision: hub room / landmark space / owned sub-space / open district | the decision is stated with its doctrine |
 | 4 author | `district-author` §2-3, `lane-prop`, `street-commons`, `japan-place` | the record in `_gen_html.py`, painters in `js/site.js` | `python3 _gen_html.py` exits 0 |
 | 5 critique | `scene-quality-loop` + `pua` | settled browser frames, a location-specific finding/fix ledger in TODO | every required route/object view is inspected; critical or major in-scope defects are fixed or explicitly bounded, and every fix is recaptured |

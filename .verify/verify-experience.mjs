@@ -1,0 +1,308 @@
+/* Real-browser audit for the playable paths that are not covered by _demowalk:
+   games, physical rides, and stateful-use props. Actions use the visible bar; target routes start at
+   authored stops and walk the final distance. Full frames are kept in ignored .preview/experience.
+   Run: sh bin/gate node .verify/_experience.mjs [server on :8080]
+*/
+import fs from "node:fs";
+import crypto from "node:crypto";
+import { launch, openPage, arrive, aim, park, sleep, state } from "./_aim.mjs";
+import { DEMO_TARGETS, GAME_TARGETS, RIDE_TARGETS, STATE_TARGETS } from "./experience-manifest.mjs";
+
+const OUT = ".preview/experience";
+fs.mkdirSync(OUT, { recursive: true });
+const failures = [];
+const results = [];
+const TOUCH = process.env.TOUCH === "1";
+const browser = await launch({ width: 1024, height: 768 });
+const pages = new Map();
+const getPage = async (file) => {
+  if (!pages.has(file)) {
+    const p = await openPage(browser, { rooms: file, hour: "day", reduce: true });
+    if (TOUCH) await p.setViewport({ width: 1024, height: 768, deviceScaleFactor: 1, isMobile: false, hasTouch: true });
+    await p.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.click());
+    pages.set(file, p);
+  } else {
+    const p = pages.get(file);
+    await p.reload({ waitUntil: "networkidle0", timeout: 120000 });
+    await p.waitForFunction(() => document.querySelector("[data-walk]")?.__walk?.renderer,
+      { timeout: 60000 });
+    await sleep(700);
+    await p.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.click());
+  }
+  return pages.get(file);
+};
+const qDigest = (p) => p.evaluate(() => {
+  const w = document.querySelector("[data-walk]").__walk;
+  return JSON.stringify((w.drawQuads || []).map((q) => [q.mode, q.arg, q.world, q.uv, q.lit]).flat(5));
+});
+const canvasHash = (p) => p.evaluate(() => {
+  const c = document.querySelector("[data-walk-game] canvas");
+  if (!c) return null;
+  const x = c.getContext("2d");
+  try { return Array.from(x.getImageData(0, 0, c.width, c.height).data).filter((_, i) => i % 97 === 0).join(","); }
+  catch (_) { return `${c.width}x${c.height}:${document.querySelector("[data-game-status]")?.textContent}`; }
+});
+const barPress = async (p) => {
+  const el = await p.$("[data-walk-open]");
+  const box = el && await el.boundingBox();
+  const hidden = await el?.evaluate((e) => e.hidden);
+  if (!box || hidden || box.width < 1 || box.height < 1) throw new Error("action bar is not visibly available");
+  if (TOUCH) await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  else await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
+const reachTarget = async (p, t) => {
+  const a = await arrive(p, t.stop);
+  if (!a.arrived) throw new Error(`authored stop ${t.stop} not reached: ${a.why}`);
+  const el = await p.$(`[data-obj="${t.id}"]`);
+  if (!el) throw new Error("target is missing from generated page");
+  const pos = await el.evaluate((e) => {
+    const w = document.querySelector("[data-walk]").__walk;
+    const x = parseFloat(e.style.getPropertyValue("--x")) || 0;
+    const z = parseFloat(e.style.getPropertyValue("--z")) || 0;
+    return { x, z, yaw: Math.atan2(x - w.x, z - w.depth) * 180 / Math.PI };
+  });
+  await aim(p, t.yaw ?? pos.yaw);
+  await park(p, 180);
+  if (t.walkPlan) {
+    for (const segment of t.walkPlan) {
+      await aim(p, segment.yaw); await park(p, 120);
+      for (let i = 0; i < segment.steps; i++) {
+        if (await p.evaluate((id) => document.querySelector(".walk-hit.is-reach")?.dataset.obj === id, t.id))
+          return { arrived: a, walked: true, route: "authored-segments" };
+        await p.keyboard.down(segment.key); await sleep(140); await p.keyboard.up(segment.key); await sleep(150);
+      }
+    }
+    const after = await p.evaluate(() => ({ reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+      x: document.querySelector("[data-walk]").__walk.x, z: document.querySelector("[data-walk]").__walk.depth }));
+    if (after.reach === t.id) return { arrived: a, walked: true, route: "authored-segments" };
+    throw new Error(`authored walk route missed target: ${JSON.stringify(after)}`);
+  }
+  for (let i = 0; i < (t.maxWalkSteps || 36); i++) {
+    const found = await p.evaluate((id) => document.querySelector(".walk-hit.is-reach")?.dataset.obj === id, t.id);
+    if (found) return { arrived: a, walked: i > 0 };
+    const key = t.direction === "backward" ? "s" : "w";
+    await p.keyboard.down(key); await sleep(180); await p.keyboard.up(key); await sleep(240);
+  }
+  // A solid prop can stop the straight approach just outside the reach radius. Walk around its
+  // side in the live lane; never force the body into the hitbox or teleport it to the center.
+  for (let i = 0; i < 10; i++) {
+    const found = await p.evaluate((id) => document.querySelector(".walk-hit.is-reach")?.dataset.obj === id, t.id);
+    if (found) return { arrived: a, walked: true, sidestepped: true };
+    const key = t.sideStep || "d";
+    await p.keyboard.down(key); await sleep(180); await p.keyboard.up(key); await sleep(240);
+  }
+  const s = await p.evaluate(() => ({ reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+    x: document.querySelector("[data-walk]").__walk.x, z: document.querySelector("[data-walk]").__walk.depth }));
+  throw new Error(`walk could not reach after authored stop; ${JSON.stringify(s)}`);
+};
+const activeFrame = async (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
+
+async function stateTarget(t) {
+  const p = await getPage(t.page);
+  const route = await reachTarget(p, t);
+  const before = await qDigest(p);
+  await barPress(p); await sleep(350);
+  const active = await p.evaluate((id) => ({
+    state: document.querySelector(`[data-obj="${id}"]`)?.dataset.state,
+    record: document.querySelector("[data-walk-record]")?.textContent,
+  }), t.id);
+  let after = await qDigest(p);
+  const changeDeadline = Date.now() + 2200;
+  while (before === after && Date.now() < changeDeadline) {
+    await sleep(160);
+    after = await qDigest(p);
+  }
+  const changed = before !== after;
+  await activeFrame(p, `${t.id}-active`);
+  if (active.state !== "1" || !active.record?.trim() || !changed)
+    throw new Error(`state action did not answer in scene: ${JSON.stringify({ active, changed })}`);
+  await barPress(p); await sleep(350);
+  const reset = await p.$eval(`[data-obj="${t.id}"]`, (e) => e.dataset.state);
+  if (reset !== "0") throw new Error(`state did not return to 0 (got ${reset})`);
+  await barPress(p); await sleep(250);
+  if (await p.$eval(`[data-obj="${t.id}"]`, (e) => e.dataset.state) !== "1")
+    throw new Error("state action did not replay");
+  return { id: t.id, page: t.page, stop: t.stop, walked: route.walked, active, changed, replay: true };
+}
+
+async function gameTarget(t) {
+  const p = await getPage(t.page);
+  const route = await reachTarget(p, t);
+  await barPress(p); await sleep(250);
+  const panel = await p.$("[data-walk-game]:not([hidden])");
+  if (!panel) throw new Error("game did not open");
+  const gameId = await panel.evaluate((e) => e.dataset.game);
+  const c = await panel.$("canvas");
+  const box = await c.boundingBox();
+  if (!box) throw new Error("game playfield is not visible");
+  const before = await canvasHash(p);
+  const cx = box.x + box.width * 0.56, cy = box.y + box.height * 0.54;
+  if (TOUCH) {
+    const session = await p.createCDPSession();
+    if (gameId === "kingyo") {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 1 }] });
+      await sleep(600);
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx + 30, y: cy + 12, id: 1 }] });
+      await sleep(220);
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 1 }] });
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await session.detach();
+  } else if (gameId === "menya") {
+    await p.mouse.move(cx, cy); await p.mouse.click(cx, cy);
+  } else if (gameId === "kingyo") {
+    await p.mouse.move(cx, cy); await p.mouse.down(); await sleep(550); await p.mouse.move(cx + 36, cy + 18, { steps: 4 }); await sleep(180); await p.mouse.up();
+  } else {
+    await p.mouse.move(cx, cy); await sleep(180); await p.mouse.move(cx + 45, cy - 24, { steps: 4 }); await sleep(180);
+  }
+  await sleep(180);
+  const after = await canvasHash(p);
+  await activeFrame(p, `${t.id}-playing`);
+  if (before === after) throw new Error(`${gameId} playfield pixels did not respond to pointer input`);
+  await panel.$eval("[data-game-close]", (e) => e.click()); await sleep(150);
+  if (!(await p.$eval("[data-walk-game]", (e) => e.hidden))) throw new Error("game did not close");
+  const walkRestored = await p.evaluate(() => !!document.querySelector("[data-walk]")?.__walk);
+  if (!walkRestored) throw new Error("walkable scene did not resume after game close");
+  return { id: t.id, page: t.page, game: gameId, stop: t.stop, walked: route.walked,
+    pointerChangedPlayfield: before !== after, returnedToLane: walkRestored };
+}
+
+async function rideTarget(t) {
+  const p = await getPage(t.page);
+  const route = await reachTarget(p, t);
+  const rideOnce = async (expectedHeight, name) => {
+    const before = await state(p);
+    await barPress(p); await sleep(250);
+    const line = await p.$eval("[data-walk-record]", (e) => e.textContent);
+    if (!line.includes("Falls Incline")) throw new Error(`ride did not announce the incline: ${line}`);
+    const heights = [];
+    const started = Date.now();
+    let settled = false;
+    let transitCaptured = false;
+    let atEnd = 0;
+    while (Date.now() - started < 120000) {
+      const now = await state(p);
+      if (!now) throw new Error("walker unavailable during ride");
+      heights.push(now.height);
+      const progress = (now.height - before.height) / (expectedHeight - before.height || 1);
+      if (!transitCaptured && progress > 0.25 && progress < 0.8) {
+        await activeFrame(p, `${t.id}-${name}-transit`);
+        transitCaptured = true;
+      }
+      const hold = await p.$eval("[data-walk-record]", (e) => e.dataset.demoHold === "1");
+      if (Math.abs(now.height - expectedHeight) < 2 && !hold) atEnd++;
+      else atEnd = 0;
+      if (atEnd >= 2) { settled = true; break; }
+      await sleep(250);
+    }
+    const after = await state(p);
+    const changed = Math.max(...heights) - Math.min(...heights) > 150;
+    const legal = after && Number.isFinite(after.height) && Math.abs(after.height - expectedHeight) < 2;
+    await activeFrame(p, `${t.id}-${name}-arrival`);
+    if (!changed || !legal || !settled || !transitCaptured)
+      throw new Error(`ride did not traverse/settle with a transit frame: ${JSON.stringify({ before, after, changed, settled, transitCaptured })}`);
+    return { from: { x: before.x, z: before.z, h: before.height },
+      to: { x: after.x, z: after.z, h: after.height }, changed, settled };
+  };
+  if (t.direction !== "up") throw new Error("ride route must start at the lower authored station");
+  const up = await rideOnce(553, "up");
+  const upperView = await state(p);
+  if (Math.abs(upperView.yaw - (-109)) > 1 || Math.abs(upperView.pitch - 14) > 1)
+    throw new Error(`upper arrival did not turn to its authored falls view: ${JSON.stringify({ yaw: upperView.yaw, pitch: upperView.pitch })}`);
+  const upperYaw = await p.$eval('[data-obj="incline-upper-door"]', (e) => {
+    const w = document.querySelector("[data-walk]").__walk;
+    const x = parseFloat(e.style.getPropertyValue("--x")) || 0;
+    const z = parseFloat(e.style.getPropertyValue("--z")) || 0;
+    return Math.atan2(x - w.x, z - w.depth) * 180 / Math.PI;
+  });
+  await aim(p, upperYaw); await park(p, 180);
+  const upper = await p.evaluate(() => ({ id: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+    bar: document.querySelector("[data-walk-open]").textContent, hidden: document.querySelector("[data-walk-open]").hidden }));
+  if (upper.id !== "incline-upper-door" || upper.hidden) throw new Error(`upper return control not reached: ${JSON.stringify(upper)}`);
+  await activeFrame(p, "fallsview-upper-station");
+  const down = await rideOnce(0, "down");
+  const lowerYaw = await p.$eval('[data-obj="falls-incline"]', (e) => {
+    const w = document.querySelector("[data-walk]").__walk;
+    const x = parseFloat(e.style.getPropertyValue("--x")) || 0;
+    const z = parseFloat(e.style.getPropertyValue("--z")) || 0;
+    return Math.atan2(x - w.x, z - w.depth) * 180 / Math.PI;
+  });
+  // The falls landmark is nearly collinear with the lower rail. Bias the view sideways: keep the
+  // ride target inside its facing cone while moving the landmark outside so it cannot steal reach.
+  await aim(p, lowerYaw + 20); await park(p, 180);
+  const lowerReach = await p.evaluate(() => {const w=document.querySelector("[data-walk]").__walk;return {
+    id: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+    hidden: document.querySelector("[data-walk-open]").hidden, x:w.x,z:w.depth,h:w.height,yaw:w.yaw,
+    bar:document.querySelector("[data-walk-open]").textContent
+  }});
+  if (lowerReach.id !== "falls-incline" || lowerReach.hidden) throw new Error(`lower station not replayable: ${JSON.stringify(lowerReach)}`);
+  const replay = await rideOnce(553, "replay-up");
+  return { id: t.id, alsoCovers: "incline-upper-door", page: t.page, route: t.stop,
+    up, down, replay, lowerReacquired: lowerReach.id, walked: route.walked };
+}
+
+const ONLY = process.env.ONLY || "";
+const selected = (list) => ONLY ? list.filter((t) => t.id === ONLY) : list;
+async function bridgeDemo() {
+  const t = DEMO_TARGETS.find((row) => row.id === "drawbridge-mj");
+  const p = await getPage(t.page);
+  const route = await reachTarget(p, t);
+  const boat = () => p.evaluate(() => {
+    const qs = document.querySelector("[data-walk]").__walk.drawQuads || [];
+    const hull = qs.filter((q) => q.arg === "#e9edf0");
+    if (!hull.length) return null;
+    return hull.reduce((sum, q) => sum + q.world.reduce((n, point) => n + point[2], 0) / q.world.length, 0) / hull.length;
+  });
+  const before = await boat();
+  await barPress(p); await sleep(5000);
+  const during = await boat();
+  await activeFrame(p, "drawbridge-with-boat-active");
+  if (!Number.isFinite(before) || !Number.isFinite(during) || Math.abs(during - before) < 50)
+    throw new Error(`Blue Wing opened but its harbour boat did not pass through: z ${before} -> ${during}`);
+  const started = Date.now();
+  while (Date.now() - started < 120000) {
+    const active = await p.$eval('[data-obj="drawbridge-mj"]', (e) => !!e.__demoAt);
+    if (!active) break;
+    await sleep(500);
+  }
+  const rest = await boat();
+  const closed = await p.$eval('[data-obj="drawbridge-mj"]', (e) => !e.__demoAt);
+  if (!closed || Math.abs(rest - before) > 2) throw new Error(`Blue Wing/boat did not settle back at the quay: ${before} -> ${rest}`);
+  await activeFrame(p, "drawbridge-boat-settled");
+  await barPress(p); await sleep(5000);
+  const replay = await boat();
+  if (Math.abs(replay - before) < 50) throw new Error("Blue Wing action did not move its boat on replay");
+  return { id: "drawbridge-mj + ship-mj", beforeZ: before, activeZ: during, restZ: rest, replayZ: replay,
+    boatMovedThroughOpening: true, closure: true, replayable: true, walked: route.walked };
+}
+
+for (const t of selected(STATE_TARGETS)) {
+  try { const r = await stateTarget(t); results.push(r); console.log("PASS state", t.id, JSON.stringify(r)); }
+  catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL state", t.id, e.message); }
+}
+for (const t of selected(GAME_TARGETS)) {
+  try { const r = await gameTarget(t); results.push(r); console.log("PASS game", t.id, JSON.stringify(r)); }
+  catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL game", t.id, e.message); }
+}
+const rideEntries = ONLY
+  ? RIDE_TARGETS.filter((t) => t.id === ONLY || (t.direction === "up"
+      && RIDE_TARGETS.some((r) => r.id === ONLY && r.direction === "down")))
+  : RIDE_TARGETS.filter((t) => t.direction === "up");
+for (const t of rideEntries) {
+  try { const r = await rideTarget(t); results.push(r); console.log("PASS ride", t.id, JSON.stringify(r)); }
+  catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL ride", t.id, e.message); }
+}
+if (!ONLY || ONLY === "drawbridge-mj") {
+  try { const r = await bridgeDemo(); results.push(r); console.log("PASS linked port scene", JSON.stringify(r)); }
+  catch (e) { failures.push({ id: "drawbridge-mj + ship-mj", error: e.message }); console.log("FAIL linked port scene", e.message); }
+}
+await browser.close();
+fs.writeFileSync(`${OUT}/audit.json`, JSON.stringify({ results, failures }, null, 2));
+const targetResults = results.filter((r) => r.id !== "drawbridge-mj + ship-mj");
+const covered = targetResults.reduce((n, r) => n + (r.alsoCovers ? 2 : 1), 0);
+const total = ONLY ? covered : STATE_TARGETS.length + GAME_TARGETS.length + RIDE_TARGETS.length;
+const linked = results.some((r) => r.id === "drawbridge-mj + ship-mj");
+console.log(`\nexperience audit: ${covered}/${total} non-demo targets; linked bridge/boat check ${linked ? "pass" : "not selected"}; ${failures.length} failures`);
+process.exit(failures.length ? 1 : 0);

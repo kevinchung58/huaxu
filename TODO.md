@@ -17,6 +17,7 @@
 - **三層驗證**：`node --test`（25 支、85 條宣告，`# tests 178`，約 100 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支（§2.3 的清單就是
   「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，它讀的就是那份清單，現在 43 條命令）→ 量具（§2.4，只在需要
   數字時跑）。效能看 `tools/bench.mjs`（§5.6）。
+- **可玩移動**：步行 165 cm/s、Shift 加速 1.55×；各 walkable lane 新增可切換自行車模式（B／HUD 按鈕），560 cm/s 上限由原場景碰撞約束，提供手把 cockpit 視覺與步行回饋。真瀏覽器確認 1.5 s 騎行位移 373 cm、B/按鈕可切換、完整尺寸畫面已檢查；verify-targets 3036 controls/19 頁 × 3 views 全通過。需要進一步補入各設施更具辨識度、動畫化的互動，且 Goat pool 與 Moji 船隻視覺仍未簽核。
 - **規模**：頁面程式 4 支共 10,087 行（載入順序在 `bin/site-sources.json`；巷道的 9,561 行仍是一個 closure，§3 P3）、
   產生器 7,772 行、`.verify` 113 支（其中閘門 37 支）、`skills/` 19 個。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
@@ -109,7 +110,10 @@ sh bin/gate node .verify/verify-rail.mjs          # 4/4（四個起點到同一�
 sh bin/gate node .verify/verify-objects.mjs
 sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile = 64 × period，且畫出來的石頭數與公分＝`FLOOR_STONE`（14/14）
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
-sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；纜車上得去下得來；按四次時刻鈕後瀏覽器幀率不掉；提示列用真滑鼠、真觸控按得開（約 4 分鐘）
+sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
+sh bin/gate node .verify/verify-experience-demos.mjs # 24 個 data-demo 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 32/32 exact inventory
 node .verify/verify-play.mjs                     # 8 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
@@ -374,7 +378,7 @@ fukuoka 32.4 %、street 25.5 %）。把同一批 prop 改成資料檔的位元�
 ### 5.1 控制契約
 
 W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E 只給動詞（Q 已移除）。
-`SPEED 165 cm/s`、`RUN ×1.25`、`TURN_RATE 85 °/s`、`DRAG_DEG_PER_PX 0.065`、`TURN_TAP_MS 35`
+`SPEED 165 cm/s`、`RUN ×1.55`、`CYCLE_SPEED 560 cm/s`、`TURN_RATE 85 °/s`、`DRAG_DEG_PER_PX 0.065`、`TURN_TAP_MS 35`
 （一擊 ≈ 3.0°）、按住鍵上限 2 s、governor 下限 0.26、`?render=full`。
 轉向**用訪客的毫秒付**，不是用幀：按住時把時間記入 `tap.held`，放手時補「還欠的」那一段，而且只付一次。
 **放手要自己排一幀**（`keyup` 最後 `if (tap) loop();`），否則慢機器上那筆 nudge 欠給一個沒人排的幀。
@@ -593,24 +597,46 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
   等不到）。先數 `__walk.ticks`。
 - 慢幀的根因是**瀏覽器軟體光柵化**；真正的槓桿是少畫像素，但在這個世界裡距離剔除沒有對象（§5.6）。
 
-## 7. 下一輪計畫（arena/c7574775-huaxu）
+## 7. 場景體驗計畫與尚未完成驗收
 
-- **本輪交付：可走的 3D 房間新增「一天時刻」滑桿（time-of-day scrubber）。** 訪客拖動滑桿即連續改變
-  `hourPhaseSet`，場景透過既有的 `skyLight`/PMREM/`DAY`/`NIGHT` 管線重新打光，且畫師的日影
-  （`sunAz`/`sunAlt`）隨太陽移動——太陽走、影子拉長轉向、路燈與窗光隨之夜起。這是「功能／互動／
-  美感／更像真實環境」的直接補強，完全複用已通過閘門的渲染路徑：不新增紋理、不改場景點擊模型
-  （滑桿是 HUD 而非畫面點擊，符合 walk-input 的「畫面只看、不按」）。
-  - 範圍：6 個有日/夜鈕的頁面（street / fukuoka / toronto / niagara / goat / journey）。`rooms` 與
-    `cntower` 為夜間定格（`laneNight`），依既有規則不加控制。
-  - 驗證（本機能跑的閘門全綠）：`verify-gen` 7/7、`verify-sources` 10/10、`verify-skills` 95/95、
-    `verify-csslive` DEAD 0（新 `.walk-time*` 選擇器為 LIVE）、`verify-shapes` 248/248、
-    `verify-geometry` OK、`verify-clash` 0、`node --test` 177/177、`impeccable` []。需獨佔瀏覽器的閘門
-    （`verify-feel`/`verify-collision`/`verify-island`/`verify-box`/`verify-motion`/`verify-rooms-e2e`/
-    `verify-hour`/`verify-ux`/`verify-overlay`/`verify-exit` 等）本機無 Chromium，留待整段 `bin/gate-all.py`。
-- **下一輪優先項（按價值排序）：**
-  1. 日/夜鈕改為約 1.5 s 平滑過渡（太陽掃過天空、燈光漸起），複用既有 `tick`/rAF，對齊 Little Canada 的 sunset。
-  2. 評估為主要實體加 real-time 柔影（soft contact shadow）；確認 `verify-feel`/`verify-hour` 的紋理與轉向門檻不受影響。
-  3. 把「一天時刻」擴展到夜間定格頁（rooms / cntower），以夜間範圍（深夜↔凌晨）滑動，先確認不失真。
-  4. 大氣/天氣（霧濃度）目前烘焙進 lane 頂點色，運行期改需重建 geometry；列為評估項，不急。
+### 產品目標
 
-> 最後更新：2026-12-01 · 零依賴、純靜態、所有 HTML 由 `_gen_html.py` 產生；可走房間「一天時刻」滑桿（原 #23）已並入。
+訪客要能走進場景、找到符合地方內容的活動、在世界中看見回應，並能完成、返回或重玩。只有提示列／DOM 變化或遠距標記閃動不足以代表體驗過該地。overlay toy 必須清楚標示為遊戲並讓人回到同一空間。不得把不存在、不安全或未有來源支持的真實活動寫成史實。
+
+### 八頁體驗規格與目前範圍
+
+逐頁路線、目標、閉環和畫面驗收見 `specs/002-scene-first-experiences/experience-plans/`；總規格、清單與瀏覽器流程見該目錄上層的 `spec.md`、`plan.md`、`tasks.md`、`quickstart.md`。
+
+| Walkable page | 場景自身的體驗目標 | 仍須驗收／處理 |
+|---|---|---|
+| Niagara / Clifton Hill | 看瀑布，在低層搭乘 Falls Incline 到 Fallsview deck，再從上層步行觀景、回程及重玩。 | 已實作上下移動與視角轉場；動畫期間仍需讓 ride 車廂／軌道可辨，檢查完整活動前、中、後景與觸控真實手機視窗。 |
+| Journey Behind the Falls | 下降進隧道、走到 portals／deck 看水幕，再回父場景。 | demos 已逐項測，但整段進入、通道、回到 Niagara 的 route 和 full-size 視覺尚未簽核。 |
+| CN Tower | 開啟 lift doors、體驗玻璃地板、走到 SkyPod；準確區分門狀態與實際樓層移動。 | 三個 stateful 控件閉環通過；尚未驗證 tower 的完整步行路線及玻璃地板觀景構圖。 |
+| Goat Island | 步道與安全欄杆觀景；讓兩道瀑布、島與水路本體成為體驗主角，水霧互動作補充。 | 3 個 target 的 reduced/standard action/replay 都通過；STRICT props 14/14、0 unlisted flats。全尺寸 frame 中瀑布可見，但 pool impact 被 parapet 遮擋，只有 target/ripple cue 能讀。試過 5 m 內移、5.8 m 後退、yaw 255–330 與暫時 pitch 42°，仍只見 paving／curtain／parapet；pitch clamp 實驗已還原。T014 不簽核，需改造可安全辨識的實際 water sightline。 |
+| Moji Port / Fukuoka | 看港池與海峽，按 Blue Wing 後橋葉打開、船穿越橋洞、橋復位，可重播。 | mouse/touch 串接互動 8/8；standard/reduced demos 24/24。Strict props 41/41。全尺寸 Blue Wing frame 已看：橋葉開、船很小；水上通行及船的 visitor-scale 辨識度仍需確認，T020 open。 |
+| Toronto | 走到 lake／slip 看 ferry 橫越，並從合適站點看 stadium roof。 | 3 個 demos 閉環；Strict props 26/26。全尺寸 authored lake/ferry/dome views reviewed；風紋與 ferry movement 作為明確模型尺度 harbour 上的動作可辨，Rogers Centre roof panels visibly open。Before/active captures and linked boat movement evidence retained under `.preview/experience/`; T015 complete。 |
+| Tokyo / Nakamise | 沿街走到 shutter、販賣機、郵筒，操作後繼續同一條街。 | demos standard/reduced mouse/touch 24/24；strict props 33/33。shopbay-w2／stop 2／yaw −84.6 全尺寸 before/active 對比顯示 shutter 升起並改變整大片 storefront；畫面中的 wires poster 是更遠處獨立 frame prop，不是 shutter art。Vending/postbox 可辨，demo 與行走閉環通過，T016 complete。 |
+| Street / hub | 從街上走到攤位玩明確標示的 toys，關閉後仍在街上探索與前往房間。 | `verify-play` pass；strict props 27 measured/0 unlisted flats。Kingyo full-size modal is explicitly a toy, retains the dimmed street context, closes accessibly, and returns to the walkable lane (`stall-kingyo-playing.png`, game audit 1/1). T017 complete. |
+
+### 完成條件
+
+1. 八頁每個可玩目標都在 `.verify/experience-manifest.mjs` 有唯一路線；`tests/experience-inventory.test.cjs` 與實際生成頁面完全一致。
+2. 每個目標從 authored stop 可達，真實輸入啟動後有可見 world／playfield 回應、結束復原、正常移動及重玩；ambient 動畫不得拿整張 digest 靜止當判準。
+3. **主動製作、不是只驗收清單**：把每頁當作可玩的地方，以環境構圖、尺度、路線、節奏和設施專屬動作來設計。訪客操作後要在場景本身看到可信、漂亮、持續且可讀的動畫（開合、流動、行駛、旋轉、亮燈或玩法回饋），能看見開始／途中／結束／復原，並有探索或重玩樂趣；不能以 HUD 文字、單一 marker pulse、scene digest 或「按鈕能按」代替。主動重構看不清楚的構圖與地形，不要為保留舊尺寸而接受糟糕畫面；只寫有依據的地方內容，模型尺度明說模型尺度，不得讓訪客穿越實體障礙。
+4. **每個設施有自己的好玩動詞與場景動畫**：整理八頁 target inventory，逐一確保到達→理解→操作→場景變化→結束／復原→走開再玩閉環；把同類體驗編成有節奏的路線，而不是散落的互動按鈕。步行／跑步／自行車是探索工具，速度與轉向要讓大場景好走，也要在室內與擁擠處安全受限；自行車目前是全域初版，下一步需全尺寸驗證各種場景、手機操控與轉向手感，適用處再做更真實的騎行呈現。
+5. **下一步先做實際場景建構**：優先 redesign Goat plunge basin 的水面視線（安全欄杆仍在、池面在全尺寸主畫面獨立可讀，瀑布落水有持續、可辨的水花／湧流動畫）；再重做 Moji Blue Wing 船／橋 active route 與 Niagara ride／carousel visitor route；接著逐頁走訪八個 room，找出沒有場景級回饋或互動太平淡的設施，補足可玩動作及 before/transit/active/settled/replay 視覺驗收。每項保留原始問題證據與新版本全尺寸畫格；每個生成場景都需真滑鼠與 touch，normal/reduced motion、keyboard、返回、replay 和相關 gates。
+6. ride 必須在合法位置／樓層結束；複合活動（Moji 橋與船）應同時驗證其敘述承諾；玩具清楚標示、不冒充真實地點活動。
+7. 每一種獨特互動類型要用桌面指標與真正 touch event 驗收；觸控環境須含 touch-capable viewport，不能只用桌面滑鼠代替。
+8. 活躍影格以原尺寸逐張檢查，並看起始／收尾脈絡。Contact sheet 僅用來選取疑點，不是視覺簽核。修正後必須重拍。
+9. 相關 per-page movement／UX／source／generator gates 通過後，執行完整 `python3 bin/gate-all.py`，確認完整輸出；不以子集或部分綠燈宣稱全站完成。
+
+### 最新可用驗證證據
+
+- 新增 Huaxu 通用 `skills/walkable-gameplay/SKILL.md` 與 3 個 eval prompts，並安裝 10 個經篩選的 MengTo game-development skill 文件（MIT notices、commit provenance 與每份 Huaxu adaptation boundary 均在 `skills/README.md`／skill folders）；不含 demo binaries、無關戰鬥系統或 runtime dependencies。`SKILLS.md` 路由完整，`verify-skills` 30/30 skills registered/routed。
+- `.verify/verify-experience-demos.mjs`：舊樹 24/24 真滑鼠、`TOUCH=1` 24/24 通過，包含走到物件、按可見 bar、場景 digest 變化、清除、重播；ambient target 使用 action envelope 規則。
+- `.verify/verify-experience.mjs`：最新滑鼠 8/8、`TOUCH=1` 8/8 non-demo target contracts 通過（3 stateful-use、3 games、Incline 上下往返、Moji bridge/ship）；CN Tower lift route 已改為實際側向再轉身靠近，不再穿過 core wall；Niagara Rapids game 的觸控 audit 從 stop 1 繼續走到攤位，改用偏向角避免遠處 Falls landmark 搶 bar。遊戲 canvas 對輸入有像素變化並可回 walk；Incline h=0→553→0→553 並重播；Blue Wing 船位 2427.15→2567.15→2427.15 並重播。
+- `.verify/verify-experience-demos.mjs` 對 Goat plunge-w、channel-w、luna-island 各完成 reduced-motion 與 standard-motion 專項：正確 bar/verb、scene digest active、結束復原或真實 ambient continuation、可 replay。現行路線為三者皆從 stop1，yaw 分別 −9、−90、180；真 touch/滑鼠全量 suites 的早先 24/24 證據仍需在這輪改動後重跑。Plunge/channel hit points 分置於 100 m 水面不同段；Horseshoe marker 放到場景壓縮的 90 m 遠岸。全尺寸 plunge、channel、Luna 影格已看過；水幕可辨，但 plunge pool 的池面 churn 仍不夠獨立可讀，所以 T014 不簽核。最新 Goat strict prop audit：14 props、11 measured、0 unlisted flat、6 too small to judge、3 record-only；`.preview/experience/audit-goat-final/` 留有逐項全尺寸框證據。
+- 最近已執行 `node --test`：180 tests，179 pass、0 fail、1 skip；generator inventory 1/1、`python3 bin/gate-all.py --check` 47 commands／38 listed／38 on disk、`git diff --check` 通過。新建 gameplay skill 後 `.verify/verify-skills.mjs` 150/150 pass（30 skills）；三個 Goat target 已分別在兩種 motion mode 通過。`verify-demo` 20/20、`verify-games` 23/23 與整批 24/24 mouse/touch 是本輪更早狀態證據；最新 700 ms active-frame capture 等待與 Goat 路線改動後仍需重跑整批。
+- 本次重新跑全 battery：gates 1–34 全通過，於第 35 gate（floor）達 30 分鐘上限；分開重跑 floor 通過。後續選擇批次 demo 20/20、demos 24/24、experience 8/8、inventory、play、press 115/115 通過，其後 verify-targets 重跑 3036 states、19 頁 × 3 views PASS（含自行車 HUD）。碰撞 gate 首跑於前 6 頁撞 1000 秒上限；清理殘留 Chromium 後重跑，8 頁完整 32/32 PASS。`verify-hour` 起初因 index 0 被 truthiness 判斷略過 arrival，Journey 的 boot/toggle 畫面比較位置不一致；修正為包含 stop 0 並改用 Journey 穩定入口後，全 gate 25/25 PASS。最新 `verify-targets` 重跑通過：2916 control-states，19 頁 × 3 views，0 unreachable/erroring/under-size；所有列出的 gates 均由全量或分段選擇執行取得通過證據。
+- 最新 Niagara STRICT prop sweep PASS：9 authored stops、100/100 props measured、0 unlisted flats（5 flat-by-nature，41 too small to judge）；`.preview/experience/audit-niagara/`。最新 Goat STRICT prop sweep PASS：14 props、11 measured、0 unlisted flats（6 too small to judge，3 record-only）；`.preview/experience/audit-goat-final/`。Journey STRICT sweep 本輪完成：4 props measured、0 unlisted flats；CN Tower STRICT sweep 完成：4 props measured、0 unlisted flats。Tokyo 本輪 STRICT sweep 完成：33/33 props measured、0 unlisted flats；Toronto/Fukuoka/Street audit evidence is also complete: Toronto 26/26 measured, Fukuoka 41/41, Street 27 measured/0 unlisted flats; across all eight room pages no unlisted flat remains.瀏覽器可能記錄 `net::ERR_CONNECTION_CLOSED`，不是場景驗收結論。
+- `.preview/experience/` 與 `.preview/demos/` 是忽略的檢視證據位置；已檢視的全尺寸 Niagara upper／transit、down／return 和 Moji bridge active 顯示 waterfall 上層視角可見，但 transit 時未必看得出車廂；仍需改善/解釋沿途體驗並完成其餘活躍影格的全尺寸檢視。

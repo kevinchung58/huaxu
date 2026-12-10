@@ -1,34 +1,35 @@
-/* _demowalk -- T024/T025: walk every new interaction of 001-3-4-complete in a real browser.
+/* _demowalk -- real-browser closed-loop audit of every registered data-demo target.
 
-   For each of the 19 new pressables (the 13 design rows; the shopbay row presses all seven bays):
+   The 24 rows cover the eight shop shutters, other Tokyo/Toronto/Niagara/Journey/Goat/Fukuoka demos, and the walking mailbox/Blue Wing approaches:
      1. reach   -- from an authored stop, with a heading where the prop is the pool's best answer
                    (or, for mailbox-nakamise, after the short walk FR-005's "find it" allows):
                    the reach bar shows `Try · <title>` and the prop carries `.is-reach`.
-     2. press   -- clicking the bar runs the prop's own `data-demo` key: the record line shows
+     2. press   -- a real mouse click on the visible bar runs the prop's own `data-demo` key: the record line shows
                    DEMOS[key].say verbatim, `data-demo-hold="1"`, and the element gets `__demoAt`.
      3. animate -- at hold*0.4 the quad digest differs from the pre-press digest (the shape is
                    drawing its window) and a frame is saved under .preview/demos/.
-     4. still   -- after hold+0.8 the record is clear, `__demoAt` is gone, and the digest is
-                   byte-identical to the pre-press digest (the static scene came back).
+     4. settle  -- after hold+0.8 the record is clear and `__demoAt` is gone; static scenes return
+                   byte-identically, while targets with authored ambient motion are noted as such.
      5. again   -- a second press shows the same sentence (pressable again, no stuck card).
    The page is then reloaded so the next target starts clean (a live pump from the second press
    would otherwise clear the next target's record line mid-check).
 
-   The whole run is under `prefers-reduced-motion: reduce` (FR-007): every envelope is
-   time-based on the press, so this both verifies reduced motion and makes the digests stable.
+   The whole run is under `prefers-reduced-motion: reduce` (FR-007). Off-screen Goat water targets
+   keep a static changed marker in that mode; ongoing world motion is separately accounted for.
 
    Reach headings come from a plan (authored yaw where it answers, a turned heading where the
    nearest-wins pool needs the face turned) and, as a fallback, an in-page replica of
    checkReach's own rule (quiet skip, landmark outranks, LOOK 8000 / leave 350 / else 190,
    facing 0.2/0.35, `dist <= nearD` ties to the later prop) evaluated against the live DOM.
 
-   Run: LD_LIBRARY_PATH=/tmp/al2023/lib node .verify/_demowalk.mjs        (server on 8080)
-        ONLY=vending-s node .verify/_demowalk.mjs                          (one target)
+   Run: sh bin/gate node .verify/verify-experience-demos.mjs                (server on 8080)
+        ONLY=vending-s sh bin/gate node .verify/verify-experience-demos.mjs (one target)
    Exit 0 only when every target passes every check.
 */
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { launch, openPage, arrive, aim, park, shot, state, sleep } from "./_aim.mjs";
+import { DEMO_TARGETS } from "./experience-manifest.mjs";
 
 /* ---- the sentences the record line must show, read from the programme itself ---- */
 const src = fs.readFileSync("js/site.js", "utf8");
@@ -43,37 +44,10 @@ const LOOK = ["front", "shopbay", "foodstall", "wheel", "carousel", "incline", "
   "academic", "identity", "poster", "vending"];
 
 /* ---- the 13 design rows as 19 pressables, each with the stop/heading it answers from ---- */
-const TARGETS = [
-  // street
-  { page: "street.html", id: "vending-s", stop: 4, yaw: 75 },
-  // rooms -- the shopbay row presses every bay, plus the two nakamise counters.
-  // Headings are the bearing to the prop (so the animation is inside the frustum) whenever
-  // the pool still answers there; w3 sits at stop 4 (z 2900), not stop 3 (z 2100).
-  { page: "rooms.html", id: "shopbay-w1", stop: 0, yaw: -67.3 },
-  { page: "rooms.html", id: "shopbay-w2", stop: 2, yaw: -84.6 },
-  { page: "rooms.html", id: "shopbay-w3", stop: 4, yaw: -119.7 },
-  { page: "rooms.html", id: "shopbay-e1", stop: 0, yaw: 67.3 },
-  { page: "rooms.html", id: "shopbay-e2", stop: 2, yaw: 115.4 },
-  { page: "rooms.html", id: "shopbay-e3", stop: 3, yaw: 140.5 },
-  { page: "rooms.html", id: "shopbay-e4", stop: 3, yaw: 33 },
-  { page: "rooms.html", id: "vending-nakamise", stop: 1, yaw: -103.1 },
-  { page: "rooms.html", id: "mailbox-nakamise", stop: 3, yaw: null, walkTo: true },
-  // toronto -- boat-lake aims at the ferry with falls-n (ambient, always-running water)
-  // behind the camera, so the static digest is comparable
-  { page: "rooms-toronto.html", id: "dome-rc", stop: 4, yaw: -15 },
-  { page: "rooms-toronto.html", id: "pool-lake", stop: 1, yaw: -90 },
-  { page: "rooms-toronto.html", id: "boat-lake", stop: 0, yaw: -55 },
-  // journey
-  { page: "rooms-journey.html", id: "portal-jb", stop: 1, yaw: 39 },
-  { page: "rooms-journey.html", id: "deckwall-jb", stop: 3, yaw: 0 },
-  { page: "rooms-journey.html", id: "lift-jb", stop: 0, yaw: -4 },
-  // goat -- channel-w answers at -175 (the falls-american mark must stay out of the pool)
-  { page: "rooms-goat.html", id: "plunge-w", stop: 2, yaw: -65 },
-  { page: "rooms-goat.html", id: "channel-w", stop: 1, yaw: -175 },
-  { page: "rooms-goat.html", id: "luna-island", stop: 1, yaw: 180 },
-];
+const TARGETS = DEMO_TARGETS;
 
 const ONLY = process.env.ONLY || "";
+const REDUCE = process.env.REDUCE !== "0";
 const targets = ONLY ? TARGETS.filter((t) => t.id === ONLY) : TARGETS;
 const outDir = ".preview/demos";
 fs.mkdirSync(outDir, { recursive: true });
@@ -159,8 +133,8 @@ const modelYaws = (page, id) => page.evaluate(({ id, LOOK }) => {
 }, { id, LOOK });
 
 /* ---- aim and confirm the target is the best reach right now ---- */
-async function tryHeading(page, id, yaw) {
-  const a = await aim(page, yaw);
+async function tryHeading(page, id, yaw, pitch = null) {
+  const a = await aim(page, yaw, { pitch });
   if (!a.aimed) return { ok: false, why: `aim refused off=${a.off && a.off.toFixed(1)}` };
   await park(page, 180);
   const s = await reachState(page, id);
@@ -203,7 +177,7 @@ async function walkToReach(page, id) {
   while (Date.now() - t0 < 14000) {
     const s = await reachState(page, id);
     const d = await distOf();
-    if (s.reach.includes(id) && d <= 175) { ok = true; break; }
+    if (s.reach.includes(id) && d <= 190) { ok = true; break; }
     const b = await bearingOf();
     const st = await state(page);
     const off = ((b - st.yaw + 540) % 360) - 180;
@@ -244,13 +218,26 @@ async function walkToReach(page, id) {
            why: onReach && !barOk ? `bar=${JSON.stringify(last.bar)}` : onReach ? "" : `pool=${last.reach.join(",")}` };
 }
 
+const pressBar = async (page) => {
+  const bar = await page.$("[data-walk-open]");
+  const box = bar && await bar.boundingBox();
+  if (!box || box.width < 1 || box.height < 1) throw new Error("the promised action bar is not on screen");
+  if (TOUCH) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
+const skipGuide = async (page) => {
+  await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.click());
+  await sleep(120);
+};
 const reload = async (page) => {
   await page.reload({ waitUntil: "networkidle0", timeout: 120000 });
   await page.waitForFunction(() => document.querySelector("[data-walk]")?.__walk?.renderer, { timeout: 60000 });
   await sleep(700);
+  await skipGuide(page);
 };
 
 /* ============================== the run ============================== */
+const TOUCH = process.env.TOUCH === "1";
 const browser = await launch({ width: 1024, height: 768 });
 const report = [];
 let failed = 0;
@@ -262,7 +249,8 @@ for (const t of targets) {
   try {
     if (t.page !== currentPage) {
       if (page) await page.close();
-      page = await openPage(browser, { rooms: t.page, hour: "day", reduce: true });
+      page = await openPage(browser, { rooms: t.page, hour: "day", reduce: REDUCE });
+      await skipGuide(page);
       currentPage = t.page;
     } else if (report.length && report[report.length - 1].page === t.page) {
       await reload(page);             // a clean lane: no live pump from the previous press
@@ -276,7 +264,8 @@ for (const t of targets) {
     if (t.walkTo) {
       reachRes = await walkToReach(page, t.id);
     } else {
-      reachRes = await tryHeading(page, t.id, t.yaw);
+      reachRes = await tryHeading(page, t.id, t.yaw, t.pitch ?? null);
+
       if (!reachRes.ok) {
         // fallbacks: the model's own headings at this stop, then a full sweep, then other stops
         const model = await modelYaws(page, t.id);
@@ -316,7 +305,7 @@ for (const t of targets) {
     if (pre.bad && pre.bad.length) { row.badAir = pre.bad; console.log("   WARN non-numeric air:", JSON.stringify(pre.bad)); }
 
     const pressAt = Date.now();
-    await page.evaluate(() => document.querySelector("[data-walk-open]").click());
+    await pressBar(page);
     await sleep(250);
     let s = await reachState(page, t.id);
     row.checks.say = s.record && s.record.text === say;
@@ -327,17 +316,28 @@ for (const t of targets) {
       throw new Error(`press1: say=${row.checks.say} hold=${row.checks.hold} demoAt=${row.checks.demoAt}`);
     }
 
-    /* --- mid-window: the shape is animating, and a frame per interaction --- */
-    const midAt = Math.max(400, hold * 1000 * 0.4) - (Date.now() - pressAt);
-    if (midAt > 0) await sleep(midAt);
-    await park(page, 250);
-    const mid = await digestOf(page);
+    /* --- active window: wait for a genuinely changed rendered frame, not one arbitrary sample.
+       On the software renderer a single read can land between ticks, which falsely called the
+       vending can static. Keep polling only within this action's own visible envelope. --- */
+    await park(page, 180);
+    const visibleUntil = pressAt + hold * 1000 * 0.85;
+    let mid = await digestOf(page);
+    while (mid.hash === pre.hash && Date.now() < visibleUntil) {
+      await sleep(180);
+      mid = await digestOf(page);
+    }
     row.midHash = mid.hash;
     row.checks.animates = mid.hash !== pre.hash;
     const shotPath = `${outDir}/${t.page.replace(".html", "")}-${t.id}.png`;
-    await shot(page, shotPath);
-    row.shot = shotPath;
-    if (!row.checks.animates) throw new Error(`mid digest ${mid.hash} == pre ${pre.hash} (no animation)`);
+    if (row.checks.animates) {
+      // The first changed frame can be the leading edge of a ripple, before the scene has
+      // developed enough to judge at full size. Keep the evidence inside the action window, but
+      // let the authored motion progress before photographing it.
+      await sleep(700);
+      await shot(page, shotPath);
+      row.shot = shotPath;
+    }
+    if (!row.checks.animates) throw new Error(`no changed rendered frame within the active ${hold}s envelope`);
 
     /* --- window over: still again, byte-identical statics --- */
     const rest = hold * 1000 + 800 - (Date.now() - pressAt);
@@ -346,7 +346,11 @@ for (const t of targets) {
     row.checks.still = !!(s.record && s.record.text === "" && !s.record.hold && !s.demoAt);
     const post = await digestOf(page);
     row.postHash = post.hash;
-    row.checks.staticRestored = post.hash === pre.hash;
+    // Some pages have motion that continues independently of the pressed action (the wheel and
+    // carousel turn at their ordinary pace; the port's boat keeps crossing). For those targets the
+    // world digest cannot return to a byte-identical frame. Idle is the cleared action envelope and
+    // record line; the second press below must still replay the same demo.
+    row.checks.staticRestored = t.ambient ? "ambient scene continues" : post.hash === pre.hash;
     if (!row.checks.still || !row.checks.staticRestored) {
       row.gotText = s.record && s.record.text;
       throw new Error(`still: clear=${row.checks.still} statics=${row.checks.staticRestored} `
@@ -354,7 +358,7 @@ for (const t of targets) {
     }
 
     /* --- pressable again: the same sentence comes back --- */
-    await page.evaluate(() => document.querySelector("[data-walk-open]").click());
+    await pressBar(page);
     await sleep(250);
     s = await reachState(page, t.id);
     row.checks.repress = !!(s.record && s.record.text === say && s.record.hold && s.demoAt);
@@ -377,5 +381,5 @@ for (const t of targets) {
 await browser.close();
 fs.writeFileSync(".preview/demowalk-report.json", JSON.stringify(report, null, 2));
 console.log(`\n${report.length - failed}/${report.length} targets passed`
-  + (failed ? ` - ${failed} FAILED` : " - T024/T025 GREEN"));
+  + (failed ? ` - ${failed} FAILED` : " - demonstration audit GREEN"));
 process.exit(failed ? 1 : 0);
