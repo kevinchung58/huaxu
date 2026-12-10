@@ -34,7 +34,7 @@ const OUT = process.env.OUT || ".preview/hour";
 const MEAN = Number(process.env.MEAN || 4);      // the whole frame's mean distance
 const FAR = Number(process.env.FAR || 24);       // a cell this far apart is "a different cell"...
 const CELLS = Number(process.env.CELLS || 8);    // ...and at most this many of the 108 may be
-const PAGES = (process.env.PAGES || "rooms-niagara.html:6,street.html:1,rooms-fukuoka.html:1,rooms-toronto.html:1,rooms-goat.html:1,rooms-journey.html:1")
+const PAGES = (process.env.PAGES || "rooms-niagara.html:6,street.html:1,rooms-fukuoka.html:1,rooms-toronto.html:1,rooms-goat.html:1,rooms-journey.html:0")
   .split(",").map((s) => { const [file, stop] = s.split(":"); return { file, stop: Number(stop || 0) }; });
 const GX = 12, GY = 9;
 fs.mkdirSync(OUT, { recursive: true });
@@ -61,7 +61,7 @@ const apart = (a, b) => {
   return { worst, mean, far, same: mean <= MEAN && far <= CELLS,
            text: `mean ${mean.toFixed(1)} (limit ${MEAN}), ${far} of ${a.length} cells over ${FAR} (limit ${CELLS}), worst ${worst.toFixed(1)} at ${at % GX},${Math.floor(at / GX)}` };
 };
-const press = async (page, wait = 2500) => {
+const press = async (page, wait = 6500) => {
   const r = await page.evaluate(() => { const q = document.querySelector("[data-walk-hour]")?.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; });
   if (!r) return false;
   await page.mouse.click(r[0], r[1]);
@@ -72,8 +72,9 @@ const clock = (page) => page.evaluate(() => document.querySelector("[data-walk]"
 const stand = async (browser, file, stop, hour) => {
   const page = await openPage(browser, { rooms: file, hour, base: BASE, reduce: true });
   await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.click());
-  if (stop) { const a = await arrive(page, stop); if (!a.arrived) console.log(`  (${file} stop ${stop}: short by ${Math.round(a.short || 0)} cm; both boots stand at the same place)`); }
-  await park(page, 1500);
+  if (Number.isInteger(stop)) { const a = await arrive(page, stop); if (!a.arrived) console.log(`  (${file} stop ${stop}: short by ${Math.round(a.short || 0)} cm; both boots stand at the same place)`); }
+  // Let the lane finish settling after arrival before comparing a booted frame to a toggled frame.
+  await park(page, 6500);
   return page;
 };
 

@@ -476,7 +476,8 @@ def walk_object(o, lane_half=10 ** 6):
         f' data-{"".join("-" + c.lower() if c.isupper() else c for c in k)}="{escape(v if isinstance(v, str) else json.dumps(v, separators=(",", ":")))}"'
         for k, v in ((k, o[k]) for k in ("mural", "posts", "towers", "leaves", "run", "lift", "blocks",
                                          "footprint", "floors", "observation", "game", "demo",
-                                         "ride", "rideX", "rideTop", "dia", "axle", "turn",
+                                         "ride", "rideX", "rideTop", "rideYawTop", "ridePitchTop",
+                                         "rideYawBottom", "ridePitchBottom", "dia", "axle", "turn",
                                          "phase0", "deck", "period",
                                          # Round 58: a brink-built falls, and the tile a slab wears
                                          # Round 63: a block's storeys
@@ -750,7 +751,7 @@ def walk_html(d, drawer):
        data-eye="{EYE}">
   <div class="walk-view" tabindex="0" data-walk-view role="application"
        aria-label="{label}, a lane you walk in person.{clad}{sight} Drag, arrow keys or A/D to turn,
-       W A S D to walk, Shift to run, Space to jump, E while standing still to open what you are
+       W A S D to walk, Shift to run, B or the bicycle button to ride faster, Space to jump, E while standing still to open what you are
        facing, double-click to let the mouse look, L for the list, I for this note. The first visit is walked through once by a guide strip at the bottom of the screen; it is replayable from this note.
        Nothing is written over the space: every sentence is behind a button.">
     <canvas class="walk-three-canvas" data-walk-three width="16" height="9" aria-hidden="true"></canvas>
@@ -789,6 +790,7 @@ def walk_html(d, drawer):
         ><button type="button" class="walk-icon" data-walk-fov="1"
           aria-label="Narrower view">{ICON_FOV_IN}</button></span>
         <button type="button" class="walk-icon" data-walk-jump aria-label="Jump">{ICON_UP}</button>
+        <button type="button" class="walk-icon walk-cycle" data-walk-cycle aria-pressed="false" aria-label="Mount or park the bicycle; cycle faster (B)"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="23" r="5"/><circle cx="24" cy="23" r="5"/><path d="M8 23 13 12h6l5 11m-11-11 5 11h-8m4-11-3-3m8 0h4"/></svg></button>
         <button type="button" class="walk-icon walk-tutor-replay" data-walk-tutor-replay
           aria-label="Walk me through the keys again">{ICON_BULB}</button>
         {hour_html}
@@ -797,6 +799,9 @@ def walk_html(d, drawer):
         <button type="button" class="walk-icon" data-walk-list aria-expanded="false"
           aria-controls="walk-list-{did}" aria-label="The lane, written out">{ICON_BOOK}</button>
       </div>
+    </div>
+    <div class="cycle-cockpit" aria-hidden="true">
+      <svg viewBox="0 0 520 110" preserveAspectRatio="none"><path class="cycle-cable" d="M260 105 C230 50 175 37 118 42 L55 30 Q35 25 28 10 M260 105 C290 50 345 37 402 42 L465 30 Q485 25 492 10"/><path class="cycle-bar" d="M28 10 Q35 25 55 30 L118 42 Q175 37 220 56 L260 105 L300 56 Q345 37 402 42 L465 30 Q485 25 492 10"/><path class="cycle-grip" d="M20 8 Q35 3 48 9 M472 9 Q485 3 500 8"/><circle cx="260" cy="105" r="5"/></svg>
     </div>
   </div>
   <div class="walk-pad" data-walk-pad aria-hidden="true"><span class="walk-knob"></span></div>
@@ -807,7 +812,7 @@ def walk_html(d, drawer):
     <p class="when" data-walk-live></p>
     <div data-walk-aside hidden>
       <p class="walk-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk ·
-        <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag to turn · <kbd>E</kbd> open a thing ·
+        <kbd>Shift</kbd> run · <kbd>B</kbd> ride or park bicycle · <kbd>Space</kbd> jump · drag to turn · <kbd>E</kbd> open a thing ·
         <kbd>L</kbd> the list · <kbd>I</kbd> this note · <kbd>Esc</kbd> close, then leave</p>
       <p class="walk-note">With a finger: drag to turn; when something is in front of you, its name
         appears in the bar at the foot of the picture, and tapping that bar opens it. A tap on the

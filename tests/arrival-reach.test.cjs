@@ -28,3 +28,22 @@ test("niagara stop 4 arrives with the incline in reach, without turning", async 
     env.close();
   }
 });
+
+test("Goat Island's landmark demos answer a keyboard press with their own feedback", async () => {
+  for (const id of ["plunge-w", "luna-island"]) {
+    const env = await boot("rooms-goat.html");
+    try {
+      const prop = env.doc.querySelector(`[data-obj="${id}"]`);
+      assert.ok(prop, `${id} exists`);
+      assert.equal(prop.dataset.landmark, "1", `${id} uses a location marker as its reach target`);
+      assert.equal(prop.dataset.verb, "try", `${id} promises a demonstration, not a text card`);
+      prop.dispatchEvent(new env.w.MouseEvent("click", { bubbles: true, detail: 0 }));
+      assert.ok(prop.__demoAt, `${id} starts its own demo`);
+      assert.ok(prop.classList.contains("is-demo"), `${id} gives visible demo feedback`);
+      assert.equal(env.doc.querySelector("[data-walk-record]").dataset.demoHold, "1",
+        `${id} announces the action while it runs`);
+    } finally {
+      env.close();
+    }
+  }
+});

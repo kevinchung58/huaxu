@@ -90,6 +90,16 @@ card is in the lane").
 pages carry it on `rooms-cntower.html` alone (3 props: `lift-cn`, `glassfloor-cn`, `lift-skypod`).
 A state that changes a painting's colour is not a verb.
 
+**A landmark marker must answer visibly too.** A deep-water interaction can be grounded at a real point
+that the visitor cannot stand beside, but a marker that only opens a bar is not proof the water moved.
+On Goat Island, the first real-browser pass counted 17/19 demo loops: the plunge pool was below the rail,
+so its water ripple was hidden behind the bank even though the record line announced it. When the record
+uses a landmark marker for an off-screen or occluded demo, keep the marker clear of the bottom controls
+and animate that marker at the world point for the demo's full envelope; the world-space effect may run
+as well, but it cannot be the only visible answer. Under reduced motion, keep a static changed marker
+instead of an animation. Verify the bar by a real pointer/touch press, and inspect before/active frames;
+a DEMOS row, `__demoAt`, or a changed quad count alone does not prove the visitor saw the answer.
+
 ## 3. Quiet is not dead
 
 `data-quiet="1"` means **not announced and not written about** — no reach prompt, no row in the lane.

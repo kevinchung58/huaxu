@@ -113,7 +113,7 @@ export const state = (page) => page.evaluate(() => {
      for six seconds", and on a loaded machine a glide starved of frames sits still for longer than
      that -- `verify-island` reported rooms.html stop 3 as blocked 152 cm short while the glide was
      still running, and `_stops` measured the same click at 0 cm. The lane knows; ask the lane. */
-  return w ? { x: w.x, z: w.depth, yaw: w.yaw, pitch: w.pitch, quads: w.quads,
+  return w ? { x: w.x, z: w.depth, height: w.height, yaw: w.yaw, pitch: w.pitch, quads: w.quads,
                frameMs: w.frameMs || 0, glide: w.glide } : null;
 });
 

@@ -100,7 +100,7 @@ const deck = await page.evaluate(() => {
 ok(deck.h === deck.top, `the record's deck (${deck.h} cm, z ${deck.z0}-${deck.z1}, x ${deck.x0}-${deck.x1}) is the ride's own top (${deck.top})`);
 if (await stand(page, 6, 180, "falls-incline")) {
   const from = await body(page);
-  await page.keyboard.press("e"); await sleep(4300);
+  await page.keyboard.press("e"); await sleep(7400);
   const at = await body(page), line = await rec(page);
   const onDeck = at.h === deck.h && at.z >= deck.z0 && at.z <= deck.z1 && at.x >= deck.x0 && at.x <= deck.x1;
   ok(onDeck, `from the fun row (z ${from.z}, ${Math.round((from.z - deck.z1) / 100)} m past the deck) the car ends ON the deck: x ${at.x}, z ${at.z}, height ${at.h}`);
@@ -112,7 +112,7 @@ if (await stand(page, 6, 180, "falls-incline")) {
   await aim(page, 180); await park(page);
   const r = await rec(page);
   if (r.reach === "falls-incline" || r.reach === "incline-upper-door") {
-    await page.keyboard.press("e"); await sleep(4300);
+    await page.keyboard.press("e"); await sleep(7400);
     const down = await body(page), said = await rec(page);
     ok(down.h === 0 && !(down.x >= deck.x0 && down.x <= deck.x1 && down.z >= deck.z0 && down.z <= deck.z1),
        `pressed on the deck, the car goes DOWN: x ${down.x}, z ${down.z}, height ${down.h} (off the deck, on the ground)`);

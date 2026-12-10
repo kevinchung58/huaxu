@@ -22,6 +22,8 @@ domain skill (`district-author`, `place-intake`, `japan-place`, `street-commons`
 verification. `karpathy-guidelines` keeps implementation surgical. Before every PR creation/update,
 `pr-handoff` requires an accurate, prioritized next-round plan in `TODO.md` — and forbids round logs anywhere in the repository (owner ruling, twice: 「那些紀錄都刪掉」／「我覺得都不需要」). The story of a round belongs to its commit message and its PR body, which are written once and never read as a plan.
 
+When a task adds gameplay-like traversal, routes, targetable actions, ride flows, scene effects, or mobile play, also route through `walkable-gameplay`. It is the Huaxu-specific coordinator for these narrow upstream references: `build-japanese-driving-towns`, `author-game-levels`, `build-game-camera-controls`, `build-mobile-threejs-games`, `create-game-vfx`, `test-playable-web-games`, `optimize-threejs-games`, `site-3d-game-structures`, `texture-3d-game-landscapes`, and `build-hybrid-game-assets`. Read only the matching supporting skill. Each imported document carries a Huaxu boundary note and its MIT notice; these techniques do not override `grounded-scene`, `real-place-builder`, `walk-input`, `ux-walkthrough`, or `frame-evidence`. In particular, the upstream flat-only level restriction, combat/vehicle loops, invented signage, and external demo assets are not Huaxu defaults.
+
 Feature-sized work additionally runs the spec-kit chain in `.specify/commands/` (constitution →
 specify → clarify → plan → tasks → analyze → implement → converge; artifacts in `specs/`, see
 AGENTS.md Conventions), and the `obra/superpowers` process skills in `.claude/skills/` cover
@@ -86,7 +88,7 @@ something in a room and how far the head turns when they do. It exists because t
 one big button (`.verify/_popup-audit.mjs` measured 25 taps out of 25 opening a card), because removing
 that button took the goldfish stall's only route with it, and because the turn was paid in frames
 instead of the visitor's own milliseconds (8–9° for a tap). Route every change to a tap, key, drag,
-reach, card, bar or stop through it (round 71).
+reach, card, bar or stop through it (round 71); it also requires a distant landmark demo's own visible marker to answer when its world-space effect is hidden behind terrain.
 
 ---
 
