@@ -340,9 +340,20 @@ for (const t of targets) {
     if (!row.checks.animates) throw new Error(`no changed rendered frame within the active ${hold}s envelope`);
 
     /* --- window over: still again, byte-identical statics --- */
+    /* The envelope is cleared by a frame, not by the wall clock, and the two disagree on a loaded
+       box: measured 2026-12-13 on a phone-sized viewport, `pressAt + hold` + 800 ms sometimes read a
+       frame that had not run yet (`clear=false statics=false` on shopbay-e3, then a different shop
+       on the next batch, while each one alone passed twice). This gate's own rule is to ask the
+       lane what it is doing rather than to sleep longer, so wait for the clear *state* inside the
+       action's own grace window; a demo that never clears still fails, and fails on the state. */
     const rest = hold * 1000 + 800 - (Date.now() - pressAt);
     if (rest > 0) await sleep(rest);
     s = await reachState(page, t.id);
+    const graceUntil = pressAt + hold * 1000 + 5000;
+    while (!(s.record && s.record.text === "" && !s.record.hold && !s.demoAt) && Date.now() < graceUntil) {
+      await sleep(200);
+      s = await reachState(page, t.id);
+    }
     row.checks.still = !!(s.record && s.record.text === "" && !s.record.hold && !s.demoAt);
     const post = await digestOf(page);
     row.postHash = post.hash;

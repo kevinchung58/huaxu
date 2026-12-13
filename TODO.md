@@ -209,19 +209,23 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 **這一節是自主迴圈的工作佇列**（`AGENTS.md`「Autonomous loop」step 3）。排序規則：紅閘門 → 低於互動門檻的頁 →
 有迴路但讀不出來 → 場景平淡 → 打磨。完成的項目**刪掉**，敘述留在 commit message。
 
-### T1 — Moji Blue Wing 的 active frame：船要認得出來（現行第一順位，場景）
+### T1 — Moji Blue Wing 的 active frame ✅ 已收（2026-12-13）
 
-- **現況（量到的）**：`rooms-fukuoka` 的 `drawbridge-mj` 已經閉環——按下後橋葉打開、船位
-  `2427.15 → 2567.15 → 2427.15` cm 往返、可重播（`verify-experience.mjs` 8/8）。但全尺寸畫面
-  （`.preview/experience/` 的 active frame）裡**橋葉開得很清楚、船很小**：訪客看不到「是什麼從橋下穿過」。
-- **要做的**：在**不動船位與橋位互鎖**（`tests/` 與 `verify-experience` 釘住那三個數字）的前提下，讓穿橋那一刻
-  可讀——考慮（a）把船體本身加高／加一艘拖船纜樁之類**有依據的水上結構**（Moji 港是港灣，船的尺度寫成「模型尺度」），
-  （b）active 期間給橋洞一個屬於碼頭的光（港區號誌燈 / 燈柱 `lamp`），（c）站位 yaw／pitch 讓橋洞落在畫面中央
-  （現在 stop 的題目是 "over the basin toward the strait"，改取景要同時保住海峽）。
-  **不要**做的事：放大整個模型尺度、把船寫成真實航班、加一條沒有來源的航線。
-- **驗收**：before／active／settled／replay 四張全尺寸 frame；active 時船與橋洞在同一畫面可辨（描述一個訪客
-  會說出的句子，例如「船從打開的橋下過去」）；`verify-experience`、`verify-demo`、`verify-play`、
-  `verify-targets` 綠；真滑鼠＋真觸控各一次。
+量到的問題不是「取景」而是「尺度」：船授權 30 × 7.5 cm、桌子 7 m 寬，站在橋前 3 m 看它**只有 13 px**。
+繞去 stop 6（「over the basin toward the strait」，yaw −4）看：橋在畫面 20 % 右側、船是水上一台 12 × 1 px 的
+白點——船確實從抬起的橋葉下過去（active 影格與 before 差異集中在該處，17,896 px），但讀不出一句話。
+
+**已做的**：`js/site.js` 的 ship 分支在**示範進行中**把船以 `READABLE = 2.2` 倍繪製（船寬 ×2.2、吃水 ×1.3、
+船身高度 ×1.15，`y0` 不動，所以船仍坐在水面上），橋葉落下時回到 1。這是「按下的模型正在示範自己」的既有
+語彙（同一分支的 bridge demo 就是這樣），而且**沒有動任何被量的量**：`run`、開橋時鐘、`ship-mj` 的
+`x/z/w/d` 全部沒改，所以 `verify-experience` 的 hull Z 仍是 2427.15 → 2563.73 → 2427.15 並可重播。
+放大後 active 影格裡船身**長度 3.5 倍、有一條甲板線、舷牆與艙窗可辨**，而且仍在橋葉下方穿過。
+
+**驗收（2026-12-13 全跑）**：`verify-experience` 8/8（滑鼠＋`TOUCH=1` 各 8/8）→
+`verify-experience-demos` 24/24（滑鼠）與 24/24（`TOUCH=1`）→ `verify-play` 8 頁 ≥ 3 → `verify-demo` 20/20 →
+`verify-walk` 213/213 → `verify-shapes` 249 → `verify-box` 76/76／17/17 → `bin/verify-three` 14,924 世界三角形 →
+`ROOMS=rooms-fukuoka.html STRICT=1 audit-all` 41 顆量到、0 不在清單上的平面。影格在 `.preview/t1/`。
+規格 `specs/002` 的 T020 現在只剩「Moji 水上通行」那半（船的辨識度已收）。
 
 ### T2 — Goat Island 的 plunge basin 視線（T014，場景 + 地形）
 
@@ -235,12 +239,19 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   `verify-walk`、`audit-all ROOMS=rooms-goat.html STRICT=1` 綠；水花 A/B 有像素佔比；真觸控一次。
 - **狀態**：T014 在 spec 002 裡仍 open；此頁不簽核。
 
-### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃）
+### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃，第一步已做）
 
-用 `_stopshot` 對每一站拍「訪客按了會看到什麼」，找出**只有 HUD／記錄列說話**的那些（現在的候選：
-`rooms-cntower` 的 `lift-cn`／`lift-skypod` 是狀態切換、`rooms-journey` 的 `lift-jb`、`street` 的 `vending-s`）。
-每一項給它自己的世界回應（門真的動、燈真的亮、水真的流），並補四張 frame。
-**驗收**：清單上每一項都有 before／active／settled 三張全尺寸 frame 與一句「訪客看到什麼」。
+**方法**：`_stopshot` 式全尺寸影格（按站、不瞄準、跳過導覽卡）＋真滑鼠／真觸控各按一次，看**世界**變了什麼。
+2026-12-13 已掃 `rooms-fukuoka` 全部 14 站（影格 `.preview/t1/now-*.png`）：結論是**大部分站不是「讀不出來」，
+而是「這個站沒有東西可看」**——stop 6/7（over the basin…／the right aisle…）看向一面牆與桌面邊緣；
+stop 10、11（canal's stone／harbour mouth）是一大片水面與一條纜線；stop 12/13 幾乎空白。
+這是構圖問題（`SKILLS.md` §3 的 Little Canada 標準），比「動詞讀不出來」更嚴重，列為 T3a。
+
+- **T3a — 空站（fukuoka stop 6/7/10/11/12/13）**：13 站裡有 6 站的影格裡**沒有任何模型是主體**。要做的是
+  重新組織這一端的路線（把站位、朝向移到有東西的地方，或把該有的東西建出來——港區的岸壁、繫纜樁、
+  倉庫門），不是加 HUD。驗收：每一站的全尺寸影格都答得出「這一站為什麼存在」。
+- **T3b — 只有狀態切換的設施**（候選：`lift-cn`／`lift-skypod`／`lift-jb`／`vending-s`）：確認按下後
+  **世界**有動（門動、燈亮、水動），不是只有記錄列說話。
 
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 
@@ -254,7 +265,8 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 
 - **現況**：`rooms-cntower` 三個 stateful 控件閉環通過，但**塔的完整步行路線**（地面 → 電梯 → 玻璃地板 →
   SkyPod → 回來）與玻璃地板的觀景構圖還沒在 full-size 上簽核；Journey 的進入 → 通道 → 回 Niagara 的
-  route 亦然；Falls Incline 動畫期間車廂／軌道是否可辨仍待確認。
+  route 亦然；Falls Incline 動畫期間車廂／軌道是否可辨仍待確認（`verify-experience` 的 ride 行量到
+  h 0→553→0→553 並可重播，但那是高度，不是「看得到車廂」）。
 - **驗收**：三段路線各一張 route sheet（每站一張全尺寸）；ride 必須在合法樓層結束；複合路線要同時驗
   敘述承諾（「下去」「上來」「看得到瀑布」）。
 
@@ -591,7 +603,7 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
 | Journey Behind the Falls | 下降進隧道、走到 portals／deck 看水幕，再回父場景。 | 進入→通道→回 Niagara 的整段 route 與 full-size 視覺未簽核（T5）。 |
 | CN Tower | 開 lift doors、體驗玻璃地板、走到 SkyPod；門狀態與實際樓層移動要分得清楚。 | 完整步行路線與玻璃地板觀景構圖未簽核（T5）。 |
 | Goat Island | 步道與安全欄杆觀景，兩道瀑布、島、水路本身是主角，水霧是補充。 | pool impact 被 parapet 遮住（T2，spec T014 open）。 |
-| Moji Port / Fukuoka | 看港池與海峽，按 Blue Wing 後橋葉打開、船穿橋洞、橋復位，可重播。 | active frame 裡船太小、認不出來（T1，spec T020 open）。 |
+| Moji Port / Fukuoka | 看港池與海峽，按 Blue Wing 後橋葉打開、船穿橋洞、橋復位，可重播。 | 船的辨識度已收（T1）；水上通行與整段路線的構圖仍欠（T3a）。 |
 | Toronto | 走到 lake／slip 看 ferry 橫越，並從合適站點看 stadium roof。 | 已簽核（spec T015 complete）；沒有欠項。 |
 | Tokyo / Nakamise | 沿街走到 shutter、販賣機、郵筒，操作後繼續同一條街。 | 已簽核（spec T016 complete）；沒有欠項。 |
 | Street / hub | 從街上走到攤位玩明確標示的 toys，關閉後仍在街上探索與前往房間。 | 已簽核（spec T017 complete）；玩具的「世界級回應」可再深（T3）。 |
@@ -608,8 +620,9 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
    主動重構看不清楚的構圖與地形；只寫有依據的地方內容，模型尺度明說模型尺度，不得讓訪客穿越實體障礙。
 4. **每個設施有自己的好玩動詞與場景動畫**：到達→理解→操作→場景變化→結束／復原→走開再玩。同類體驗要有
    節奏地編成路線，不是散落的按鈕。步行／跑步／自行車是探索工具：大場景要好走，室內與擁擠處要安全受限。
-5. **下一步的實際建構順序**：T1（Moji 船）→ T2（Goat 水面視線，含地形改造）→ T3（逐頁補世界級回應）→
-   T4（自行車逐場景驗收）→ T5（塔／上升路線）。每項保留原始問題證據與新版本全尺寸畫格。
+5. **下一步的實際建構順序**：T2（Goat 水面視線，含地形改造）→ T3a（fukuoka 之外的逐頁空站掃描與改建）
+   → T3b（只剩狀態切換的設施）→ T4（自行車逐場景驗收）→ T5（塔／上升路線）。每項保留原始問題證據與
+   新版本全尺寸畫格。
 6. ride 必須在合法位置／樓層結束；複合活動（Moji 橋與船）要同時驗證它的敘述承諾；玩具清楚標示、不冒充
    真實地點活動。
 7. 每一種獨特互動類型要用桌面指標與真 touch event 驗收；觸控環境須含 touch-capable viewport，不能只用

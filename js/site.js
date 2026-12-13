@@ -6439,7 +6439,16 @@
           /* A harbour boat on the basin, using the openings the way the boats do: out through the
              mouth on one opening and back in on the next. Between openings it lies where its last
              run left it, and by evening, six runs later, it is home. The big ships are not here:
-             they keep to the strait, which the backdrop carries. */
+             they keep to the strait, which the backdrop carries.
+
+             Round 87: the boat is authored at 30 x 7.5 cm on a table 7 m wide, so a visitor
+             holding the bridge at 3 m sees it about thirteen pixels long -- and at the hall's
+             scale that is right and unreadable at once. A pressed model is still being *shown*
+             the thing, so while the demonstration runs the boat keeps its own berth and draws
+             at READABLE x on the model's own scale; when the leaves come down it goes back.
+             The paint is what changes, never the story: the run, the opening and the clock are
+             untouched, so `verify-experience`'s hull positions stay the measurements they were. */
+          const READABLE = demoAt ? 2.2 : 1;
           const half = (m.run || 80) / 2;
           let s;
           if (win >= 0 && into > RISE && into < WIN - RISE) {
@@ -6452,7 +6461,8 @@
           // Idle ship traffic rests in reduced-motion mode, but an explicit bridge demonstration
           // still leaves the visitor with the visible result: the boat has taken the opening.
           if (!ease) s = demoAt ? half : -half;
-          const hw = m.w / 2, hd = m.d / 2, h = m.h, y0 = m.y;
+          const hw = (m.w / 2) * READABLE, hd = (m.d / 2) * Math.min(READABLE, 1.3),
+                h = m.h * Math.min(READABLE, 1.15), y0 = m.y;
           const B = (u, y, v) => PT(u + s, y, v);
           const Qs = (pts, col, l) => {
             const q = add(C, pts, ZERO8, "flat", col);
