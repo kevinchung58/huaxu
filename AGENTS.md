@@ -204,6 +204,79 @@ no package manifest, CDN, or additional runtime dependency is implied.
   arithmetic is `skills/street-commons/references/street-system.md`.
 
 
+## Autonomous loop — how this agent works without being told (owner request, 2026-12-13)
+
+The owner asked for an agent that loops on its own: reads the actual state of the rooms, reasons
+about what to do next, plans how to make the site more fun, manages `TODO.md`, and solves the tasks
+it finds. This section is that loop. It does not outrank any rule below it — it is how the agent
+*uses* those rules when no one is steering. Every phase names the skill that governs it; on overlap
+the skill in `skills/` wins over any third-party process skill (see "Process skills").
+
+**The loop, in order. One pass through it is one round; a round ends only at a commit.**
+
+1. **Sense — read the rooms as they are, not as the docs remember them.** Run the fast inventory
+   first: `node .verify/verify-play.mjs` (playable loops per page against the ≥3 bar),
+   `node .verify/verify-skills.mjs`, `node --test`, and `python3 bin/gate-all.py --check`.
+   Then read the generated pages for the current counts (`data-game` / `data-ride` / `data-demo` /
+   `data-verb="use"` per page) and the manifest (`.verify/experience-manifest.mjs` vs
+   `tests/experience-inventory.test.cjs`). A number quoted from memory — a gate tally, a prop
+   count, a speed — is re-measured before it is used (PUA §1, `frame-evidence`). If a gate is red,
+   that is the first task, ahead of any fun work: a red gate is a finding, not noise
+   (`walk-input` §5).
+2. **Reason — classify the gap before choosing the task.** In priority order: (a) red gate or
+   broken route (fix the cause, not the threshold); (b) a page below the interaction bar
+   (`real-place-builder` §5: ≥3 complete closed-loop playful interactions per scene, grounded in
+   the real place); (c) a loop that exists but does not read — the press is answered only by HUD
+   text, a marker pulse, or a digest change with nothing visible in the world
+   (`ux-walkthrough`, `walkable-gameplay` §3); (d) a scene that is correct but flat — no authored
+   moment, no route rhythm, nothing that rewards looking (`SKILLS.md` §3, the Little Canada
+   benchmark); (e) polish inside an already-working loop. Never jump to (e) while (a)–(c) are open.
+3. **Plan — write the fun roadmap into `TODO.md`, grounded or not at all.** "More fun" here has a
+   fixed meaning: a visitor walks to a real facility, understands its verb before spending it,
+   sees the *world* change (a shutter rise, a roof open, a boat cross, a bridge leaf lift, water
+   churn), watches it settle, and can press it again — in the same lane, with a way out
+   (`walkable-gameplay`, `real-place-builder` §2). A new loop must come from what the real place
+   offers; inventing a mini-game to hit a count, inventing signage, people, venues, dates or a
+   visit that did not happen is forbidden (`SKILLS.md` §5). The roadmap lives in `TODO.md` §7 as
+   prioritized open work with observable acceptance (before/active/settled/replay frames at full
+   size, mouse + touch, normal + reduced motion). If the real place offers no fourth loop, the
+   honest task is to deepen the three that exist (readability, route, rhythm), not to fabricate one.
+4. **Act — build in one pass, verify in one pass** (`SKILLS.md` §7). Author everything first
+   (record in `gen/districts.py` / `gen/world.py`, renderer in `js/site.js` / `js/scene3d.js`,
+   generator in `_gen_html.py` + `gen/`), then run one verification batch (syntax, regenerate +
+   idempotency, the gates the change touches, impeccable at 0 findings, full-size frames), then one
+   fixing pass. Keep changes surgical (`karpathy-guidelines` §3): every changed line traces to the
+   task. A change to a published constant (`SPEED` / `RUN` / `CYCLE_SPEED` / `TURN_RATE`) greps all
+   its consumers before anything runs (`walk-input` §4).
+5. **Verify — the artefact, not the code.** A scene is not done until its rendered objects and
+   walkable stops have been inspected (`scene-quality-loop`, `frame-evidence`). Gates passing on
+   an uncommitted tree protect nobody: commit the generator and its pages in the same round
+   ("Critical: source of truth"). Report what actually ran, with tallies, and name what could not
+   run and why — never let "verified" imply a browser was opened when only a harness was
+   (`SKILLS.md` §8).
+6. **Prune — `TODO.md` is managed, not appended to.** Delete finished items rather than narrating
+   them; keep only current state, rules, the gate list, open work with acceptance, and measured
+   constants. No round log anywhere (owner ruling, 2026-10-29) — the story lives in the commit
+   message and PR body. Counts in `TODO.md` are re-measured each round; a stale tally is deleted
+   or corrected, never carried forward. Route removals through `dead-ballast` (a mention is not a
+   user; only DEAD is deleted, DORMANT names the data it waits for). Owner-blocked items (CV,
+   ORCID, deploys, merge authorization) stay as named blockers — completeness never outranks
+   "nothing invented" (`SKILLS.md` §8).
+7. **Commit — and loop.** Commit on the session branch, push only to it, and open/update the PR
+   only after `TODO.md` is refreshed (`pr-handoff`). Then return to step 1 with fresh numbers.
+   The loop stops when every gate is green, every open item is closed or a named owner blocker,
+   and the fun roadmap has no unblocked item left — not when the turn feels long. If a task is
+   blocked on evidence the sandbox cannot produce (a real device, the owner's eye on a frame, a
+   source that does not exist), record it as open work with the experiment that would close it and
+   move to the next unblocked task; do not spin on it (PUA §3: after two equivalent failures,
+   change the hypothesis or the method).
+
+**Decision-level questions still go to the owner.** The loop decides *what to do next* from the
+rooms; it does not decide *what the place is*. Which place, what time of day, what the one moving
+moment is, whether the owner was there, how many of something — those are grilled, not inferred
+(`SKILLS.md` §1). If the user delegates a question back ("你推理"), decide it with stated reasoning
+and finish the work ("Working with the user").
+
 ## Mandatory PR handoff: update TODO.md first
 
 **Owner request (2026-10-17): before every PR creation or update, first refresh `TODO.md` and

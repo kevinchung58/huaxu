@@ -9345,6 +9345,11 @@
                    // dividing position deltas by wall-clock, which renderer clamps (0.12 s/frame)
                    // and swiftshader cadence (0.3-1.2 s/frame) distort in opposite directions
                    get velocity() { return Math.hypot(vx, vd); },
+                   /* Walk speed and run max are two channels, not one: `walkSpeed` is the calm
+                      walk (SPEED) a gate asserts against, `maxSpeed` is the run ceiling
+                      (SPEED*RUN). Collapsing them into one number is what let RUN's change
+                      (1.25 -> 1.55) silently break the calm-walk assertion downstream. */
+                   get walkSpeed() { return SPEED; },
                    get maxSpeed() { return SPEED * RUN; }, get turnRate() { return TURN_RATE; },
                    get renderer() { return threeRenderer ? "three" : "off"; },
                    // the governor's own numbers, so a gate can assert motion and a report can say

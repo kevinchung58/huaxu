@@ -73,6 +73,18 @@ the other half with the same proof: the page programme is now four classic scrip
 remains unsplit, on purpose. Route any round that proposes "modularise this", or a framework as the
 fix for file size, through it first (rounds 78, 86).
 
+**How a round picks its work when no one steers** (owner request, 2026-12-13; the full loop is
+`AGENTS.md` "Autonomous loop"). Sense the rooms from their own artefacts (`verify-play`, `verify-skills`,
+`node --test`, `gate-all.py --check`, the manifest) → reason the gap in a fixed order (red gate → page
+below the ≥3 interaction bar → loop that exists but is only answered by HUD text → scene that is
+correct but flat → polish) → write the fun roadmap into `TODO.md` §3 with observable acceptance →
+build in one pass and verify in one pass (§7) → prune `TODO.md` rather than append to it → commit and
+sense again. "More fun" is not a mood here: it is a real facility, a verb understood before it is
+spent, the **world** changing, the change settling, and a second press — `real-place-builder` and
+`walkable-gameplay` own that bar, and a place that offers no fourth loop gets its three deepened
+rather than a fabricated fourth. The loop decides what to do next; it never decides what the place
+is (that is the grill, §1).
+
 `frame-evidence` is the sixteenth-track skill and the one that keeps the other fifteen honest: it
 owns arrival, aim, units, refusal, and the difference between "measured" and "believed". Every
 number quoted by `scene-quality-loop`, `pua`, or a PR body is supposed to come through it. It exists

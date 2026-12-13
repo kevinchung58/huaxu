@@ -312,8 +312,8 @@ async function main() {
      aTurn < -20 && aSlide < 3,
      `turned ${aTurn.toFixed(1)}°; body moved ${aSlide.toFixed(1)} cm`);
   ok("movement uses a calm walk speed and a sub-centimetre head cue",
-     env.walk().maxSpeed <= 210 && env.walk().turnRate <= 90,
-     `${env.walk().maxSpeed.toFixed(0)} cm/s max; ${env.walk().turnRate}°/s turn`);
+     env.walk().walkSpeed <= 210 && env.walk().turnRate <= 90,
+     `${env.walk().walkSpeed.toFixed(0)} cm/s walk (${env.walk().maxSpeed.toFixed(0)} cm/s run max); ${env.walk().turnRate}°/s turn`);
   const holdYaw0 = env.walk().yaw;
   env.key("arrowright"); await env.pump(60); env.keyUp("arrowright"); await env.pump(4);
   const heldTurn = Math.abs(env.walk().yaw - holdYaw0);

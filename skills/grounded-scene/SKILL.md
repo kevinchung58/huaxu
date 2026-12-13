@@ -139,7 +139,7 @@ than imply that this LookOut segment is the whole tower.
 The same method, second place — Niagara Falls (round 22): the measurement table came first
 (crest ~670 m, drop 57 m, plunge pool 35 m; American Falls 21-34 m onto its talus; Table Rock
 at the lip; the promenade north; the gorge running north; mist and rainbows as weather —
-sources in TODO §0c). The lane is the promenade's last stretch walked in the day, park hedge
+sources in `specs/` place intakes). The lane is the promenade's last stretch walked in the day, park hedge
 on one hand, the falls' mist worn as the other wall's cladding, and the last stop walks past
 the end wall to the Table Rock rail, the way the hub street walks out onto its quay. The
 falls themselves reuse the site's proven falls shape at real scale — the sheet-over-ledge-
