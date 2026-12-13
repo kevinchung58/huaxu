@@ -13,8 +13,8 @@
   產生（入口 721 行＋`gen/` 六個模組，共 7,828 行）；runtime 只有 vendored 的 Three.js 0.186.1。
 - **可走的頁面（8）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
   `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`；另有 11 個學術頁。
-- **分支**：工作在 Arena 的 session 分支上做，開 PR 進 `master`；**合併要站主授權或明確交辦**（PR #22 是站主
-  2026-11-17 把「要不要合併」交給代理的那一次）。
+- **分支／PR**：工作在 Arena 的 session 分支 `arena/10593ba7-huaxu` 上做，PR **#27** 進 `master`；
+  **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 180`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
   → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 30 個（`verify-skills` 150/150）。
