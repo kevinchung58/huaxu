@@ -227,31 +227,48 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 `ROOMS=rooms-fukuoka.html STRICT=1 audit-all` 41 顆量到、0 不在清單上的平面。影格在 `.preview/t1/`。
 規格 `specs/002` 的 T020 現在只剩「Moji 水上通行」那半（船的辨識度已收）。
 
-### T2 — Goat Island 的 plunge basin 視線（T014，場景 + 地形）
+### T2 — Goat Island 的 plunge basin 視線（T014）：量清楚了，改法是地形不是鏡頭
 
-- **現況（量到的）**：3 個 target（`plunge-w`／`channel-w`／`luna-island`）在 reduced／standard 都閉環，
-  但 full-size frame 裡 **pool impact 被 parapet 遮住**，只剩 target 與 ripple cue 能讀。已試過並回退：
-  5 m 內移、5.8 m 後退、yaw 255–330、暫時 pitch 42°、pitch clamp 實驗——都只看到鋪面／水幕／欄杆。
-- **要做的**：改**地形**而不是再移鏡頭：把壓在視線上的欄杆段（`plaza-rail`／`point-rail-*` 那一帶）改成
-  一段**低位護欄＋向外探出的觀景台**（安全欄杆仍在、`blockedAt` 仍為 false），或把 pool 那一段水面抬高到
-  欄杆上緣之上。落水的水花／湧流要**持續且可辨**（`FLOW_KEYS`／`_flowcheck` 的 A/B 是既有方法）。
-- **驗收**：全尺寸主畫面裡池面獨立可讀（不是靠 marker）；`verify-island`、`verify-rail`、`verify-box`、
-  `verify-walk`、`audit-all ROOMS=rooms-goat.html STRICT=1` 綠；水花 A/B 有像素佔比；真觸控一次。
-- **狀態**：T014 在 spec 002 裡仍 open；此頁不簽核。
+2026-12-13 用射線普查（`.verify/_ray.mjs` 同一個 injection 手法，16×12＝192 條）把 stop 1（x −700, z 7105,
+眼高 168）在 10 個 heading 上量遍，答案很硬：
 
-### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃，第一步已做）
+| yaw/pitch | 天空 | 水幕 | 石欄 | 其他 |
+|---|---|---|---|---|
+| 285 / 18（現行站） | 0 % | 82 格 | 74 格 | 36 格 `__flat` |
+| 285 / 34（pitch 上限） | 0 % | 82 | 74 | 36 |
+| 285 / −10 | 132 | 48 | 0 | 12 strata |
+| 285 / −20 | 164 | 16 | 0 | 12 strata |
+| 240 / 34、300 / 34、270 / 30 | 0 | 69–96 | 64–78 | 18–48 |
 
-**方法**：`_stopshot` 式全尺寸影格（按站、不瞄準、跳過導覽卡）＋真滑鼠／真觸控各按一次，看**世界**變了什麼。
-2026-12-13 已掃 `rooms-fukuoka` 全部 14 站（影格 `.preview/t1/now-*.png`）：結論是**大部分站不是「讀不出來」，
-而是「這個站沒有東西可看」**——stop 6/7（over the basin…／the right aisle…）看向一面牆與桌面邊緣；
-stop 10、11（canal's stone／harbour mouth）是一大片水面與一條纜線；stop 12/13 幾乎空白。
-這是構圖問題（`SKILLS.md` §3 的 Little Canada 標準），比「動詞讀不出來」更嚴重，列為 T3a。
+**讀出來的三件事**：
+1. **往下看是天空**（−10° 有 132/192 格是 `authored sky`）。水幕在欄杆外 25–30 m、垂直落差 19 m，
+   但**峽谷底沒有畫**——所以「往下看池面」這條路在幾何上不存在，不是取景不好。
+2. **pitch 上限 34° 也看不見水面**：那時整個下半畫面是石欄（`stonewall` 74 格）＋欄杆面(`__flat` 36 格)。
+   訪客能做的所有轉頭組合（240–310°、pitch −20–34）都量過了。
+3. 唯一「低處有東西」的是 yaw 285 / pitch −20 之外沒有——**水池 `plunge-w` 的元件在畫面裡一次都沒被射到**
+   （它的世界 y = −1900 cm，而眼高 168、欄杆 96 都在它上面）。
 
-- **T3a — 空站（fukuoka stop 6/7/10/11/12/13）**：13 站裡有 6 站的影格裡**沒有任何模型是主體**。要做的是
-  重新組織這一端的路線（把站位、朝向移到有東西的地方，或把該有的東西建出來——港區的岸壁、繫纜樁、
-  倉庫門），不是加 HUD。驗收：每一站的全尺寸影格都答得出「這一站為什麼存在」。
+**結論（寫給下一個改的人）**：T014 要解決的不是取景，是**把峽谷底畫出來**——水幕腳下的池面、
+talus 與遠處的低岸（`gen/world.py` 的 `goat_world()` 目前只畫到 curtain 與 churn 帶，底下是天空），
+或者**把觀景台改成真的探出去**（欄杆仍在、`blockedAt` 仍 false、but 站上去可以看到欄杆下方的水面）。
+在峽谷底沒畫出來之前，任何 yaw/pitch 實驗都只會得到「水幕 + 天空」。**驗收**：同一支 192 條射線普查
+在 new build 上要能射到 `plunge-w` 的水面（≥ 6 格），且 `verify-island`／`verify-rail`／`verify-box`／
+`audit-all ROOMS=rooms-goat.html STRICT=1` 全綠。
+
+### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃，fukuoka 與 goat 已量）
+
+**方法**：`_stopshot` 式全尺寸影格（按站、不瞄準、跳過導覽卡）＋ `GRID=1 _stopview.mjs` 的 192 條射線
+（「這一站的中心 12 m 內是什麼、它佔畫面幾成」）＋真滑鼠／真觸控按一次看**世界**變了什麼。
+
+- **fukuoka（14 站，2026-12-13）**：影格上「沒有主體」的是 stop 6／7（over the basin…／the right aisle…：
+  石紋牆＋桌緣）與 stop 11（canal's stone：一整片水面與一條纜線）；stop 12（the quay's turn 的反向，
+  yaw −4，看向遠牆）整張是**深藍平帶**——那是 `vista` 的 diorama 帶（`y0 82..360, w 860`）在夜裡讀成
+  一塊色板。9/14 站的畫面中心在 12 m 內有不透明立面（1–5 站是模型館的正常「看建築」），
+  所以判準不是「有牆」而是**有沒有可讀的主體**。要改的是站位與那一端該有的東西（岸壁、繫纜樁、
+  倉庫門、可讀的遠岸燈），不是加 HUD。
+- **goat（4 站）**：0 站中心有 12 m 內立面；但 stop 1 的空是 T2 的峽谷問題，不是這一項。
 - **T3b — 只有狀態切換的設施**（候選：`lift-cn`／`lift-skypod`／`lift-jb`／`vending-s`）：確認按下後
-  **世界**有動（門動、燈亮、水動），不是只有記錄列說話。
+  **世界**有動（門動、燈亮、水動），不是只有記錄列說話。下一步逐頁跑同一套。
 
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 
