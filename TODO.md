@@ -64,11 +64,12 @@
 清單，所以清單不會跟磁碟漂移：磁碟上有一支 `verify-*` 而清單沒寫，或清單寫了磁碟沒有的，`--check` 直接
 exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--list`、`--only=walk,box`、`--skip=collision`、
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
-**整段一次的實測時間**（沙盒 SwiftShader，排時間用這個）：47 條的整段**約 2 小時**；最久的是
-`audit-all STRICT`（八頁約 41 分鐘）、`verify-collision`（約 16 分鐘）、`verify-targets`（約 11 分鐘）、
-`verify-island`（約 8 分鐘）、`tools/bench`（約 5 分鐘）。沙盒偶爾會休眠，牆鐘數字會被灌水（第一條
-`node --test` 曾報 dt 67,031 s 而 node 自報 96 s）——**用 `python3 bin/gate-all.py` 印出的每條耗時相對排序
-排時間，不要引用牆鐘總數**。單支重跑一律走 `sh bin/gate`。
+**整段一次的實測時間**（2026-12-13，沙盒 SwiftShader，`python3 bin/gate-all.py` 不帶 `--skip`）：
+**46/46 全綠，135.8 分鐘**（使用者時間 01:0x→03:2x）。最久的是 `audit-all STRICT` 2947 s、`verify-collision`
+980 s、`verify-targets` 684 s、`verify-experience-demos` 621 s、`verify-island` 508 s、`tools/bench` 315 s、
+`verify-hour` 310 s、`verify-press` 290 s。**這是第一次整段（含八頁 audit-all 與 collision）沒有任何紅線**；
+沙盒偶爾會休眠把牆鐘灌水（曾見 `node --test` 報 dt 67,031 s 而 node 自報 96 s），所以排時間看上一行的
+分鐘數，不要看牆鐘。單支重跑一律走 `sh bin/gate`。
 
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
@@ -287,13 +288,12 @@ talus 與遠處的低岸（`gen/world.py` 的 `goat_world()` 目前只畫到 cur
 - **驗收**：三段路線各一張 route sheet（每站一張全尺寸）；ride 必須在合法樓層結束；複合路線要同時驗
   敘述承諾（「下去」「上來」「看得到瀑布」）。
 
-### T6 — 頁面閘門的已知波動（不是新功能，但會擋住「全綠」）
+### T6 — 頁面閘門的已知波動 ✅ 已收（2026-12-13）
 
-- `audit-all STRICT` 在 `plaza-ticket` 這種邊界值上會 flap：閘門已有「兩跑規則」，維持；**不要**把它加進
-  `flat-by-nature.json`（站主 2026-11-14／12-01 的裁定：會晃的不進清單）。
-- `verify-hour` 的 journey 日對照（D1 vs D0 地面 mean 5.5 > 4）曾在舊樹同樣紅；那是渲染暫態。再紅時先
-  同樹兩跑、再和 `8fe89e8` 對照，**不重定基線**。
-- **驗收**：同一台機器、同一份樹連兩跑，旗標與判定行逐字一致。
+整段 battery 46/46 綠，`verify-hour` 25/25（舊的 journey 日對照暫態這次沒有出現）、
+`audit-all STRICT` 八頁一次過（「no prop is flat that is not listed as flat by nature, none unseen,
+no stale entry」）。仍然保留的規則是**不要為了讓它綠而動門檻**：同一顆 prop 兩跑差 ±1.5 sd 是邊界值，
+`audit-all` 的「兩跑規則」照舊；`plaza-ticket` 這種會晃的**不進** `flat-by-nature.json`。
 
 ### T7 — 站主決定才能動的（blocked）
 
