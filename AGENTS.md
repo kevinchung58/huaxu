@@ -237,7 +237,7 @@ the skill in `skills/` wins over any third-party process skill (see "Process ski
    churn), watches it settle, and can press it again — in the same lane, with a way out
    (`walkable-gameplay`, `real-place-builder` §2). A new loop must come from what the real place
    offers; inventing a mini-game to hit a count, inventing signage, people, venues, dates or a
-   visit that did not happen is forbidden (`SKILLS.md` §5). The roadmap lives in `TODO.md` §7 as
+   visit that did not happen is forbidden (`SKILLS.md` §5). The roadmap lives in `TODO.md` §3 as
    prioritized open work with observable acceptance (before/active/settled/replay frames at full
    size, mouse + touch, normal + reduced motion). If the real place offers no fourth loop, the
    honest task is to deepen the three that exist (readability, route, rhythm), not to fabricate one.
