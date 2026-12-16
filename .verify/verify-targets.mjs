@@ -41,7 +41,7 @@ const VIEWS = { desk: { width: 1280, height: 800 }, phone: { width: 390, height:
 const WANT = (process.env.VIEW || "desk,phone,side").split(",");
 // any other touch window by its size, e.g. VIEW=667x375,568x320
 for (const v of WANT) { const m = /^(\d+)x(\d+)$/.exec(v); if (m) VIEWS[v] = { width: +m[1], height: +m[2], deviceScaleFactor: 2, isMobile: true, hasTouch: true }; else if (!VIEWS[v]) throw new Error(`VIEW=${v}: not desk, phone, side or WIDTHxHEIGHT`); }
-const WALK = /^(street|rooms(-\w+)?)\.html$/;
+const WALK = /^(street|rooms(-\w+)*)\.html$/;
 
 const sweep = (page, min) => page.evaluate(async (minSize) => {
   const out = { n: 0, bad: [], small: [], dense: [] };

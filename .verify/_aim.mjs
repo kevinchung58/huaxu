@@ -72,7 +72,7 @@ export async function launch({ width = 1024, height = 768 } = {}) {
 /* The hour is the visitor's and it is kept across pages, so it is set before the lane boots. */
 export async function openPage(browser, { rooms, hour = "day", base = "http://127.0.0.1:8080",
                                             width = 1024, height = 768, intercept = null,
-                                            reduce = false } = {}) {
+                                            reduce = false, full = false } = {}) {
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log("PAGEERROR", e.message));
   /* A rewrite of one source file has to be armed BEFORE the navigation that loads it. Installing
@@ -100,7 +100,12 @@ export async function openPage(browser, { rooms, hour = "day", base = "http://12
      emulating it afterwards changes nothing and `verify-box` called a correct box 89 % covered
      because a swaying crown had moved 8 px in the 600 ms between the two reads. */
   if (reduce) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-  await page.goto(`${base}/${rooms}`, { waitUntil: "networkidle0", timeout: 120000 });
+  /* Round 77 — 影格要看得到東西, so a measuring instrument pins the render scale.
+     The page's frame-budget governor drops `renderScale` to ~0.84 on a software rasteriser, so a
+     1024x768 screenshot is an 860x645 buffer enlarged: a tenth of every "it is blurry" report. The
+     page has `?render=full` for exactly this (js/site.js FULL_RENDER); `full: true` asks for it. */
+  const url = full ? `${base}/${rooms}${rooms.includes("?") ? "&" : "?"}render=full` : `${base}/${rooms}`;
+  await page.goto(url, { waitUntil: "networkidle0", timeout: 120000 });
   await page.waitForFunction(() => document.querySelector("[data-walk]")?.__walk?.renderer, { timeout: 60000 });
   await sleep(800);
   return page;

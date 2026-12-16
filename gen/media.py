@@ -70,6 +70,12 @@ IMG_RULES = [
     ("cntower-", "field-notes", "generated"),
     ("niagara-", "field-notes", "generated"),
     ("journey-", "field-notes", "generated"),
+    # The four child spaces' own plates: Shibuya's corner, Yufuin's lake and street, Nakasu's
+    # bank. Tokyo Tower's pair ride the existing `tokyo-` prefix and Fukuoka's dawn plate the
+    # `fukuoka-` one, so only three prefixes are new.
+    ("shibuya-", "field-notes", "generated"),
+    ("yufuin-", "field-notes", "generated"),
+    ("nakasu-", "field-notes", "generated"),
     ("act-", "classroom", "record"),
     ("practice-", "figures", "figure"), ("principle-", "figures", "figure"),
     ("grid-", "figures", "figure"), ("diverge-", "figures", "figure"),
@@ -208,6 +214,18 @@ PLACE_TITLES = {
     "IMG/niagara-3.jpg": "The American Falls across",
     "IMG/niagara-cover.jpg": "The falls in one sheet",
     "IMG/journey-cover.jpg": "Behind the falls, the deck in one sheet",
+    # The four child spaces: their covers, their story frames, and Fukuoka's fourth plate.
+    "IMG/shibuya-cover.jpg": "Shibuya, the corner in one sheet",
+    "IMG/shibuya-1.jpg": "The corner, held by the signals",
+    "IMG/tokyo-tower-cover.jpg": "Tokyo Tower, the foot in one sheet",
+    "IMG/tokyo-tower-1.jpg": "The foot of the tower",
+    "IMG/fukuoka-4.jpg": "The mountain at dawn",
+    "IMG/yufuin-cover.jpg": "Yufuin, the lake in one sheet",
+    "IMG/yufuin-1.jpg": "The lake at dawn",
+    "IMG/yufuin-2.jpg": "The town waking",
+    "IMG/nakasu-cover.jpg": "Nakasu, the yatai in one sheet",
+    "IMG/nakasu-1.jpg": "The yatai at night",
+    "IMG/nakasu-2.jpg": "The island's lights",
 }
 
 

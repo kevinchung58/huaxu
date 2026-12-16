@@ -277,6 +277,37 @@ moment is, whether the owner was there, how many of something — those are gril
 (`SKILLS.md` §1). If the user delegates a question back ("你推理"), decide it with stated reasoning
 and finish the work ("Working with the user").
 
+## The fun mandate — complete, experience, revise (owner request, 2026-12-13)
+
+The owner's standing creative directive: **review these environments and rooms thoroughly, and make
+every room a place whose interactions are fun and representative of the culture it stands for.** The
+owner has granted long horizons for this work (10+ hours available) and asks for maximum capability
+and speed — run the loop above at full pace, not a timid subset of it.
+
+The order is fixed, and it repeats until the bar is met:
+
+1. **Complete the features and interactions first.** Every loop in every room is built out end to
+   end — the verb readable before it is spent, the world visibly changing, the settle, the replay —
+   before any taste work starts. A half-built loop is not styled; it is finished.
+2. **Then experience the whole thing yourself.** Walk every room at the hour it ships, press every
+   verb, watch every settle, take the frames (`frame-evidence`) — as a visitor, not as a compiler.
+   A round that only ran gates has not seen the rooms.
+3. **Then revise — objects, other functions, and aesthetics — until the rooms are very fun and
+   highly interactive.** Re-shape what reads poorly, re-paint what is flat, re-rhythm what drags,
+   and raise interaction density where the real place supports it. Each revision is followed by
+   another full experience pass. The cycle ends when a visitor keeps pressing — not when the round
+   feels long.
+
+Culture is researched, never invented (`SKILLS.md` §5): what makes a room representative is that its
+interactions come from what the real place offers — a yatai's order-and-cook, a crossing's signal
+phases, a lift's floor call, a hot spring's temperature — grounded like every other prop
+(`SKILLS.md` §2). This mandate raises ambition, not licence.
+
+"100x faster" means less hesitation and bigger complete passes per round: the fast inventory still
+runs first, every feature lands with its verification batch in the same round, and no gate is traded
+for pace. Decision-level questions still go to the owner; everything else is executed at full
+capability now.
+
 ## Mandatory PR handoff: update TODO.md first
 
 **Owner request (2026-10-17): before every PR creation or update, first refresh `TODO.md` and

@@ -98,6 +98,16 @@ const ROOMS = [
   // that curtain, exactly as the tunnel does; round 54 names the edge the data already walked.
   { file: "rooms-goat.html",    id: "goat",    backObj: "curtain-home", home: "rooms-niagara.html",
     returnHash: "at-curtain-rainbow" },
+  // The four child rooms (round 79): each is opened by a story on a prop inside its real
+  // parent, and its own far curtain returns to that prop's anchor, not to the street.
+  { file: "rooms-shibuya.html", id: "shibuya", backObj: "door-back-sx", home: "rooms.html",
+    returnHash: "at-frame-scramble" },
+  { file: "rooms-tokyo-tower.html", id: "tokyo-tower", backObj: "door-back-tt", home: "rooms.html",
+    returnHash: "at-frame-tower" },
+  { file: "rooms-yufuin.html", id: "yufuin", backObj: "door-back-yf", home: "rooms-fukuoka.html",
+    returnHash: "at-frame-dawn" },
+  { file: "rooms-nakasu.html", id: "nakasu", backObj: "door-back-nk", home: "rooms-fukuoka.html",
+    returnHash: "at-front-mj" },
 ];
 const STREET_DOORS = [
   { obj: "door-toronto", expect: "rooms-toronto.html" },
@@ -246,6 +256,16 @@ async function main() {
       story: false, returnHash: "at-door-journey" },
     { parent: "rooms-niagara.html", prop: "curtain-rainbow", child: "rooms-goat.html",
       story: false, back: "curtain-home", returnHash: "at-curtain-rainbow" },
+    // Round 79's four children: opened by a story object in their parent -- the frame that
+    // hangs on the hall's wall, the yatai model on the table -- and returned to by name.
+    { parent: "rooms.html", prop: "frame-scramble", child: "rooms-shibuya.html",
+      story: true, back: "door-back-sx", returnHash: "at-frame-scramble" },
+    { parent: "rooms.html", prop: "frame-tower", child: "rooms-tokyo-tower.html",
+      story: true, back: "door-back-tt", returnHash: "at-frame-tower" },
+    { parent: "rooms-fukuoka.html", prop: "frame-dawn", child: "rooms-yufuin.html",
+      story: true, back: "door-back-yf", returnHash: "at-frame-dawn" },
+    { parent: "rooms-fukuoka.html", prop: "front-mj", child: "rooms-nakasu.html",
+      story: true, back: "door-back-nk", returnHash: "at-front-mj" },
   ];
   for (const edge of OWNED) {
     const parentHtml = fs.readFileSync(edge.parent, "utf8");

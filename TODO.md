@@ -210,6 +210,32 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 **這一節是自主迴圈的工作佇列**（`AGENTS.md`「Autonomous loop」step 3）。排序規則：紅閘門 → 低於互動門檻的頁 →
 有迴路但讀不出來 → 場景平淡 → 打磨。完成的項目**刪掉**，敘述留在 commit message。
 
+### T0 — 全站視覺審計（2026-12-13，58 張全尺寸訪客影格）
+
+站主指示「所有都全部看一遍 我覺得很多問題」。做法：新增 `.verify/_stopsheet.mjs`（按站 → 按掉導覽卡 → 停 1.4 s
+→ 截全尺寸，無任何儀器取景），八頁 58 站在 1024×768 全拍完；再用 `.verify/_what.mjs`（該像素 9 條射線命中的場景物件）、
+`.verify/_hide.mjs`（把指定物件關掉重拍同站）把每個「看起來不對」釘到**具體物件**。影格 `.preview/sheet/`（不進 git）。
+
+**病因已釘住的，按修正順序：**
+
+| # | 症狀（影格） | 病因（量具說的） | 狀態 |
+|---|---|---|---|
+| A1 | 天空一團有硬邊的亮斑；grain 橫掃上半（goat-01/02、toronto-01） | `surveyed spray billboards`：22 層 × 5 朵 = 110 張同剖面徑向貼圖疊在同一點，`al × 2.3` 讓 4 朵就到 0.99 → 徑向漸層變硬階。`_what.mjs` 亮斑 9/9 射線＝它，`_hide.mjs` 關掉即乾淨天空 | ✅ 已修（`scene3d.js` `updateClouds`：每朵權重改由 authore 的整片密度反推 `1-(1-al*.85)^(1/np)`） |
+| A2 | 瀑布是「條紋遮雨棚」（goat-01/02、niagara-02） | `buildWaterGeometry` 的結構正弦在 tile 座標（`vUv.x*3.1/11/29`），而 `u` 從 goat 的 150 cm 到 American 的 1400 cm；goat 上第一根週期落在 ~70 px → 等距緞帶。三條正弦本身是梳子 | ✅ 已修（改 5 個不可通約頻率＋沿 crest 調幅的通道，`densityDark` 0.74→0.62；帶對比 sd 4→20–23、mean 185→170，不再是 185/4 的平白板） |
+| A3 | 整面「斜看就糊」的乳白牆（street-01/03） | 兩個原因：(i) `3D lamp halo 18@3m`（door-toronto 的門燈 `r:130`）在 3 m 處是 260 cm 加法洗面；`_what.mjs` 420,140 9/9 射線＝halo，關掉後牆縫可見。(ii) `makeTexture` 各向異性上限寫死 4（lane 8），這台回報 16 | ✅ 已修（halo 半徑隨距離平滑縮到 28 %、alpha 同縮，10 m 外不變；`_haloprobe` 量到 3 m 處 scale 97 cm；世界 8／lane 16） |
+| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ⏳ 待做（`_stopsheet`／`_aim` 加 render=full） |
+| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | 尚未釘物件；`GRID=1` 普查 goat-00 有 93/192 射線是天空 | ⏳ 待做 |
+| A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框） | ⏳ 待做 |
+| A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 尚未釘物件 | ⏳ 待做 |
+| A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | 站位／朝向與站名承諾不符（T3 的範圍） | ⏳ 待做 |
+| A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | 尚未釘物件 | ⏳ 待做 |
+| A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | 尚未釘物件 | ⏳ 待做 |
+| A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 尚未釘物件 | ⏳ 待做 |
+
+**規則**：每條都要有「全尺寸影格（`?render=full`）＋ `_what.mjs` 釘到的物件名」才算完成；改完在下一輪所有 58 站重拍
+（`for p in ...; do FILE=$p.html OUT=.preview/sheet/$p sh bin/gate node .verify/_stopsheet.mjs; done`），並跑
+`verify-three`（14,924 世界三角形不變）、`shader-lits`、`node --test`、`verify-look`、`verify-water`、`audit-all STRICT`。
+
 ### T1 — Moji Blue Wing 的 active frame ✅ 已收（2026-12-13）
 
 量到的問題不是「取景」而是「尺度」：船授權 30 × 7.5 cm、桌子 7 m 寬，站在橋前 3 m 看它**只有 13 px**。
@@ -270,6 +296,37 @@ talus 與遠處的低岸（`gen/world.py` 的 `goat_world()` 目前只畫到 cur
 - **goat（4 站）**：0 站中心有 12 m 內立面；但 stop 1 的空是 T2 的峽谷問題，不是這一項。
 - **T3b — 只有狀態切換的設施**（候選：`lift-cn`／`lift-skypod`／`lift-jb`／`vending-s`）：確認按下後
   **世界**有動（門動、燈亮、水動），不是只有記錄列說話。下一步逐頁跑同一套。
+
+### T8 — 四個 child 房間：互動補完 → 自己體驗 → 修改（站主 2026-12-13 指示，active）
+
+站主指示：「審查清楚這些環境與房間，互動很好玩且有代表他們文化的功能；功能與互動做完整 → 全面自己體驗 →
+整個修改物件/功能/美感，直到房間讓人感到非常有趣且互動高。」同日寫入 `AGENTS.md`「The fun mandate」；
+「發揮最大能力、快 100 倍」的解讀是：猶豫更少、每輪更大的完整批次——快速盤點照跑、功能與其驗證批次同輪落地、
+不為速度換掉任何閘門。
+
+**審查（靜態盤點 2026-12-13）**：四頁都「剛好 3 迴路」貼著門檻，而每頁的文化主角恰恰是不能按的——
+按下去只有 HUD 一句 hint（loop (c)「有迴路但讀不出來」的更糟版本：連迴路都沒有）：
+
+| 頁 | 現況（3 迴路） | 文化主角（閒置中） | 補的迴路 | 根據 |
+|---|---|---|---|---|
+| nakasu | river / vend / door | `yatai-nk-a` `yatai-nk-b` 兩攤屋台 | `demo: yatai`——燈、布篷、蒸氣的「開攤」弧線 | 屋台是中洲的本體；真實屋台入夜開攤、燈籠起、鍋上冒氣 |
+| shibuya | signal / vend / door | `screen-sx-a` `screen-sx-b` 兩面暗屏 | `demo: screens`——無字光帶跑過雙屏再暗回 | 澀谷的視訊牆就是這地方的臉；無字＝不發明招牌 |
+| tokyo-tower | lift / vend / door | 房間以塔為名，塔只是 backdrop | `demo` 掛 `front-tt`：塔的三段 band 變色再回 landmark 橙 | 東京塔的 Landmark Light（冬橙、夏白）是它夜裡的本體；museum idiom——按模型的基座示範被模型的塔 |
+| yufuin | shopup / spring / door | `postbox-yf` 閒置 | `demo: post`——重用既有 flap 分支 | 溫泉町的實物；`DEMO.post` 的句子本來就中立可跨頁 |
+
+**做法**（build in one pass，`SKILLS.md` §7）：record 加 `demo:` → `DEMOS` 加唯一句的列（hold = 分支窗口 + 0.5）→
+painter 讀 `m.el.__demoAt`（envelope 自己計時，**不靠 `ease`/`T`**：`verify-experience-demos` 在
+prefers-reduced-motion 下跑）→ `.verify/experience-manifest.mjs` 補列（stop/yaw 用 aim 的 bearing 實測；
+reach 不到就 `walkTo: true`）→ `tests/experience-inventory.test.cjs` 的 planned 數同步。
+`front-tt` 的 hint 改成先把動詞說清楚再讓人按（verb read before spent）。
+
+**驗收**：`node --test` 全綠（demo-words 每值有列、句句唯一；inventory 數同步）；
+`verify-experience-demos` 全列（現32 + 新6）鼠觸各綠；`verify-play` 每頁量到 ≥4 迴路（門檻仍是 ≥3，不動）；
+`verify-walk` / `verify-shapes` / `verify-chain` / `verify-story` 不破；`audit-all STRICT` 新 prop 0 flat；
+每個新迴路 before / active / settled / replay 四張全尺寸影格（`?render=full`，A4 規則）。
+
+**然後（mandate step 2-3）**：四頁 stopsheet 全尺寸重拍（`_stopsheet` + `?render=full`）＋真滑鼠／真觸控把每條
+迴路按一遍、看 world 變了什麼、看它 settle——病因按 T0 的格式釘到具體物件，修完重拍；循環到每頁「會讓人一直按」。
 
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 

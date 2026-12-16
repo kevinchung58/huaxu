@@ -477,7 +477,12 @@ function makeTexture(THREE, name, renderer) {
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  if (renderer && renderer.capabilities) texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  /* Round 77 — 斜著看就糊. A wall seen down its own length is the commonest view in every walk,
+     and a mipmap chosen from the depth derivative alone averages it into horizontal bands above
+     eye level. The cap was 4 (the lane's was 8) on a context that reports 16 here; a cap lower than
+     the machine allows is a blur the renderer chose. 8 on the world prims and 16 on the lane's
+     tiles — the lane's plaster is the surface the owner photographed. */
+  if (renderer && renderer.capabilities) texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return texture;
 }
 
@@ -1196,8 +1201,26 @@ function updateClouds(THREE, clouds, camera, state, reducedMotion) {
     rgb.set("#e8f1f4");
     if (prim.il && dark) rgb.lerp(new THREE.Color(tint), 0.55);
     /* Each puff is weaker than before because there are three times as many of them; the plume's
-       density comes from the count, the way it does in the photographs. */
-    const alpha = Math.min(1, (Number(prim.al) || 0.3) * 2.3) * (1 - 0.50 * f) * (prim.il && dark ? 0.5 : 1);
+       density comes from the count, the way it does in the photographs.
+
+       Round 77 — 亮斑有硬邊, and the arithmetic of it. The frame the owner pointed at was
+       `rooms-goat` stop 2; `.verify/_what.mjs` named the pixel `surveyed spray billboards @ 89 m`
+       (9 of 9 rays round it) and `.verify/_hide.mjs`, with the billboards off, left clean sky — so
+       the blob is the spray, and it is the spray *stacked*.
+
+       Every puff shares one radial profile, so N of them over one point composite to 1-(1-a)^N.
+       `al` is authored 0.22-0.3 and this line multiplied it by 2.3, i.e. a = 0.69: four puffs reach
+       0.99 and the thirtieth is invisible, which turns a soft radial falloff into a step. The whole
+       plume is 22 authored layers x 5 puffs — about 110 quads over a cluster 7 m wide — so the
+       picture was a white card in the silhouette of a quad. 亮斑不是霧太多, 是霧的透明度疊到滿.
+
+       Density now comes from the count and the per-puff weight is derived from it rather than
+       guessed: the authored `al` is read as the plume's density at that height, `np` is how many
+       puffs carry it, and each gets 1-(1-al*0.85)^(1/np) — the weight whose stack has exactly the
+       authored density. A thin plume is thin, a dense one is dense, nothing saturates. */
+    const plumeDensity = clamp((Number(prim.al) || 0.3) * 0.85, 0.02, 0.9);
+    const stackAlpha = 1 - Math.pow(1 - plumeDensity, 1 / Math.max(1, count));
+    const alpha = stackAlpha * (1 - 0.50 * f) * (prim.il && dark ? 0.5 : 1);
     for (let q = 0; q < 4; q++) col.setXYZW(vi + q, rgb.r, rgb.g, rgb.b, alpha);
   }
   pos.needsUpdate = true; col.needsUpdate = true;
@@ -1466,11 +1489,28 @@ export function createSceneEffects(THREE, scene, source, materials = [], texture
         if (reach > lamp.lift * 2) seen.addScaledVector(eye, lamp.lift / reach);
       }
       glow.position.copy(seen);
-      const glowRadius = radialLimit(state, Math.max(6, lamp.r || 30), Math.hypot(lamp.x - state.camera.x, lamp.z - state.camera.z), 6);
+      /* Round 77 — 貼臉的面紗, and it is a halo doing it.
+         `street` stop 1 stands 3 m from the Toronto door, whose authored light is r 130 cm with a
+         `rgba(255,178,102,0.6)` tint: in `lights` it is `bulb:false, of:"door-toronto"`. The halo
+         sprite keeps its world radius in the radialLimit call below, so at 3 m it is 260 cm of
+         additive wash across the near wall: `.verify/_what.mjs` at pixel 420,140 on that stop
+         answered `3D lamp halo 18 @ 3m` for 9 of 9 rays, and `.verify/_hide.mjs` with the halos
+         off photographed the same wall with its joint lines visible. That is the "every frame is
+         blurred" report: not a blur — a glow the size of the wall, drawn over it.
+         A sphere of light 2.6 m across is a room lamp, not a door's threshold, and the record's
+         `r` is the halo it wants at 10 m, not at arm's length. The cap is smooth and distance-based
+         so the picture at 10 m is exactly what it was: full radius past 12 m, and shrunk toward
+         the authored 60 cm floor inside 4 m. */
+      const glowDepth = Math.hypot(lamp.x - state.camera.x, lamp.z - state.camera.z);
+      const glowReach = Math.max(6, lamp.r || 30) * clamp(0.28 + 0.72 * (glowDepth - 200) / 1000, 0.28, 1);
+      const glowRadius = radialLimit(state, glowReach, glowDepth, 6);
       glow.scale.set(glowRadius * 2, glowRadius * 2, 1);
       const glowTint = scaledEffectTint(THREE, lamp.tint || "rgba(255,216,158,0.42)", amount, dayPage);
-      glow.material.color.copy(glowTint.color); glow.material.opacity = glowTint.opacity;
-      glow.visible = glowTint.opacity > 0.002;
+      glow.material.color.copy(glowTint.color);
+      /* And a wash that covers the frame at arm's length does not need its full alpha there either:
+         the halo's job is to say "a lamp is here", which the bulb and the pool already say. */
+      glow.material.opacity = glowTint.opacity * clamp(0.35 + 0.65 * glowDepth / 800, 0.35, 1);
+      glow.visible = glow.material.opacity > 0.002;
 
       if (bulb) {
         bulb.position.copy(seen);
@@ -1825,11 +1865,22 @@ function buildRenderer(THREE, canvas, backdrop, api) {
           // one irregular width. A tile alone could not carry this — every mip of it converges on
           // its own mean, and the mean is the flat wash. These are low enough in frequency to be
           // safe at 400 m and irregular enough not to read as a comb at 30 m.
-          float colA=0.5+0.5*sin(vUv.x*3.1+0.6);
-          float colB=0.5+0.5*sin(vUv.x*11.0+1.3);
-          float colC=0.5+0.5*sin(vUv.x*29.0+2.6);
-          float columns=0.50*colA+0.34*colB+0.16*colC;
-          float mass=clamp(columns*0.62+(sBroad*0.6+sMid*0.3+sFine*0.1)*0.38,0.0,1.0);
+          /* Round 77 — 是條紋, 不是水.
+             The three sines here were 62 % of the sheet's structure, and three sines summed are a
+             comb: at the Goat Island rail (u 150) their periods are 3 m, 0.86 m and 0.33 m, the first
+             one lands at about seventy pixels, and the curtain came out as evenly spaced ribbons
+             with hard lateral edges — a striped awning, which is the owner's own word for it.
+             A curtain of water has *channels*, not periods: they wander, they merge, they are wider
+             in one reach than the next. So the comb is replaced by five incommensurate frequencies
+             whose amplitudes are themselves modulated across the crest, and the result is stretched
+             off the sine's mean so the sheet still opens and closes in wide lights and shadows at
+             thirty metres. The tile keeps carrying the fine structure (the strands the owner has
+             already seen), and the drop keeps carrying the value (densityDark, below). */
+          float wob=0.30*sin(vUv.x*0.83+0.6)+0.24*sin(vUv.x*1.97+2.1)
+                   +0.20*sin(vUv.x*3.41+4.3)+0.15*sin(vUv.x*6.07+1.1)+0.11*sin(vUv.x*9.7+5.2);
+          float spanAcross=0.5+0.5*sin(vUv.x*0.21+0.9);
+          float channels=clamp(0.5+0.62*wob*(0.55+0.9*spanAcross),0.0,1.0);
+          float mass=clamp(channels*0.62+(sBroad*0.6+sMid*0.3+sFine*0.1)*0.38,0.0,1.0);
           float structure=pow(smoothstep(0.32,0.68,mass),0.85);
           // The sheet's shadow is the *water's* green, not the pale of the band it happens to be in:
           // by the middle of the drop the authored stops are already near white, so a shadow mixed
@@ -1852,7 +1903,7 @@ function buildRenderer(THREE, canvas, backdrop, api) {
           float densityDark=smoothstep(0.05,0.26,vFall)*(1.0-smoothstep(0.52,0.88,vFall));
           float boilLift=smoothstep(0.55,0.95,vFall);
           vec3 color=mix(deep,aerated,structure);
-          color*=mix(1.0,0.74,densityDark*0.85);
+          color*=mix(1.0,0.62,densityDark*0.95);
           color=mix(color,min(vec3(1.0),color*1.05+vec3(0.03)),boilLift*0.45);
           // By night the whole sheet is under the lamps: the same structure, lit warm.
           color=mix(color,min(vec3(1.0),lit*1.12),uNight*0.38);
@@ -1931,7 +1982,7 @@ function buildRenderer(THREE, canvas, backdrop, api) {
          plaza's paving was smoothed into a sheet by the filter and not by the paving. Eight taps
          is what the software renderer here offers, and a floor is where it shows. */
       if (renderer && renderer.capabilities) {
-        if (laneAnisotropy === null) laneAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        if (laneAnisotropy === null) laneAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
         texture.anisotropy = laneAnisotropy;
       }
       texture.needsUpdate = true;

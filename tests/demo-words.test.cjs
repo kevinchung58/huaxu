@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
-const PAGES = fs.readdirSync(ROOT).filter((f) => /^(street|rooms(-\w+)?)\.html$/.test(f));
+const PAGES = fs.readdirSync(ROOT).filter((f) => /^(street|rooms(-\w+)*)\.html$/.test(f));
 const site = fs.readFileSync(path.join(ROOT, "js", "site.js"), "utf8");
 const table = (site.match(/const DEMOS = \{([\s\S]*?)\n  \};/) || [])[1] || "";
 const rows = [...table.matchAll(/^\s{4}(\w+): \{ hold: ([^,]+), say: ("(?:[^"\\]|\\.)*")/gm)]

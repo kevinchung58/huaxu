@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
-const PAGES = fs.readdirSync(ROOT).filter((f) => /^(street|rooms(-\w+)?)\.html$/.test(f));
+const PAGES = fs.readdirSync(ROOT).filter((f) => /^(street|rooms(-\w+)*)\.html$/.test(f));
 const attr = (tag, name) => (tag.match(new RegExp(`data-${name}="([^"]*)"`)) || [])[1];
 const px = (tag, name) => Number((tag.match(new RegExp(`--${name}:(-?[\\d.]+)px`)) || [])[1]);
 const read = (file) => {
@@ -22,7 +22,7 @@ const read = (file) => {
   return { lights: island ? JSON.parse(island[1]) : [], props };
 };
 
-test("the walkable pages are all here", () => assert.equal(PAGES.length, 8));
+test("the walkable pages are all here", () => assert.equal(PAGES.length, 12));
 
 test("every tall lamp post is a light at its own glass, lifted clear of it", () => {
   let posts = 0;

@@ -48,7 +48,7 @@ const TARGETS = DEMO_TARGETS;
 
 const ONLY = process.env.ONLY || "";
 const REDUCE = process.env.REDUCE !== "0";
-const targets = ONLY ? TARGETS.filter((t) => t.id === ONLY) : TARGETS;
+const targets = ONLY ? TARGETS.filter((t) => ONLY.split(",").includes(t.id)) : TARGETS;
 const outDir = ".preview/demos";
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -58,6 +58,13 @@ fs.mkdirSync(outDir, { recursive: true });
 const digestOf = async (page) => {
   const { rows, bad } = await page.evaluate(() => {
     const w = document.querySelector("[data-walk]").__walk;
+    /* Ask the lane for this frame before reading it. The pump asks for frames every 90 ms, but on
+       a loaded box the timer's tick and this read can disagree for the whole envelope — the digest
+       then measures the machine's lag instead of the demonstration (vend-tt and channel-w each
+       missed an envelope this way while passing alone). `draw` is the same published entry
+       tools/bench warms up with; it rebuilds `drawQuads` from the live state, so a press's clock
+       is always read at its current value. */
+    if (typeof w.draw === "function") w.draw();
     const bad = [];
     const rows = (w.drawQuads || []).map((q) => {
       if (q.air != null && typeof q.air !== "number") {
@@ -174,7 +181,11 @@ async function walkToReach(page, id) {
   /* Stop at centre 175 cm — inside the 190 cm hand reach, and far enough that a tipped head
      still frames the mouth (a 74 cm box at arm's length sits below any legal pitch). Fast
      polling keeps the overrun to about one frame (~25 cm). */
-  while (Date.now() - t0 < 14000) {
+  /*25 s, not 14: the walk is frame-rate paced, and on the loaded box a slow walk that would
+     reach in 8 s runs out of clock short of the target (drawbridge-mj read "walk never
+     reached" at 244,2630 in a full run it had passed four times before). The loop still
+     exits the moment the hand reaches — this is only the backstop. */
+  while (Date.now() - t0 < 25000) {
     const s = await reachState(page, id);
     const d = await distOf();
     if (s.reach.includes(id) && d <= 190) { ok = true; break; }
@@ -208,8 +219,21 @@ async function walkToReach(page, id) {
     await park(page, 80);
   }
   const stopDist = await distOf();
-  // look down at the mouth (pitch positive = down; -24 looks up and loses it off the bottom)
-  await aim(page, await bearingOf(), { pitch: 24 });
+  // Aim at the prop's own centre: a low box needs the head tipped down (the mailbox's mouth takes
+  // the full +24), a tall post needs the head level or a touch up. A fixed tip down points a
+  // crossing signal's head out of frame, and an out-of-frame prop never reaches the digest, so its
+  // own demonstration renders where no sample can see it. Pitch is positive down.
+  const aimPitch = await page.evaluate((id) => {
+    const el = document.querySelector(`[data-obj="${id}"]`);
+    const y = parseFloat(el.style.getPropertyValue("--y")) || 0;
+    const h = parseFloat(el.style.getPropertyValue("--h")) || 0;
+    const eye = parseFloat(document.querySelector("[data-walk]").dataset.eye) || 160;
+    return { center: y + h / 2, eye };
+  }, id);
+  const distForPitch = Math.max(stopDist, 60);
+  const pitchTo = Math.max(-12, Math.min(24,
+    (Math.atan2(aimPitch.eye - aimPitch.center, distForPitch) * 180) / Math.PI));
+  await aim(page, await bearingOf(), { pitch: +pitchTo.toFixed(1) });
   await park(page, 200);
   const last = await reachState(page, id);
   const onReach = last.reach.includes(id);
@@ -306,7 +330,18 @@ for (const t of targets) {
 
     const pressAt = Date.now();
     await pressBar(page);
-    await sleep(250);
+    const pressedAt = Date.now();
+    row.pressBarMs = pressedAt - pressAt;
+
+    /* Sample FIRST, then check, then keep sampling — nothing sleeps in front of the envelope.
+       Measured 2026-12-16 on the loaded box: one evaluate inside the envelope can take
+       seconds, and the old order (sleep 250 → checks → settle park → first sample) let that
+       starvation eat a demo's whole visible window — deckwall-jb's first loop sample landed
+       at 4.42 s, past its own fade-out, after the sample at 27 ms was still under the
+       painter's 2 cm opening gate. The record line is written synchronously by the press, so
+       the checks need no sleep of their own. */
+    let mid = await digestOf(page);
+    row.firstMidAtMs = Date.now() - pressAt;
     let s = await reachState(page, t.id);
     row.checks.say = s.record && s.record.text === say;
     row.checks.hold = !!(s.record && s.record.hold);
@@ -317,17 +352,23 @@ for (const t of targets) {
     }
 
     /* --- active window: wait for a genuinely changed rendered frame, not one arbitrary sample.
-       On the software renderer a single read can land between ticks, which falsely called the
-       vending can static. Keep polling only within this action's own visible envelope. --- */
-    await park(page, 180);
-    const visibleUntil = pressAt + hold * 1000 * 0.85;
-    let mid = await digestOf(page);
-    while (mid.hash === pre.hash && Date.now() < visibleUntil) {
-      await sleep(180);
+       Keep polling while the LANE says this press is live (`__demoAt` still set) — the page's
+       own word beats this machine's wall clock — with a wall-clock grace from the moment the
+       press resolved as the backstop for a demo that never clears. 50 ms between samples:
+       every sample is an evaluate anyway, and a shorter gap means more of them land inside
+       the envelope when the box stalls between them. --- */
+    const midUntil = pressedAt + hold * 1000 + 5000;
+    const trace = [];
+    while (mid.hash === pre.hash && Date.now() < midUntil) {
+      const probe = await reachState(page, t.id);
+      trace.push({ ms: Date.now() - pressAt, demoAt: probe.demoAt, quads: mid.n, hash: mid.hash });
+      if (!probe.demoAt) break;
+      await sleep(50);
       mid = await digestOf(page);
     }
     row.midHash = mid.hash;
     row.checks.animates = mid.hash !== pre.hash;
+    if (!row.checks.animates) row.midTrace = trace.slice(-20);
     const shotPath = `${outDir}/${t.page.replace(".html", "")}-${t.id}.png`;
     if (row.checks.animates) {
       // The first changed frame can be the leading edge of a ripple, before the scene has
@@ -346,10 +387,12 @@ for (const t of targets) {
        on the next batch, while each one alone passed twice). This gate's own rule is to ask the
        lane what it is doing rather than to sleep longer, so wait for the clear *state* inside the
        action's own grace window; a demo that never clears still fails, and fails on the state. */
-    const rest = hold * 1000 + 800 - (Date.now() - pressAt);
+    // Re-based on `pressedAt` (the moment the click resolved): a slow click must not eat the
+    // post window the way it used to eat the mid window (see the sample-first note above).
+    const rest = hold * 1000 + 800 - (Date.now() - pressedAt);
     if (rest > 0) await sleep(rest);
     s = await reachState(page, t.id);
-    const graceUntil = pressAt + hold * 1000 + 5000;
+    const graceUntil = pressedAt + hold * 1000 + 5000;
     while (!(s.record && s.record.text === "" && !s.record.hold && !s.demoAt) && Date.now() < graceUntil) {
       await sleep(200);
       s = await reachState(page, t.id);
