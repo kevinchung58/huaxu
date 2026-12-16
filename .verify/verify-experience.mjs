@@ -33,6 +33,11 @@ const getPage = async (file) => {
 };
 const qDigest = (p) => p.evaluate(() => {
   const w = document.querySelector("[data-walk]").__walk;
+  /* Same contract as verify-experience-demos' digestOf (round 76): drawQuads holds the last
+     *drawn* frame, and the lane's pump may be in its idle sleep when a state lands -- reading
+     without asking for a frame measured the machine's nap instead of the action (door-tt and
+     lift-cn each failed this way while their scenes changed under the gate's own feet). */
+  if (typeof w.draw === "function") w.draw();
   return JSON.stringify((w.drawQuads || []).map((q) => [q.mode, q.arg, q.world, q.uv, q.lit]).flat(5));
 });
 const canvasHash = (p) => p.evaluate(() => {

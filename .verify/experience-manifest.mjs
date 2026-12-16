@@ -78,7 +78,10 @@ export const STATE_TARGETS = [
   // The child rooms' own doors (round 79): each is inside its room, parting on a lit interior
   // and meeting again -- never a way out, so the walk in the aim's heading finds the press.
   { page: "rooms-shibuya.html", id: "door-sx", stop: 2, yaw: 89 },
-  { page: "rooms-tokyo-tower.html", id: "door-tt", stop: 2, yaw: 107.5 },
+  /* door-tt: stop 2 + 107.5 walked the body INTO the east wall (x326 inside 312..352) with the
+     leaves behind the camera -- both states culled, so the digest could not move. Stop 1 aims down
+     the lane: 15 steps land at (160,841) with the doorway and its leaves inside the frame. */
+  { page: "rooms-tokyo-tower.html", id: "door-tt", stop: 1, yaw: 61.4 },
   { page: "rooms-yufuin.html", id: "door-yf", stop: 0, yaw: -78.7 },
   { page: "rooms-nakasu.html", id: "door-nk", stop: 3, yaw: 134.1 },
 ];

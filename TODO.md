@@ -328,6 +328,44 @@ reach 不到就 `walkTo: true`）→ `tests/experience-inventory.test.cjs` 的 p
 **然後（mandate step 2-3）**：四頁 stopsheet 全尺寸重拍（`_stopsheet` + `?render=full`）＋真滑鼠／真觸控把每條
 迴路按一遍、看 world 變了什麼、看它 settle——病因按 T0 的格式釘到具體物件，修完重拍；循環到每頁「會讓人一直按」。
 
+### T9 — 可以坐的渡輪、可以玩的樂園（站主 2026-12-13 三問，active）
+
+站主：「門司港有做那個開門橋嗎？還有下關可以坐船過去欣賞？另外，加拿大瀑布那個你可能要規劃一下，
+因為旁邊有遊樂園，我建議遊樂園你乾脆真的做成遊樂園體驗的功能與整個裡面細節。你先全部計劃然後開始開工。」
+先收尾合併 PR #27（T8 stopsheet 逐格改到16/16 全綠），再開本項的新 PR。
+
+**Q1 答案＝已收，不重做**：開門橋在站上——`drawbridge-mj`（Blue Wing Moji：108.1 m 步道橋、1993 完工、
+南葉 24.1 m 纜繩繞塔柱、北葉 14 m 油壓、兩葉抬到約 60°、每日 10:00–16:00 六次各約 20 分鐘、四點為末班）。
+按模型演一次開合，`ship-mj` 港船同時穿過開口，`slot-wing` 服務門把整段演給走道，`verify-experience`
+釘「橋開了船沒穿過」＝紅。時刻與葉角寫在 hint 裡；2026-12 複查真實仍營運、仍六次。
+
+**Q2 ＝ WS-1（新）：坐船去下關。** 查證（2026-12，kanmon-kisen.co.jp/en/route/kanmon.html、NAVITIME）：
+門司港 ⇄ 下關唐戸 **関門汽船 Kanmon Ferry**，航程 **5 分鐘**、單程 **¥400**（小孩 ¥200）、日間約每 20 分鐘
+（06:15–21:50）、船上看 **關門橋與巌島**、唐戸下船旁邊就是**唐戶市場**。站上已畫航路本體：`pool-strait`
+（表邊出發跑過遠牆）與遠牆「同樣比例的海峽：下關岸、海峽ゆめタワー在左、關門橋在右」——缺的只是「坐過去」。
+
+**Q3 ＝ WS-2/3/4（新）：Niagara fun row 做成真的遊樂園**（fun row 就是站主說的「旁邊的遊樂園」，
+record 自己的框架是 Parkway＋Clifton Hill）。Round 58 已立：旋轉木馬（turn 26、十二馬、二十四扇地板）、
+跳樓機桅桿（20 m、環在頂站——hint 自首「靜止畫面是謊」）、哈哈鏡館（front＋states）、四個 midway 攤、
+甜品亭、入口門、三跨燈串、SkyWheel。站主要的「體驗的功能與整個裡面細節」＝能坐的設施、能玩的攤位遊戲、
+把四十米鋪面讀成樂園的全部細節。
+
+| WS | 做什麼 | 根據 | 迴路 |
+|---|---|---|---|
+| WS-1 渡輪 | `ferry-mj` 掛門司港碼頭：按了載訪客橫渡到遠牆下關岸的泊位再回來，一句 narrate 說完 5 分鐘／¥400／關門橋／唐戶市場；泊位邊一座無字售票亭 | 門司汽船時刻表票價（上引），2026-12 營運中 | `data-ride` 出／回兩腿 |
+| WS-2 能坐 | 跳樓機 `tower-mast` → ride（環爬到頂再放，hint 承認的謊按了才說真話）；旋轉木馬 → ride（坐在轉盤上一圈）；SkyWheel → ride（一整圈） | 樂園的本體是能坐；record 的 hint 已自首 | 三個 `data-ride` |
+| WS-3 遊戲 | midway-a..d ＋ sweets-kiosk 掛 `game`（氣球飛鏢、套圈、扯鈴、投瓶——挑 fun row 真有的），按了玩具在走道上開 | 複用 `kingyo`／`menya`／`rapids` 既有 game 分支（verify-games 23/23 的形） | 4–5 個 `data-game` |
+| WS-4 細節 | 入口門的售票亭＋轉門、設施前排隊柱、氣球、地圖牌、垃圾桶、爆米花／棉花糖攤面、獎品架 | 站主的「整個裡面細節」；一律無字（record 的 no-lettering 規則） | —（新 prop 全過 audit） |
+
+**機制先修（WS-1/2 的前提）**：`boardRide` 的 say 硬編碼在 incline 的句子上、回程點只認 `kind=incline`、
+UP 的落點要 `data-lane-floors` 在 rideTop 有層——新 ride 要 per-ride 的 `data-ride-say` 與
+`data-ride-home`（渡輪的對岸泊位、塔的塔底），渡輪對岸要一小塊 floor；`RIDE_T` 與 incline 的6秒要分開。
+
+**順序**：P1=WS-1 → P2=WS-2 → P3=WS-3 → P4=WS-4＋全量閘門。
+**每 phase 驗收**：manifest 補列＋`tests/experience-inventory` 數同步 → demos／experience／games 鼠觸綠 →
+verify-play 每頁 ≥3 → walk／geometry／clash／body／island／box／mirror／look／targets／press／collision →
+新 prop `audit-all STRICT` → 新 stop 的 stopsheet 全尺寸看過 → 站主自己按一遍（mandate step 2-3）。
+
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 
 - **現況**：自行車是全站初版（B／HUD 可切換、560 cm/s 由碰撞約束）。曾在真瀏覽器量過 1.5 s 位移 373 cm。

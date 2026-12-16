@@ -2940,7 +2940,7 @@ DISTRICTS = [
                      "like after the shutters of the shops beside it are down."},
             # Two big screens over the frontage, dark. A screen that could show a word would show
             # a word: they are lit panels by night and blank by rule.
-            {"id": "screen-sx-a", "demo": "screens", "kind": "sign", "x": 452, "z": 110, "y": 250, "ry": -90,
+            {"id": "screen-sx-a", "demo": "screens", "kind": "sign", "x": 432, "z": 110, "y": 250, "ry": -90,
              "w": 260, "h": 170, "d": 16, "liton": 0.8,
              "glow": [{"r": 150, "k": 0.2, "dy": 90, "out": 20,
                        "tint": "rgba(180,204,236,0.24)"}],
@@ -2948,7 +2948,7 @@ DISTRICTS = [
              "hint": "One of the big panels over the station's front, switched off at this hour. "
                      "It carries no picture because a panel here may not carry a word, an "
                      "advertisement or a face."},
-            {"id": "screen-sx-b", "demo": "screens", "kind": "sign", "x": 452, "z": 320, "y": 250, "ry": -90,
+            {"id": "screen-sx-b", "demo": "screens", "kind": "sign", "x": 432, "z": 320, "y": 250, "ry": -90,
              "w": 180, "h": 150, "d": 16, "liton": 0.82,
              "title": "The second screen, dark",
              "hint": "Its pair further along the fascia, also off. The rhythm of the panels is "
@@ -3101,9 +3101,9 @@ DISTRICTS = [
             # where the signal stands. Each view is authored -- the crossing and the city fill
             # stops 0 and 3, the walls fill 1 and 2.
             {"z": 60, "yaw": 0, "pitch": -3, "label": "the corner, the crossing past the kerb"},
-            {"z": 250, "yaw": 90, "pitch": -2, "label": "the station frontage and its dark screens"},
+            {"z": 250, "yaw": 90, "pitch": -15, "label": "the station frontage and its dark screen"},
             {"z": 470, "yaw": -90, "pitch": -2, "label": "the shuttered bays across the pavement"},
-            {"z": 640, "yaw": -60, "pitch": -4, "label": "the signal at the kerb, the crossing beyond"},
+            {"z": 640, "yaw": -85, "pitch": -4, "label": "the signal at the kerb, the crossing beyond"},
         ],
         # The way back: the same plate that opened this room, at Nakamise's west row.
         "exit": {"id": "door-back-sx", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
@@ -3160,7 +3160,7 @@ DISTRICTS = [
         "objects": [
             # The FootTown base: a glazed front on the east wall with its entrance and its lift
             # beside it -- the entrance cycles its states, the lift plays the descent.
-            {"id": "front-tt", "demo": "landmark", "kind": "front", "x": 350, "z": 100, "y": 0, "ry": -90,
+            {"id": "front-tt", "demo": "landmark", "kind": "front", "x": 332, "z": 100, "y": 0, "ry": -90,
              "w": 260, "h": 460, "d": 40, "awn": "#45506b", "liton": 0.74,
              "glow": [{"out": 40, "r": 230, "k": 0.36, "dy": 320,
                        "tint": "rgba(240,217,168,0.3)", "spill": 1.3}],
@@ -3169,7 +3169,7 @@ DISTRICTS = [
                      "the glass, the canvas over the walk. What a tower's own building shows "
                      "after the last train. Press to run the tower's own light: the bands take "
                      "the summer's white and give the orange back."},
-            {"id": "door-tt", "kind": "door", "x": 350, "z": 320, "y": 0, "ry": -90,
+            {"id": "door-tt", "kind": "door", "x": 320, "z": 320, "y": 0, "ry": -90,
              "w": 180, "h": 230, "d": 16, "leaf": "#46536e", "liton": 0.72,
              "title": "The doors at the foot of the tower",
              "hint": "The base building's doors, shut at this hour with the lobby lit behind "
@@ -3180,7 +3180,7 @@ DISTRICTS = [
                  {"say": "The doors meet again and the glass takes the park's dark back.",
                   "door": 0},
              ]},
-            {"id": "lift-tt", "kind": "door", "x": 350, "z": 500, "y": 0, "ry": -90,
+            {"id": "lift-tt", "kind": "door", "x": 320, "z": 500, "y": 0, "ry": -90,
              "w": 160, "h": 230, "d": 16, "leaf": "#55627e", "lift": True, "demo": "lift",
              "title": "The lift doors",
              "hint": "The tower's lift at the base, its doors on the pavement side. Press to "
@@ -3289,8 +3289,8 @@ DISTRICTS = [
         ],
         "stations": [
             {"z": 60, "yaw": 0, "pitch": -10, "label": "the tower from the park edge, banded to the mast"},
-            {"z": 260, "yaw": 90, "pitch": -4, "label": "the base building's doors and machines"},
-            {"z": 430, "yaw": -90, "pitch": -2, "label": "the park's trees and the bench between them"},
+            {"z": 260, "yaw": 55, "pitch": -4, "label": "the base building's doors and machines"},
+            {"z": 430, "yaw": -73, "pitch": -2, "label": "the park's tree by the wall"},
             {"z": 560, "yaw": 15, "pitch": -6, "label": "the foot of the tower over the roofs"},
         ],
         "exit": {"id": "door-back-tt", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
@@ -3492,9 +3492,9 @@ DISTRICTS = [
         ],
         "stations": [
             {"z": 60, "yaw": 0, "pitch": -2, "label": "the street running to the lake"},
-            {"z": 240, "yaw": 90, "pitch": -2, "label": "the shops with their shutters half up"},
-            {"z": 430, "yaw": -90, "pitch": -5, "label": "the spring's water at the wall's foot"},
-            {"z": 540, "yaw": 0, "pitch": -6, "label": "the lake's edge and the mountain over it"},
+            {"z": 240, "yaw": 135, "pitch": -2, "label": "a shop with its shutter half up"},
+            {"z": 430, "yaw": -90, "pitch": 14, "label": "the spring's water at the wall's foot"},
+            {"z": 540, "yaw": 0, "pitch": 7, "label": "the lake's edge and the mountain over it"},
         ],
         "exit": {"id": "door-back-yf", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
                  "w": 180, "h": 230, "d": 16, "leaf": "#4a4238",
@@ -3569,7 +3569,7 @@ DISTRICTS = [
                      "address in this room."},
             # The river buildings: a door with states and a lit machine, the room's `use` and
             # its second `try`.
-            {"id": "door-nk", "kind": "door", "x": 320, "z": 300, "y": 0, "ry": -90,
+            {"id": "door-nk", "kind": "door", "x": 290, "z": 300, "y": 0, "ry": -90,
              "w": 180, "h": 230, "d": 16, "leaf": "#3a4257", "liton": 0.74,
              "title": "The door to the walk's buildings",
              "hint": "The door in the river buildings' wall, shut at this hour with a landing "
@@ -3685,9 +3685,9 @@ DISTRICTS = [
         ],
         "stations": [
             {"z": 70, "yaw": 0, "pitch": -4, "label": "the walk running to the river"},
-            {"z": 260, "yaw": -90, "pitch": -2, "label": "the yatai with their lanterns up"},
-            {"z": 470, "yaw": 90, "pitch": -2, "label": "the buildings' doors and the machine"},
-            {"z": 610, "yaw": -25, "pitch": -6, "label": "the water's edge, the island of lights"},
+            {"z": 140, "yaw": -37, "pitch": -8, "label": "the yatai with their lanterns up"},
+            {"z": 470, "yaw": 148, "pitch": -2, "label": "the buildings' doors and the machine"},
+            {"z": 610, "yaw": 0, "pitch": 8, "label": "the water's edge, the island of lights"},
         ],
         "exit": {"id": "door-back-nk", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
                  "w": 180, "h": 230, "d": 16, "leaf": "#3a4257",
