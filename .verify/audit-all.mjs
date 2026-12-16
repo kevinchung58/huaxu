@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
    call: it runs itself once per page and fails if any page does. The battery's line says "eight
    pages"; until this, `ROOMS` unset meant `rooms-toronto.html` and nothing else, so the line that
    was listed as the audit of every prop was an audit of one page in eight. */
-const EIGHT = "street.html,rooms.html,rooms-fukuoka.html,rooms-toronto.html,rooms-niagara.html,rooms-goat.html,rooms-journey.html,rooms-cntower.html";
+const EIGHT = "street.html,rooms.html,rooms-fukuoka.html,rooms-toronto.html,rooms-niagara.html,rooms-goat.html,rooms-journey.html,rooms-cntower.html,rooms-shibuya.html,rooms-tokyo-tower.html,rooms-yufuin.html,rooms-nakasu.html";
 const WANTED = (process.env.ROOMS || EIGHT).split(",").map((r) => r.trim()).filter(Boolean);
 if (WANTED.length > 1) {
   const bad = [];

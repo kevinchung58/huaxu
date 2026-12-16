@@ -196,6 +196,17 @@ means something.
 every run. It reads `__walk.turnRate` now, at ±10 %. A tolerance has to be narrower than the distance
 to the value it replaced, or the gate cannot tell the two apart.
 
+**Walk, run and cycle are three published channels, not one.** `__walk.walkSpeed` is the calm walk
+(`SPEED = 165`), `__walk.maxSpeed` is the run ceiling (`SPEED × RUN`, `RUN = 1.55` → 256), and the
+bicycle cruise is `CYCLE_SPEED = 560`. When `RUN` changed from 1.25 to 1.55, the single `maxSpeed`
+channel silently carried the new run ceiling into two consumers that still assumed the old one:
+`verify-rooms-e2e`'s calm-walk assertion (`maxSpeed <= 210`, written for 165 × 1.25 = 206) went red
+at 256, and `walk-feel`'s `maxSpeed / 1.25` no longer named the walk speed. The cure is to name
+each channel once (`walkSpeed` alongside `maxSpeed`) and have every gate read the channel it means —
+a divisor copied from an old `RUN` is a second copy of the constant by another name. When any of
+`SPEED` / `RUN` / `CYCLE_SPEED` / `TURN_RATE` changes, `grep` for the old value across `js/`,
+`.verify/` and `tests/` before running anything.
+
 **A threshold in centimetres is a speed with a frame's length hidden inside it.** The corner assist in
 `moveStep` only helps when the press is nearly perpendicular to the face, and it asked for
 `|along| < 1.9` — 1.9 cm, which is exactly 115 cm/s at a 16.6 ms frame. But a step is not always a

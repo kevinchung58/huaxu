@@ -31,13 +31,19 @@ def wall_frames(d):
         # for a district whose walls are built rather than illustrated.
         if fr.get("wall") is False:
             continue
-        out.append({
+        obj = {
             "id": f'frame-{fr["id"]}',
             "kind": "poster frame",
             "x": fr["x"], "z": fr["z"], "y": fr["y"], "ry": fr["ry"],
             "title": fr["title"], "hint": fr["caption"],
             "img": fr["src"], "alt": fr["alt"], "frame": n,
-        })
+        }
+        # A plate can own a space (landmark-space §2): the scramble plate opens Shibuya's story
+        # the way a model prop does. `story_attr` only accepts a dict, so an absent key is a
+        # plain picture and a present one is the reel plus its enter action.
+        if isinstance(fr.get("story"), dict):
+            obj["story"] = fr["story"]
+        out.append(obj)
     return out
 
 

@@ -22,11 +22,11 @@ export const DEMO_TARGETS = [
   { page: "rooms-toronto.html", id: "boat-lake", stop: 0, yaw: -55, ambient: true },
   // journey
   { page: "rooms-journey.html", id: "portal-jb", stop: 1, yaw: 39 },
-  { page: "rooms-journey.html", id: "deckwall-jb", stop: 3, yaw: 0 },
+  { page: "rooms-journey.html", id: "deckwall-jb", stop: 3, yaw: 0, pitch: 16 },
   { page: "rooms-journey.html", id: "lift-jb", stop: 0, yaw: -4 },
   // goat -- channel-w answers at -175 (the falls-american mark must stay out of the pool)
   { page: "rooms-goat.html", id: "plunge-w", stop: 1, yaw: -9, pitch: 32, ambient: true },
-  { page: "rooms-goat.html", id: "channel-w", stop: 1, yaw: -90, ambient: true },
+  { page: "rooms-goat.html", id: "channel-w", stop: 1, yaw: -90, pitch: 32, ambient: true },
   { page: "rooms-goat.html", id: "luna-island", stop: 1, yaw: 180, ambient: true },
   // Moji's basin, the channel at the table edge, and the model drawbridge.
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
@@ -35,6 +35,27 @@ export const DEMO_TARGETS = [
   // The two moving rides on Niagara's fun row.
   { page: "rooms-niagara.html", id: "skywheel", stop: 6, yaw: 90, ambient: true },
   { page: "rooms-niagara.html", id: "carousel", stop: 8, yaw: 180, ambient: true },
+  // The four child rooms (round 79). Each heading is the bearing from the authored stop the
+  // record names; every one of these kinds answers in the look pool, so the park finds the
+  // reach without a walk. The signal's cycle and the lift's doors are the new shapes; the
+  // pools and the machines ride branches that already existed.
+  { page: "rooms-shibuya.html", id: "vend-sx", stop: 3, yaw: 92.9 },
+  { page: "rooms-shibuya.html", id: "signal-sx", stop: 3, yaw: -87.4, walkTo: true },
+  { page: "rooms-tokyo-tower.html", id: "lift-tt", stop: 2, yaw: 78.7, walkTo: true },
+  { page: "rooms-tokyo-tower.html", id: "vend-tt", stop: 0, yaw: -84.7 },
+  { page: "rooms-yufuin.html", id: "shopbay-yf-a", stop: 0, yaw: 68.2 },
+  { page: "rooms-yufuin.html", id: "pool-yf", stop: 2, yaw: -96.6 },
+  { page: "rooms-nakasu.html", id: "vend-nk", stop: 0, yaw: 80.4 },
+  { page: "rooms-nakasu.html", id: "pool-nk", stop: 3, yaw: 0 },
+  /* T8's four loops: the yatai answer in the look pool like the rows above; a screen on the
+     wall's line, a frontage at the tower's foot and the lake's mailbox walk the last segment
+     the way signal-sx and lift-tt already do. */
+  { page: "rooms-nakasu.html", id: "yatai-nk-a", stop: 1, yaw: -92.4 },
+  { page: "rooms-nakasu.html", id: "yatai-nk-b", stop: 2, yaw: -87.6 },
+  { page: "rooms-shibuya.html", id: "screen-sx-a", stop: 1, yaw: null, walkTo: true },
+  { page: "rooms-shibuya.html", id: "screen-sx-b", stop: 1, yaw: null, walkTo: true },
+  { page: "rooms-tokyo-tower.html", id: "front-tt", stop: 1, yaw: null, walkTo: true },
+  { page: "rooms-yufuin.html", id: "postbox-yf", stop: 1, yaw: null, walkTo: true },
 ];
 
 export const GAME_TARGETS = [
@@ -54,9 +75,19 @@ export const STATE_TARGETS = [
       { yaw: -52, key: "w", steps: 3 }] },
   { page: "rooms-cntower.html", id: "glassfloor-cn", stop: 2, yaw: -4 },
   { page: "rooms-cntower.html", id: "lift-skypod", stop: 3, yaw: -54, walk: true },
+  // The child rooms' own doors (round 79): each is inside its room, parting on a lit interior
+  // and meeting again -- never a way out, so the walk in the aim's heading finds the press.
+  { page: "rooms-shibuya.html", id: "door-sx", stop: 2, yaw: 89 },
+  /* door-tt: stop 2 + 107.5 walked the body INTO the east wall (x326 inside 312..352) with the
+     leaves behind the camera -- both states culled, so the digest could not move. Stop 1 aims down
+     the lane: 15 steps land at (160,841) with the doorway and its leaves inside the frame. */
+  { page: "rooms-tokyo-tower.html", id: "door-tt", stop: 1, yaw: 61.4 },
+  { page: "rooms-yufuin.html", id: "door-yf", stop: 0, yaw: -78.7 },
+  { page: "rooms-nakasu.html", id: "door-nk", stop: 3, yaw: 134.1 },
 ];
 
 export const EXPERIENCE_PAGES = [
   "street.html", "rooms.html", "rooms-toronto.html", "rooms-niagara.html",
   "rooms-journey.html", "rooms-cntower.html", "rooms-goat.html", "rooms-fukuoka.html",
+  "rooms-shibuya.html", "rooms-tokyo-tower.html", "rooms-yufuin.html", "rooms-nakasu.html",
 ];

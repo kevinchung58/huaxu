@@ -21,6 +21,10 @@ const PAGES = [
   "rooms-cntower.html",
   "rooms-goat.html",
   "rooms-fukuoka.html",
+  "rooms-shibuya.html",
+  "rooms-tokyo-tower.html",
+  "rooms-yufuin.html",
+  "rooms-nakasu.html",
 ];
 
 /* One pressable loop = a non-quiet button carrying a play verb:

@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const PAGES = [
   "street.html", "rooms.html", "rooms-toronto.html", "rooms-niagara.html",
   "rooms-journey.html", "rooms-cntower.html", "rooms-goat.html", "rooms-fukuoka.html",
+  "rooms-shibuya.html", "rooms-tokyo-tower.html", "rooms-yufuin.html", "rooms-nakasu.html",
 ];
 const playableTags = (html) => [...html.matchAll(/<button\b[^>]*class="[^"]*\bwalk-hit\b[^"]*"[^>]*>/g)]
   .map(([tag]) => {
@@ -27,7 +28,7 @@ test("experience manifest covers every generated playable target exactly once", 
     return playableTags(fs.readFileSync(page, "utf8"));
   });
   const key = ({ id, type }) => `${type}:${id}`;
-  assert.equal(planned.length, 32, "the expected experience inventory is explicit");
+  assert.equal(planned.length, 50, "the expected experience inventory is explicit");
   assert.equal(new Set(planned.map(key)).size, planned.length, "manifest has no duplicate target");
   assert.deepEqual(generated.map(key).sort(), planned.map(key).sort(),
     "every generated experience has a route and the manifest has no stale route");

@@ -1773,6 +1773,9 @@
      street's orange since round 2, which is a can-vending machine of no make in particular; the
      white is the object the sources describe, so the machine changed colour when its body did. */
   const PROP_TINT = { vending: "#e9eef4", noren: "#3d5c9a", shrine: "#8c4238",
+                      // Round 79: the crossing signal's casing reads as galvanised steel. The lamps
+                      // take colour from the branch, so only the metal needs a tint here.
+                      signal: "#5c6a80",
                       utility: "#4c5a76", poster: "#33435f", frame: "#2c3a56",
                       ac: "#6d7a90", crate: "#7a6248", bin: "#3f5a4a", bollard: "#8a8676",
                       steps: "#565f74", pipe: "#5c6a80", awning: "#8a3f3a", sign: "#2b3a56",
@@ -1871,6 +1874,9 @@
                   hall: "markethall",
                   // Nakamise's own (round 32): a bay of the 1925 shop rows, and Kaminarimon.
                   shopbay: "shopbay", gate: "gate",
+                  // Round 79: Shibuya's crossing signal — a pole, a head of vehicle lamps and the
+                  // crossing's own panel — is a shape of its own, not a box with lights on it.
+                  signal: "signal",
                   // Round 33: posts and parapets are boxes of their own material; a tunnel's
                   // mouth is its reveal round an opening the wall's `open` band leaves.
                   parapet: "box", deckwall: "box", portal: "portal",
@@ -2391,6 +2397,26 @@
       + "one pulse of the current, and still." },
     mist: { hold: 4.0, say: "Mist lifts off the island's crown and thins — the moonbow's own weather, "
       + "with no moon to throw it." },
+    /* The four child spaces' own demonstrations (their records). Every row rides a branch that
+       already existed except the crossing's signal — that one is a shape of its own, written with
+       the row — and hold is the branch's window plus half a second, the rule the rows keep. */
+    signal: { hold: 6.5, say: "The crossing's signals change: the vehicle lamps run their cycle and "
+      + "the crossing's own panel comes up green — the minute the light gives the crossing, played once." },
+    lift: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down to this landing, "
+      + "holds for a breath, and the doors meet again." },
+    spring: { hold: 4.5, say: "The spring comes up under the water: rings leave the vent, widen, "
+      + "and are gone — the ground's own warmth, played once." },
+    shopup: { hold: 6.5, say: "The shutter goes up on the morning street — the town waking, played "
+      + "once — and comes down again behind the light." },
+    river: { hold: 4.5, say: "One wake crosses the Naka: rings run out from under the walk, widen "
+      + "across the dark, and the water is still again." },
+    yatai: { hold: 6.5, say: "The yatai opens for the night: the lamp over the counter comes up, "
+      + "the canvas lifts, and the steam goes off the griddle — the stall's own hour, played once." },
+    screens: { hold: 6.5, say: "The two screens wake together: bands of light run the length of "
+      + "the glass, hold, and go back to the dark the frontage keeps — the wall's minute, wordless." },
+    landmark: { hold: 6.5, say: "The tower's own light runs its cycle: the bands leave the "
+      + "landmark's orange for the summer's cool white, the decks come up with them, and the "
+      + "orange takes the tower back." },
   };
   let hourPref = "day";
   let hourPhaseSet = 0.5;
@@ -2598,6 +2624,18 @@
                       ZERO8, "flat", dayC("#c9d8f2", 0.12), null);
       if (cap) { cap.air = 0.14; cap.lit = 0.5; cap.day = false; }
     }
+    /* front-tt's demonstration is the tower's own: the press lives on the base building, but the
+       bands above it are what the visitor came to see — the landmark's orange leaves for the
+       summer's cool white, the decks come up with it, and the orange takes the tower back. The
+       clock is front-tt's, so pressing the frontage runs the tower from any stop where it stands
+       in frame; with no press every colour below is the record's own. */
+    const ttLead = meta.find((p) => p.el && p.el.dataset.demo === "landmark" && p.el.__demoAt);
+    const ttT = ttLead ? (performance.now() - ttLead.el.__demoAt) / 1000 : -1;
+    const ttK = ttT < 0 ? 0
+      : ttT < 1.0 ? ttT / 1.0
+      : ttT < 5.4 ? 1
+      : Math.max(0, (6.5 - ttT) / 1.1);
+    const bandC = (c, cool) => (ttK > 0 ? blendHex(c, cool, ttK) : c);
     const tw = bd.tower;
     if (tw) {
       const taper = (y) => tw.half * (1 - (y / tw.top) * 0.84);
@@ -2608,19 +2646,20 @@
         const y0 = cuts[i], y1 = cuts[i + 1];
         const q = add(C, [[tw.x - taper(y0), y0, tw.z], [tw.x + taper(y0), y0, tw.z],
                           [tw.x + taper(y1), y1, tw.z], [tw.x - taper(y1), y1, tw.z]],
-                      ZERO8, "flat", i % 2 ? "#c9613a" : "#e8e2d4", null);
+                      ZERO8, "flat",
+                      i % 2 ? bandC("#c9613a", "#e9edf2") : bandC("#e8e2d4", "#cfd9e4"), null);
         if (q) { q.air = 0.1; q.lit = 0.62; }
       }
       const mast = add(C, [[tw.x - 18, tw.top, tw.z], [tw.x + 18, tw.top, tw.z],
                            [tw.x + 6, tw.mast, tw.z], [tw.x - 6, tw.mast, tw.z]],
-                       ZERO8, "flat", "#d8d2c4", null);
+                       ZERO8, "flat", bandC("#d8d2c4", "#eef3f8"), null);
       if (mast) mast.air = 0.1;
       (tw.decks || []).forEach((dy) => {
         const w = taper(dy) * 1.5;
         const deck = add(C, [[tw.x - w, dy, tw.z], [tw.x + w, dy, tw.z],
                              [tw.x + w, dy + 90, tw.z], [tw.x - w, dy + 90, tw.z]],
-                         ZERO8, "flat", "#f0d9a8", null);
-        if (deck) { deck.air = 0.06; deck.lit = 0.9; }
+                         ZERO8, "flat", bandC("#f0d9a8", "#e8f0ff"), null);
+        if (deck) { deck.air = 0.06; deck.lit = 0.9 + ttK * 0.25; }
       });
     }
     /* Hōzōmon and the five-storey pagoda at the head of Nakamise (round 32; TODO §0n). The gate is
@@ -4008,9 +4047,39 @@
         const ez = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
         const NL = m.liton ? NIGHT() * ez((np - (m.liton - 0.7) / 0.6) / 0.05) : NIGHT();
         // the face: a plate lit from within after dark, and a painted board by day
+        /* Shibuya's two video walls wake together. Whichever of the pair was pressed carries the
+           clock; screen-b runs half a second behind screen-a, so the pair moves as one frontage
+           and not as two televisions. What a video wall shows here is light: bands sweep the
+           glass in the panel's own colours and the face itself comes up cool behind them — no
+           lettering, because what this wall says at street level is colour, not words. The clock
+           is the press's, so the wall runs the same under prefers-reduced-motion, and with no
+           press every term is the static face. */
+        const scrLead = meta.find((p) => p.el && p.el.dataset.demo === "screens" && p.el.__demoAt);
+        const scrT = scrLead ? (performance.now() - scrLead.el.__demoAt) / 1000 : -1;
+        const scrK = scrT < 0 ? 0
+          : scrT < 0.9 ? scrT / 0.9
+          : scrT < 5.4 ? 1
+          : Math.max(0, (6.5 - scrT) / 1.1);
+        const scrU = Math.max(0, scrT - (m.id === "screen-sx-b" ? 0.5 : 0));
+        const faceBase = scrK > 0
+          ? blendHex(blendHex(base, "#ffe0a8", NL * 0.82), "#8fb8ff", scrK * 0.55)
+          : blendHex(base, "#ffe0a8", NL * 0.82);
         const platq = Q([P(-half, dep, y0), P(half, dep, y0), P(half, dep, y1), P(-half, dep, y1)],
-          blendHex(base, "#ffe0a8", NL * 0.82), 0.66 + 0.78 * NL, true);
+          faceBase, 0.66 + 0.78 * NL + scrK * 0.5, true);
         if (platq) platq.self = NL;          // as far up as its own phase says, and no further
+        if (scrK > 0) {
+          const BANDS = ["#7db8ff", "#b48cff", "#59d8c6"];
+          for (let b = 0; b < 3; b++) {
+            const u = ((scrU * 0.55 + b * 0.37) % 1);      // the band's place across the face
+            const cx = -half + u * (2 * half);
+            const bw = half * 0.55;
+            const x0 = Math.max(-half, cx - bw / 2), x1 = Math.min(half, cx + bw / 2);
+            if (x1 <= x0) continue;
+            Q([P(x0, dep + 1, y0 + 4), P(x1, dep + 1, y0 + 4),
+               P(x1, dep + 1, y1 - 4), P(x0, dep + 1, y1 - 4)],
+              BANDS[b], 1.1 + 0.5 * scrK, true);
+          }
+        }
         // the frame: a lip round the face, so the board is joinery and not a rectangle of colour
         Q([P(-half - 4, dep + 2, y1 - 10), P(half + 4, dep + 2, y1 - 10),
            P(half + 4, dep + 2, y1 + 4), P(-half - 4, dep + 2, y1 + 4)], mix(base, 0.16), lit);
@@ -4456,6 +4525,16 @@
           if (q) { q.lit = l; if (air !== undefined) q.air = air; drawn.push(q); }
           return q;
         };
+        /* The landmark's own demonstration reaches the tower's foot: this face answers the bands
+           above it — the blade, the fascia and the canvas take the summer's cool light and give
+           it back, on the press's clock — so the loop reads for a visitor pressed close to the
+           wall with the tower itself out of frame. front-tt only; a front with no press is the
+           static shopfront below. */
+        const dAt = m.el && m.el.__demoAt ? (performance.now() - m.el.__demoAt) / 1000 : -1;
+        const lmK = m.el && m.el.dataset.demo === "landmark" ? (dAt < 0 ? 0
+          : dAt < 1.0 ? dAt / 1.0
+          : dAt < 5.4 ? 1
+          : Math.max(0, (6.5 - dAt) / 1.1)) : 0;
         const upp = S && S.shut !== undefined ? S.shut : 0;
         const yA = m.h * 0.8;                       // the head of the unit's own wall
         /* The shop's own evening. `liton` is "the phase at which this prop's own windows come up"
@@ -4569,7 +4648,7 @@
                 [m.z * DPM - half * DPM, 0, m.z * DPM + half * DPM, 0,
                  m.z * DPM + half * DPM, -(yA - 4) * DPM, m.z * DPM - half * DPM, -(yA - 4) * DPM],
                 "pat", PATS.shutter);
-            if (blade) { blade.lit = lit * 1.05; drawn.push(blade); }
+            if (blade) { blade.lit = lit * (1.05 + lmK * 0.55); drawn.push(blade); }
             // Round 64: a closed unit was a blade and nothing else -- no returns, no hood, so the
             // shut shops on the strip read as a flat band of corrugation. The hood over the blade
             // and the two reveals at its ends are what make it a closed shopfront.
@@ -4586,8 +4665,10 @@
           /* Canvas and board keep a low `lit`: the sun is already adding its share on a day page,
              and a saturated cloth at lit 1.1 washes to pastel — the first awnings did. */
           Q([P(-half - 4, 4, yA), P(half + 4, 4, yA), P(half + 4, 4, m.h), P(-half - 4, 4, m.h)],
-            m.fascia || "#b9ac8e", lit * 0.88);
-          Q([P(-half, 10, yA), P(half, 10, yA), P(half, out, yB), P(-half, out, yB)], m.awn, lit * 0.78);
+            lmK > 0 ? blendHex(m.fascia || "#b9ac8e", "#cfe4ff", lmK * 0.5) : (m.fascia || "#b9ac8e"),
+            lit * (0.88 + lmK * 0.3));
+          Q([P(-half, 10, yA), P(half, 10, yA), P(half, out, yB), P(-half, out, yB)],
+            lmK > 0 ? blendHex(m.awn, "#9fc4ff", lmK * 0.45) : m.awn, lit * 0.78);
           // Stripes along the slope: a plain canvas reads as a lid, a striped one reads as a market.
           for (let i = 0; i < 6; i += 2) {
             const u0 = -half + (i / 6) * 2 * half, u1 = -half + ((i + 1) / 6) * 2 * half;
@@ -4742,6 +4823,58 @@
                                     P(u + s * pw, v0, yE)], "#922c22", lit * 0.85));
           Q([P(u - pw, v1, ySt), P(u + pw, v1, ySt), P(u + pw, v1, yE), P(u - pw, v1, yE)], "#b8392b", lit);
         });
+      } else if (shape === "signal") {
+        /* Shibuya's crossing signal (round 79, the child room's own shape): a pole, a head with
+           the three vehicle lamps stacked the way a crossing's are, and the crossing's own panel
+           under them. Idle it holds the traffic — red up, the other two dark, the panel dark —
+           and the demonstration runs the cycle once on the record's window: green through, amber,
+           red, the crossing's minute on green, then everything back to held. Both faces of the
+           head carry the lamps, so the post reads from either direction down the lane. No route,
+           no lettering, no name: a crossing is drawn, not a network. */
+        const along = Math.abs(m.ry) > 45;
+        const dir = along ? (m.x < 0 ? 1 : -1) : (m.z < 0 ? -1 : 1);
+        const P = (u, y, v) => (along ? [m.x + dir * v, y, m.z + u] : [m.x + u, y, m.z + dir * v]);
+        const Q = (pts, col, l) => {
+          const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; drawn.push(q); }
+        };
+        const dAt = m.el && m.el.__demoAt;
+        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const cyc = dt >= 0 && dt < 6;                 // 6 s of the row's 6.5, then held again
+        const veh = cyc ? (dt < 0.8 ? "g" : dt < 1.2 ? "a" : "r") : "r";   // held: red up
+        const ped = cyc && dt >= 1.2 && dt < 5.4;      // the crossing's own minute
+        const LAMP = { r: ["#ff5346", 1.55], a: ["#ffb347", 1.45], g: ["#4ade80", 1.55],
+                       off: ["#241d22", 0.18] };
+        const poleH = m.h * 0.64, headH = m.h - poleH;
+        // The pole: two faces of steel standing on the pavement's own line.
+        Q([P(-5, m.y, 0), P(5, m.y, 0), P(5, m.y + poleH, 0), P(-5, m.y + poleH, 0)],
+          mix(base, -0.08), lit * 0.92);
+        Q([P(0, m.y, -5), P(0, m.y, 5), P(0, m.y + poleH, 5), P(0, m.y + poleH, -5)],
+          mix(base, -0.3), lit * 0.76);
+        const hw = m.w / 2, dz = m.d / 2;
+        [-1, 1].forEach((s) => {
+          const face = s * (dz + 0.6);
+          // the casing's face, then the lamps a half-centimetre proud of it
+          Q([P(-hw, m.y + poleH, s * dz), P(hw, m.y + poleH, s * dz),
+             P(hw, m.y + m.h, s * dz), P(-hw, m.y + m.h, s * dz)], mix(base, -0.42), lit * 0.7);
+          // three vehicle lamps, red up: an octagon reads as a lens at this size, a square as a panel
+          [["r", 0.85], ["a", 0.64], ["g", 0.43]].forEach(([k, f]) => {
+            const cy = m.y + poleH + headH * f, R = 8, on = veh === k;
+            const oct = [];
+            for (let i = 0; i < 8; i++) {
+              const ang = (i + 0.5) * Math.PI / 4;   // not `a`: that name is the yaw helper at top level
+              oct.push(P(Math.cos(ang) * R, cy + Math.sin(ang) * R, face));
+            }
+            Q(oct, on ? LAMP[k][0] : LAMP.off[0], on ? LAMP[k][1] : LAMP.off[1]);
+          });
+          // the crossing's own panel under the lamps: dark held, green for its minute
+          const py = m.y + poleH + headH * 0.15;
+          Q([P(-11, py - 8, face), P(11, py - 8, face), P(11, py + 8, face), P(-11, py + 8, face)],
+            ped ? "#3ddc84" : "#1b2430", ped ? 1.55 : 0.22);
+        });
+        // the cap over the head, so the box reads closed from a stop's higher eye
+        Q([P(-hw, m.y + m.h, -dz), P(hw, m.y + m.h, -dz), P(hw, m.y + m.h, dz), P(-hw, m.y + m.h, dz)],
+          mix(base, -0.2), lit * 0.84);
       } else if (shape === "gate") {
         /* Kaminarimon from inside the precinct (round 32): the gate the lane is entered through and
            left by, 11.7 m tall and 11.4 m wide (Sensō-ji; Wikipedia). Its passage carries the great
@@ -6205,15 +6338,19 @@
                               [m.x + m.w * 0.2 + drift, m.y + 2, m.z - m.d * 0.1], [m.x - m.w * 0.1 + drift, m.y + 2, m.z - m.d * 0.1]],
                           ZERO8, "flat", "rgba(214,230,244,0.7)");
         if (sheen) { sheen.lit = 1.1; drawn.push(sheen); }
-        // A pressed basin answers: the stone rings expand once and are gone — the pool branch
-        // keeps no state of its own, so a demonstration that never ends would be an animation
-        // pretending to be a fact. 2.5 s, both banks, the wake's own pale colour.
+        // A pressed basin answers: the stone rings expand and are gone — the pool branch keeps
+        // no state of its own, so a demonstration that never ends would be an animation pretending
+        // to be a fact. Both banks, the wake's own pale colour. Three waves run just under four
+        // seconds: the demos gate's press chain (click, bar, aim, first screenshot) can land its
+        // baseline sample two to three seconds in, and a pool whose rings had already died reads
+        // as a frame that never changed. Everything is gone by 3.9 s — well before the gate's
+        // settle sample at 4.1 s asks the pool to be back at rest.
         {
           const dAt = m.el && m.el.__demoAt;
           if (dAt) {
             const dt = (performance.now() - dAt) / 1000;
-            if (dt >= 0 && dt < 2.5) {
-              [[0.0, 0.5], [0.9, 0.32]].forEach(([lag, a]) => {
+            if (dt >= 0 && dt < 3.9) {
+              [[0.0, 0.5], [1.1, 0.42], [2.3, 0.36]].forEach(([lag, a]) => {
                 const k = (dt - lag) / 1.6;
                 if (k < 0 || k > 1) return;
                 const u = m.w * 0.46 * k;
@@ -6439,7 +6576,16 @@
           /* A harbour boat on the basin, using the openings the way the boats do: out through the
              mouth on one opening and back in on the next. Between openings it lies where its last
              run left it, and by evening, six runs later, it is home. The big ships are not here:
-             they keep to the strait, which the backdrop carries. */
+             they keep to the strait, which the backdrop carries.
+
+             Round 87: the boat is authored at 30 x 7.5 cm on a table 7 m wide, so a visitor
+             holding the bridge at 3 m sees it about thirteen pixels long -- and at the hall's
+             scale that is right and unreadable at once. A pressed model is still being *shown*
+             the thing, so while the demonstration runs the boat keeps its own berth and draws
+             at READABLE x on the model's own scale; when the leaves come down it goes back.
+             The paint is what changes, never the story: the run, the opening and the clock are
+             untouched, so `verify-experience`'s hull positions stay the measurements they were. */
+          const READABLE = demoAt ? 2.2 : 1;
           const half = (m.run || 80) / 2;
           let s;
           if (win >= 0 && into > RISE && into < WIN - RISE) {
@@ -6452,7 +6598,8 @@
           // Idle ship traffic rests in reduced-motion mode, but an explicit bridge demonstration
           // still leaves the visitor with the visible result: the boat has taken the opening.
           if (!ease) s = demoAt ? half : -half;
-          const hw = m.w / 2, hd = m.d / 2, h = m.h, y0 = m.y;
+          const hw = (m.w / 2) * READABLE, hd = (m.d / 2) * Math.min(READABLE, 1.3),
+                h = m.h * Math.min(READABLE, 1.15), y0 = m.y;
           const B = (u, y, v) => PT(u + s, y, v);
           const Qs = (pts, col, l) => {
             const q = add(C, pts, ZERO8, "flat", col);
@@ -7428,6 +7575,15 @@
         const along = Math.abs(m.ry) > 45;
         const dir = along ? (m.x < 0 ? 1 : -1) : -1;
         const P = (u, v, y) => (along ? [m.x + dir * v, m.y + y, m.z + u] : [m.x + u, m.y + y, m.z + dir * v]);
+        /* The yatai's own demonstration: the stall opens for the night and shuts again on the
+           record's 6.5 s window. dAt is the press's clock, not the frame's, so it runs under
+           prefers-reduced-motion too — the demos gate presses there — and with no press every
+           term below is exactly the static stall. */
+        const dAt = m.el && m.el.__demoAt ? (performance.now() - m.el.__demoAt) / 1000 : -1;
+        const openK = dAt < 0 ? 0
+          : dAt < 1.1 ? dAt / 1.1
+          : dAt < 5.3 ? 1
+          : Math.max(0, (6.5 - dAt) / 1.2);
         const hw = m.w / 2;
         // A low counter carries the goods; open posts and a dark rear display leave the stall
         // visibly open beneath its canvas instead of filling that space with a wooden box.
@@ -7445,7 +7601,7 @@
         const counterTop = add(C, [P(-hw * 0.46, m.d * 0.45, topY), P(hw * 0.46, m.d * 0.45, topY),
                                    P(hw * 0.46, -m.d * 0.35, topY), P(-hw * 0.46, -m.d * 0.35, topY)],
                                ZERO8, "flat", "#9b8060");
-        if (counterTop) { counterTop.lit = lit * 1.05; drawn.push(counterTop); }
+        if (counterTop) { counterTop.lit = lit * (1.05 + openK * 0.4); drawn.push(counterTop); }
         const postColour = mix("#694a33", -0.02);
         [-hw * 0.44, hw * 0.44].forEach((u) => [-m.d * 0.37, m.d * 0.37].forEach((v) => {
           const px = along ? m.x + dir * v : m.x + u;
@@ -7461,21 +7617,27 @@
         const rear = add(C, [P(-hw * 0.40, -m.d * 0.28, topY), P(hw * 0.40, -m.d * 0.28, topY),
                              P(hw * 0.40, -m.d * 0.28, m.h * 0.62),
                              P(-hw * 0.40, -m.d * 0.28, m.h * 0.62)],
-                         ZERO8, "flat", "#382d27");
-        if (rear) { rear.lit = lit * 0.62; drawn.push(rear); }
+                         ZERO8, "flat", openK > 0 ? mix("#382d27", openK * 0.3) : "#382d27");
+        if (rear) { rear.lit = lit * (0.62 + openK * 0.55); drawn.push(rear); }
         /* The awning is the biggest thing on a stall and canvas on a frame is the only part of a
            stall that can move, so it is the awning that moves: each panel's front edge lifts and
            falls out of step with its neighbours, and the valance hangs off whatever the edge is
            doing. A thin strip of rippling cloth under a rigid awning -- which was the first attempt
            -- measured 1.6% of the stall, because it was 1.6% of the stall. */
         const n = 6;
-        const edge = (i) => (ease ? Math.sin(T * 1.7 + i * 0.9 + m.z * 0.02) * 5.5 : 0);
+        /* The swell: under ease the canvas breathes on the frame clock; during a demonstration
+           (reduce or not) it lifts once on the press's own clock and settles back, so opening the
+           stall is an event the reduced-motion visitor still sees. */
+        const swell = (ph) => (ease ? Math.sin(T * 1.7 + ph + m.z * 0.02)
+          : (openK > 0 ? Math.sin(openK * Math.PI) : 0));
+        const edge = (i) => swell(i * 0.9) * 5.5 * (1 + openK * 0.9);
         /* Canvas moving under light changes colour, and it is the base colour that has to change.
            `lit` only lays a warm wash over an unchanged base, and that wash is gated at lit > 0.55 --
            which in a dim hall the stalls never clear, so the first attempt swung `lit` by a quarter
            and moved nothing: mean pixel change 2 out of 765, a still photograph. `mix` shifts the
            colour itself toward light or shade with no gate. */
-        const shim = (i) => (ease ? 0.24 * Math.sin(T * 2.1 + i * 0.9 + m.z * 0.02) : 0);
+        const shim = (i) => (ease ? 0.24 * Math.sin(T * 2.1 + i * 0.9 + m.z * 0.02)
+          : (openK > 0 ? 0.24 * Math.sin(openK * Math.PI * 2 + i * 1.3) : 0));
         for (let i = 0; i < n; i++) {
           const a0 = (i / n) * m.w - hw, a1 = ((i + 1) / n) * m.w - hw - 1.5;
           const q = add(C, [P(a0, m.d * 0.5, m.h * 0.68 + edge(i)),
@@ -7496,10 +7658,13 @@
                         ZERO8, "flat", mix(i % 2 ? "#a03832" : "#d6cdba", -shim(i + 1)));
           if (v) { v.lit = lit * 1.1; drawn.push(v); }
         }
-        // Steam off the produce: two thin quads that rise and thin out on the frame clock.
+        // Steam off the produce: two thin quads that rise and thin out — on the frame clock when
+        // the scene may move, and on the press's clock during a demonstration, so the griddle
+        // throws its own steam even for a visitor who has asked for less motion.
         for (let j = 0; j < 2; j++) {
-          const ph = ease ? (T * 0.35 + j * 0.5) % 1 : 0.3;
-          const sy = m.h * 0.38 + ph * 18, sa = (1 - ph) * 0.16;
+          const ph = dAt >= 0 ? (dAt * 0.45 + j * 0.5) % 1
+            : (ease ? (T * 0.35 + j * 0.5) % 1 : 0.3);
+          const sy = m.h * 0.38 + ph * (18 + openK * 14), sa = (1 - ph) * (0.16 + openK * 0.3);
           const sx = (j ? 0.3 : -0.3) * hw;
           const q = add(C, [P(sx - 3, m.d * 0.16, sy), P(sx + 3, m.d * 0.16, sy),
                             P(sx + 3, m.d * 0.16, sy + 7), P(sx - 3, m.d * 0.16, sy + 7)],
@@ -7526,7 +7691,7 @@
                         new Array(10).fill(0), "flat", col);
           if (q) { q.lit = lit * 1.15; drawn.push(q); }
         });
-        const fl = (0.75 + (ease ? 0.1 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(2);
+        const fl = (0.75 + openK * 0.25 + (ease ? 0.1 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(2);
         const lampq = add(C, [P(-7, m.d * 0.42, m.h * 0.58), P(7, m.d * 0.42, m.h * 0.58),
                               P(7, m.d * 0.42, m.h * 0.66), P(-7, m.d * 0.42, m.h * 0.66)],
                           ZERO8, "flat", `rgba(255,196,120,${fl})`);
@@ -7537,7 +7702,7 @@
         const glow = add(C, [P(-hw * 0.88, m.d * 0.32, m.h * 0.2), P(hw * 0.88, m.d * 0.32, m.h * 0.2),
                              P(hw * 0.88, m.d * 0.32, m.h * 0.62), P(-hw * 0.88, m.d * 0.32, m.h * 0.62)],
                          ZERO8, "flat",
-                         `rgba(255,188,116,${(0.16 + (ease ? 0.15 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(3)})`);
+                         `rgba(255,188,116,${(0.16 + openK * 0.36 + (ease ? 0.15 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(3)})`);
         if (glow) { glow.lit = 1.45; glow.nolite = true; drawn.push(glow); }
       } else if (shape === "markethall") {
         /* St. Lawrence Market South, as it stands (round 32 correction; sources in TODO §0n). The
@@ -9345,6 +9510,11 @@
                    // dividing position deltas by wall-clock, which renderer clamps (0.12 s/frame)
                    // and swiftshader cadence (0.3-1.2 s/frame) distort in opposite directions
                    get velocity() { return Math.hypot(vx, vd); },
+                   /* Walk speed and run max are two channels, not one: `walkSpeed` is the calm
+                      walk (SPEED) a gate asserts against, `maxSpeed` is the run ceiling
+                      (SPEED*RUN). Collapsing them into one number is what let RUN's change
+                      (1.25 -> 1.55) silently break the calm-walk assertion downstream. */
+                   get walkSpeed() { return SPEED; },
                    get maxSpeed() { return SPEED * RUN; }, get turnRate() { return TURN_RATE; },
                    get renderer() { return threeRenderer ? "three" : "off"; },
                    // the governor's own numbers, so a gate can assert motion and a report can say
@@ -9604,7 +9774,12 @@
       `<figcaption>${f.title} — ${f.caption}</figcaption></figure>`).join("");
     setFrames();
     if (enterBtn) { enterBtn.hidden = !st.space; if (st.space) enterBtn.href = st.space; }
-    return openRail(0, trigger, false);
+    /* A story hung on a frame opens on that frame: the reel the story carries starts where the
+       prop sits in the hall's own list (`data-frame`), which is what "the plate opens at the frame
+       you were standing in front of" means now that the frame's press runs its story first. A
+       story hung on a model or a landmark carries no index and opens at its own beginning. */
+    const at = Number(trigger && trigger.dataset.frame);
+    return openRail(Number.isFinite(at) ? Math.min(at, st.frames.length - 1) : 0, trigger, false);
   };
   const openDistrictRail = (n, trigger) => {
     if (railEl && railEl.innerHTML !== homeReel) { railEl.innerHTML = homeReel; setFrames(); }

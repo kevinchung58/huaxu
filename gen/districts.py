@@ -6,7 +6,7 @@ stops and its frames. Split out of `_gen_html.py` in round 78 and proven byte-id
 emitted pages; the entry point is `_gen_html.py`.
 """
 from gen.site import ROOM_BY_ID
-from gen.world import JOURNEY_FRAME, LaneFrame, MOJI_BLOCKS, MOJI_STRAIT, MOJI_TOWER_DEPTH_M, MOJI_TOWER_FLOORS, MOJI_TOWER_FOOTPRINT, MOJI_TOWER_HEIGHT_M, MOJI_TOWER_OBSERVATION_M, MOJI_TOWER_SCALE, MOJI_TOWER_WIDTH_M, NAKAMISE_BAYS, NAKAMISE_DRESSING, NAKAMISE_LAMPS, NAKAMISE_SURFACES, NIAGARA_SKY, NIAGARA_STORY, TOKYO_SKY, TORONTO_SKY, TOWER_STORY, Z_SCALE, _moji_massing, goat_world, journey_world, niagara_parapet_bands, niagara_world, toronto_world
+from gen.world import JOURNEY_FRAME, LaneFrame, MOJI_BLOCKS, MOJI_STRAIT, MOJI_TOWER_DEPTH_M, MOJI_TOWER_FLOORS, MOJI_TOWER_FOOTPRINT, MOJI_TOWER_HEIGHT_M, MOJI_TOWER_OBSERVATION_M, MOJI_TOWER_SCALE, MOJI_TOWER_WIDTH_M, NAKAMISE_BAYS, NAKAMISE_DRESSING, NAKAMISE_LAMPS, NAKAMISE_SURFACES, NAKASU_STORY, NIAGARA_SKY, NIAGARA_STORY, SHIBUYA_STORY, TOKYO_SKY, TOKYO_TOWER_STORY, TORONTO_SKY, TOWER_STORY, YUFUIN_STORY, Z_SCALE, _moji_massing, goat_world, journey_world, niagara_parapet_bands, niagara_world, toronto_world
 DISTRICTS = [
     {
         # The hub. The street is the site's own ground — it names no city, carries no lettering, and
@@ -582,13 +582,18 @@ DISTRICTS = [
              "alt": "Illustration of a wide pedestrian scramble crossing at night, its stripes "
                     "running every way under tall lit buildings.",
              "caption": "Shibuya's crossing, drawn: another Tokyo, hung as a plate. It is not on "
-                        "this street and the street does not pretend it is."},
+                        "this street and the street does not pretend it is.",
+             # The plate owns the crossing (landmark-space §2): pressing it opens the story of the
+             # space it depicts, and the rail's enter action walks into rooms-shibuya.html.
+             "story": SHIBUYA_STORY},
             {"id": "tower", "src": "IMG/tokyo-tower.jpg", "x": -295, "z": 897, "y": 96, "ry": 90,
              "title": "The tower at dusk",
              "alt": "Illustration of a red and white lattice tower against a dusk sky over low "
                     "rooftops.",
              "caption": "The tower at dusk, drawn. It stands in Shiba, kilometres south of here, "
-                        "and no window on this street looks at it."},
+                        "and no window on this street looks at it.",
+             # Same contract for the tower plate: the story first, the space beside it in the rail.
+             "story": TOKYO_TOWER_STORY},
             {"id": "poster-lantern", "src": "IMG/tokyo-poster-lantern.jpg", "x": 295, "z": 145, "y": 96,
              "ry": -90,
              "title": "The paper lantern",
@@ -928,7 +933,11 @@ DISTRICTS = [
              "glow": [{"r": 36, "k": 0.5, "dy": 4, "tint": "rgba(255,180,110,0.5)"}],
              "title": "One yatai, on the quay",
              "hint": "Kept because the owner asked for one, at the table's scale: about three metres "
-                     "of stall. Nothing is claimed about what it sells."},
+                     "of stall. Nothing is claimed about what it sells.",
+             # The model owns Nakasu (landmark-space §2): the hall's own yatai opens the story of
+             # the riverbank where the real ones stand, and the rail's enter action walks into
+             # rooms-nakasu.html. A quiet object earns its press by leading somewhere.
+             "story": NAKASU_STORY},
             # Round 56: the hall's own furniture. A model hall is a room people walk through, and
             # every surface here had a stand on it and nothing else -- so the entrance, the walls
             # between the stands and the corners by the High Mart get what such a hall actually
@@ -1071,6 +1080,17 @@ DISTRICTS = [
                     "crossing it and lights along the far shore.",
              "caption": "What the basin opens onto, drawn: the room's far wall opens onto the same "
                         "water at the table's scale."},
+            # The hall's fourth plate (landmark-space §2): the mountain at dawn, another Kyushu
+            # hung as a picture the way Nakamise hangs Shibuya's crossing. Pressing it opens the
+            # story of rooms-yufuin.html; the quay does not pretend the mountain is outside.
+            {"id": "dawn", "src": "IMG/fukuoka-4.jpg", "x": -586, "z": round(1480 / Z_SCALE, 2), "y": 150, "ry": 90,
+             "title": "The mountain at dawn",
+             "alt": "Illustration of twin mountain summits at dawn above a lake: a steam band on "
+                    "the water, roofs along the shore, first light on the ridges, the sky still "
+                    "pale between them.",
+             "caption": "The hills above the port, drawn at dawn. Yufuin lies south of here across "
+                        "the prefecture, and this wall does not claim to face it.",
+             "story": YUFUIN_STORY},
         ],
         "slots_title": "Places in the port",
         "slots": [
@@ -1090,6 +1110,11 @@ DISTRICTS = [
             {"label": "The strait at dusk", "note": "Beyond the basin, past the far wall, where the "
                                                     "ships cross.",
              "state": "Held by a drawn frame; a photograph of the strait takes the slot when one "
+                      "arrives."},
+            {"label": "The mountain at dawn", "note": "The west wall, between the station stand and "
+                                                      "the strait picture: twin summits over the "
+                                                      "steam on a lake.",
+             "state": "Held by a drawn frame; a photograph of the mountain takes the slot when one "
                       "arrives."},
             {"label": "Clips and the port after dark", "note": "Vertical clips and one sound, when "
                                                                "material exists.",
@@ -2860,4 +2885,823 @@ DISTRICTS = [
                   "gap-bridges between 290-metre faces and a 160-metre lane: drawn, and said so. "
                   "The falls here are not miniatures: they are the same two curtains the Canadian "
                   "page stands at, seen from the other bank's side of the water.",    },
+    # ── Tokyo's two child spaces ──────────────────────────────────────────────────────────────
+    # Entered from the plates Nakamise already hangs of them (the scramble plate owns the crossing,
+    # the dusk plate owns the tower); each exits back to its own plate with `#at-`. No street door,
+    # no album card: the plate is the way in and the space unwinds to it.
+    {
+        # Shibuya's scramble, from the corner the crossing's signals control. The lane is the
+        # pavement at the crossing's near corner, sealed: the crossing itself is the ground the
+        # far end opens onto -- stripes in both directions over wet asphalt, the lit frontage of
+        # the far side above them, the city's own blocks behind -- so the moment this room stands
+        # in is the minute the light gives the crossing, which is exactly what the signal plays.
+        "id": "shibuya", "label": "Shibuya",
+        "page": ROOM_BY_ID["shibuya"]["page"],
+        "plates": ROOM_BY_ID["shibuya"]["plates"],
+        # 9 m of pavement, 7 m deep, open to the sky the way a street corner is. Sealed (no
+        # `max_d`): the stripes are a view from the kerb, not a floor this lane walks on, and
+        # nothing here pretends the crossing runs underfoot.
+        "lane": {"w": 900, "d": 700, "ceil": 500, "back": 300, "open": True},
+        "floor": "paving",
+        # Held at its own night, like the Tokyo lane it belongs to: the subject is the crossing
+        # after dark, and the hour button would trade it for a morning the record never shows.
+        "night": 0.92,
+        "purpose": "Shibuya's scramble crossing at night: the corner the signals hold, the "
+                   "stripes beyond the pavement, the lit frontage around it",
+        "status": "open",
+        "kind": "personal",
+        "cover": "IMG/shibuya-cover.jpg",
+        "cover_caption": "The scramble after dark, drawn from the corner: stripes, screens and "
+                         "the signals holding.",
+        "blurb": "The corner of the scramble after dark. The signals hold the traffic, the "
+                 "crossing's own lamp waits, and the stripes run away between lit frontage and "
+                 "dark screens.",
+        "clad_note": (" The lane is the pavement at the crossing's corner: a glazed frontage "
+                      "under a blank fascia with two dark screens above it, a run of shuttered "
+                      "bays opposite, and what a crossing corner has out at this hour drawn at "
+                      "the object table's sizes -- the signal on its post with its controller "
+                      "box, a lit white vending machine, the entrance doors in the frontage, "
+                      "planters, bollards along the kerb and the tactile strip that leads to "
+                      "it. Nothing on any screen, fascia or shutter carries a word."),
+        "sight_note": (" At its far end the pavement stops at the kerb and the crossing opens: "
+                       "stripes in both directions across wet asphalt, the lit frontage of the "
+                       "far side above them, and the city's blocks behind."),
+        "objects": [
+            # The station frontage on the east wall: hugging the wall (`awn` is the canvas over
+            # the walk), glazed, lit behind the glass after dark. Its drawn door bay is part of
+            # the unit; the entrance the visitor uses is the door prop in the gap beside it.
+            {"id": "front-sx", "kind": "front", "x": 455, "z": 150, "y": 0, "ry": -90,
+             "w": 460, "h": 440, "d": 40, "awn": "#39435a", "liton": 0.76,
+             "glow": [{"out": 40, "r": 240, "k": 0.36, "dy": 300,
+                       "tint": "rgba(214,230,244,0.30)", "spill": 1.3}],
+             "title": "The station front, glazed and lit",
+             "hint": "The frontage along the pavement: blank fascia, dark screens over it, the "
+                     "glass lit from inside the concourse. What a station's retail line looks "
+                     "like after the shutters of the shops beside it are down."},
+            # Two big screens over the frontage, dark. A screen that could show a word would show
+            # a word: they are lit panels by night and blank by rule.
+            {"id": "screen-sx-a", "demo": "screens", "kind": "sign", "x": 432, "z": 110, "y": 250, "ry": -90,
+             "w": 260, "h": 170, "d": 16, "liton": 0.8,
+             "glow": [{"r": 150, "k": 0.2, "dy": 90, "out": 20,
+                       "tint": "rgba(180,204,236,0.24)"}],
+             "title": "A dark screen over the frontage",
+             "hint": "One of the big panels over the station's front, switched off at this hour. "
+                     "It carries no picture because a panel here may not carry a word, an "
+                     "advertisement or a face."},
+            {"id": "screen-sx-b", "demo": "screens", "kind": "sign", "x": 432, "z": 320, "y": 250, "ry": -90,
+             "w": 180, "h": 150, "d": 16, "liton": 0.82,
+             "title": "The second screen, dark",
+             "hint": "Its pair further along the fascia, also off. The rhythm of the panels is "
+                     "what the frontage is known by; the content of them is not this room's to "
+                     "invent."},
+            # The entrance: a door with states, the room's `use` loop.
+            {"id": "door-sx", "kind": "door", "x": 455, "z": 478, "y": 0, "ry": -90,
+             "w": 180, "h": 230, "d": 16, "leaf": "#3d4a63", "liton": 0.74,
+             "title": "The doors into the concourse",
+             "hint": "The station's doors on the pavement side, shut at this hour with the "
+                     "concourse lit behind the glass. Press to part them.",
+             "states": [
+                 {"say": "The doors part just enough to show the lit floor of the concourse, "
+                         "then hold against the night.", "door": 0.92},
+                 {"say": "The doors meet again and the glass takes the street's own light back.",
+                  "door": 0},
+             ]},
+            # A lit machine at the wall's end, the room's `try` loop (the shared `vend` row).
+            {"id": "vend-sx", "kind": "vending", "x": 429, "z": 618, "y": 0, "ry": -90,
+             "demo": "vend", "liton": 0.7,
+             "glow": [{"r": 120, "k": 0.4, "dy": 110, "out": 26,
+                       "tint": "rgba(226,238,248,0.34)"}],
+             "title": "A lit machine by the kerb",
+             "hint": "The white machine at the end of the frontage, its own light the coldest on "
+                     "the corner. It vends what any such machine vends; no brand stands on it."},
+            # The west side: two shuttered bays, quiet scenery at the sizes the object table gives.
+            {"id": "shopbay-sx-a", "kind": "shopbay", "x": -380, "z": 150, "y": 0, "ry": 90,
+             "w": 300, "h": 430, "d": 150,
+             "title": "A shuttered bay",
+             "hint": "The roll shutter down and painted, the way the shops beside a station keep "
+                     "their fronts at this hour. 4.7 m of bay at the object table's depth, blank "
+                     "by rule."},
+            {"id": "shopbay-sx-b", "kind": "shopbay", "x": -380, "z": 450, "y": 0, "ry": 90,
+             "w": 260, "h": 430, "d": 150,
+             "title": "The next shuttered bay",
+             "hint": "Its pair down the pavement, the fascia over both running at one height so "
+                     "the row reads as a street rather than as two boxes."},
+            # The signal: the room's own shape and its `try` loop -- the minute the light gives
+            # the crossing, played once.
+            {"id": "signal-sx", "kind": "signal", "x": -330, "z": 655, "y": 0, "ry": 90,
+             "w": 40, "h": 360, "d": 40, "demo": "signal",
+             "glow": [{"r": 90, "k": 0.34, "dy": 320, "tint": "rgba(255,120,90,0.4)"}],
+             "title": "The crossing's signal",
+             "hint": "The post at the kerb: the vehicle lamps above, the crossing's own panel "
+                     "below them. It holds the traffic and the crossing dark, and plays its "
+                     "cycle once when pressed."},
+            {"id": "utility-sx", "kind": "utility", "x": -434, "z": 655, "y": 0, "ry": 0,
+             "w": 30, "h": 120, "d": 30,
+             "title": "The signal's controller",
+             "hint": "The cabinet the corner's signals are driven from, screwed to the pavement "
+                     "the way every such cabinet is. Blank metal, no plate, no number."},
+            # Kerb furniture: three bollards at the pavement's edge, two planters, and the tactile
+            # strip under them (drawn as a mark, not a prop).
+            {"id": "bollard-sx-a", "kind": "bollard", "x": -150, "z": 678, "y": 0, "ry": 0,
+             "title": "A bollard at the kerb",
+             "hint": "One of three at the pavement's edge, where the crossing's waiting line "
+                     "would be. 62 cm of steel, the object table's figure."},
+            {"id": "bollard-sx-b", "kind": "bollard", "x": 0, "z": 678, "y": 0, "ry": 0,
+             "title": "The middle bollard",
+             "hint": "Its pair on the centre of the kerb line, holding the pavement back from "
+                     "the stripes."},
+            {"id": "bollard-sx-c", "kind": "bollard", "x": 150, "z": 678, "y": 0, "ry": 0,
+             "title": "The third bollard",
+             "hint": "The last of the three, east end of the kerb."},
+            {"id": "planter-sx-a", "kind": "planter", "x": -250, "z": 480, "y": 0, "ry": 0,
+             "w": 104, "h": 50, "d": 46,
+             "title": "A planter by the bays",
+             "hint": "A street planter on the pavement's west side, at the object table's "
+                     "104 x 50 x 46. What it grows is drawn as a low mass; no leaf here is a "
+                     "particular species."},
+            {"id": "planter-sx-b", "kind": "planter", "x": 300, "z": 480, "y": 0, "ry": 0,
+             "w": 104, "h": 50, "d": 46,
+             "title": "The planter across the pavement",
+             "hint": "Its pair on the east side, between the frontage and the kerb."},
+        ],
+        # Light: the frontage and the machine carry their own; these two wash the wall and the
+        # walk the way a corner's fittings do. Depths are record centimetres.
+        "lamps": [
+            {"x": 430, "y": 392, "z": 330, "r": 300, "k": 0.4, "tint": "rgba(214,230,244,0.2)"},
+            {"x": -420, "y": 350, "z": 300, "r": 260, "k": 0.34, "tint": "rgba(214,230,244,0.16)"},
+        ],
+        "beams": [],
+        # The tactile strip along the kerb and the gutter at each wall -- the drawn marks a
+        # crossing corner is made of, at the record's depths.
+        "marks": [
+            {"kind": "tactile", "x0": -440, "x1": 440, "z0": 656, "z1": 670},
+            {"kind": "grate", "x0": 402, "x1": 440, "z0": -80, "z1": 640},
+            {"kind": "manhole", "x0": -50, "x1": 50, "z0": 380, "z1": 430},
+        ],
+        "lanterns": [],
+        # Two spans of overhead wire at the corner, the way the city crosses its own streets.
+        "wires": [
+            {"a": [-455, 470, 140], "b": [455, 462, 140], "sag": 46},
+            {"a": [-455, 466, 520], "b": [455, 474, 520], "sag": 42},
+        ],
+        "vista": {"x": 0, "y0": 4, "y1": 496, "w": 890},
+        "backdrop": {
+            # Tokyo's own night sky over the crossing (the same elevation-authored bands the
+            # Nakamise lane hangs), then the ground beyond the kerb and what stands on it.
+            "skyAround": TOKYO_SKY,
+            "skyEnv": {"day": 1, "night": 0.22},
+            # Wet asphalt past the kerb, then the scramble's stripes over it -- across the whole
+            # crossing and, with `diagonals`, along it too: the gesture that says people converge
+            # here from every corner rather than one zebra. Only the part the far end's aperture
+            # frames is seen; the ground runs on past what any stop can look at.
+            "plaza": {"y": -6, "z0": 2030, "z1": 6600, "half": 3400, "lit": 0.62},
+            "crossing": {"x0": -2400, "x1": 2400, "z0": 2160, "z1": 5400, "y": -6,
+                         "width": 190, "stripes": 9, "diagonals": True},
+            # The far side's frontage: lit blocks behind the crossing, in two depths so the
+            # aperture frames a city rather than one wall. `win` is the share of windows lit.
+            "city": [
+                {"x": -800, "z": 5000, "w": 900, "h": 2500, "win": 0.5, "tone": 0.9},
+                {"x": 140, "z": 5300, "w": 1000, "h": 3100, "win": 0.44, "tone": 0.86},
+                {"x": 1050, "z": 4900, "w": 800, "h": 2200, "win": 0.54, "tone": 0.94},
+                {"x": -1700, "z": 4400, "w": 800, "h": 2800, "win": 0.4, "tone": 0.82},
+                {"x": 1850, "z": 4400, "w": 900, "h": 2700, "win": 0.46, "tone": 0.9},
+            ],
+            # A nearer row of rooftops flanking the crossing's mouth: silhouette at the height a
+            # lane sees roofs, so the aperture opens onto depth before it opens onto the blocks.
+            "roofs": [
+                {"x": -760, "z": 3050, "w": 760, "h": 760, "tone": 0.5},
+                {"x": 780, "z": 3200, "w": 820, "h": 880, "tone": 0.36},
+            ],
+        },
+        # No wall frames: the plates this space was opened from hang on Nakamise's wall, and a
+        # child room's own pictures would be a second reel of the same plates. The slots name
+        # the sub-areas instead, the way the tower and the falls rooms do.
+        "frames": [],
+        "slots_title": "Places on this corner",
+        "slots": [
+            {"label": "The lane in one sheet", "note": "The album's cover plate for this room. "
+                                                       "Stand at the first chip and the corner "
+                                                       "itself is the sheet.",
+             "state": "Held by the corner itself, until a photograph of the crossing takes the "
+                      "slot."},
+            {"label": "The scramble at Shibuya", "note": "The crossing itself, past the kerb at "
+                                                        "the end of the pavement.",
+             "state": "Held by the plate on Nakamise's west row; a photograph of the crossing "
+                      "takes the slot when one arrives."},
+            {"label": "The crossing's signals", "note": "The post at the west kerb, where the "
+                                                       "waiting line would be.",
+             "state": "Held by the drawn signal; a photograph of the real signal takes the slot "
+                      "when one arrives."},
+            {"label": "Clips and the crossing at night", "note": "Vertical clips and one sound, "
+                                                                "when material exists.",
+             "state": "Empty by design. A clip needs its caption before it can play here."},
+        ],
+        "stations": [
+            # Four stops: the corner itself, the frontage, the shutters opposite, and the kerb
+            # where the signal stands. Each view is authored -- the crossing and the city fill
+            # stops 0 and 3, the walls fill 1 and 2.
+            {"z": 60, "yaw": 0, "pitch": -3, "label": "the corner, the crossing past the kerb"},
+            {"z": 250, "yaw": 90, "pitch": -15, "label": "the station frontage and its dark screen"},
+            {"z": 470, "yaw": -90, "pitch": -2, "label": "the shuttered bays across the pavement"},
+            {"z": 640, "yaw": -85, "pitch": -4, "label": "the signal at the kerb, the crossing beyond"},
+        ],
+        # The way back: the same plate that opened this room, at Nakamise's west row.
+        "exit": {"id": "door-back-sx", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+                 "w": 180, "h": 230, "d": 16, "leaf": "#3d4a63",
+                 "title": "The way back to Nakamise",
+                 "hint": "The pavement's own way back: through it, the lane you came from and "
+                         "the plate on its west row that opened this corner."},
+        "back_to": "rooms.html#at-frame-scramble",
+        "caveat": "Shibuya's scramble as a drawn model of itself: the crossing's stripes in both "
+                  "directions, the corner's frontage, screens, shutters and signal at the sizes "
+                  "the object table commits, and Tokyo's own night sky over them. The stripes, "
+                  "the kerb and the tactile strip are drawn; so are the blocks beyond, at "
+                  "window rhythms rather than at any surveyed facade. No screen, shutter, "
+                  "fascia or signal carries lettering; no figure of a person stands on the "
+                  "crossing or in it; nothing here says the owner was in this place. What the "
+                  "corner is made of -- the crossing, the station frontage, the signals that "
+                  "hold it -- is public knowledge and is drawn from it; every particular shop, "
+                  "maker, price or schedule is not claimed.",
+    },
+    {
+        # Tokyo Tower from its foot at Shiba: the plaza form (landmark-space §1), the tower the
+        # vista at the end of the lane. The banded mast is the backdrop's own `tower` -- three
+        # sections, two decks, one mast -- and the room's moment is the lift's descent on the
+        # 6.5-second window the door branch already keeps.
+        "id": "tokyo-tower", "label": "Tokyo Tower",
+        "page": ROOM_BY_ID["tokyo-tower"]["page"],
+        "plates": ROOM_BY_ID["tokyo-tower"]["plates"],
+        # 7 m of plaza-edge pavement, 6 m deep, open sky: enough room to stand back far enough
+        # that the tower reads as a silhouette rather than as a wall.
+        "lane": {"w": 700, "d": 600, "ceil": 520, "back": 300, "open": True},
+        "floor": "paving",
+        # Held at night like its parent: the subject is the light-up, and the decks burn either
+        # way -- the tower's own bands are lit geometry, not windows on a `liton`.
+        "night": 0.92,
+        "purpose": "Tokyo Tower from its foot at Shiba: the banded mast over the park edge, the "
+                   "lit decks, the base building's doors and machines",
+        "status": "open",
+        "kind": "personal",
+        "cover": "IMG/tokyo-tower-cover.jpg",
+        "cover_caption": "The tower at night from the park edge, drawn: orange and white bands, "
+                         "two decks, the mast.",
+        "blurb": "The tower's foot after dark. The bands climb out of the base building, the "
+                 "decks burn at their two heights, and the doors and machines of the foot "
+                 "stand on the pavement below.",
+        "clad_note": (" The lane is the plaza edge at the tower's foot: the base building's "
+                      "doors and glazed front on one side, the park's trees, benches and "
+                      "planters on the other, and what such a pavement has drawn at the object "
+                      "table's sizes -- two lit machines, a bin, bollards, a bicycle rack and "
+                      "the service doors in the base. Nothing on any fascia, door or machine "
+                      "carries a word."),
+        "sight_note": (" Across the pavement the park opens, and beyond it the tower stands at "
+                       "the end of the view: three banded sections, two lit decks, the mast "
+                       "over them."),
+        "objects": [
+            # The FootTown base: a glazed front on the east wall with its entrance and its lift
+            # beside it -- the entrance cycles its states, the lift plays the descent.
+            {"id": "front-tt", "demo": "landmark", "kind": "front", "x": 332, "z": 100, "y": 0, "ry": -90,
+             "w": 260, "h": 460, "d": 40, "awn": "#45506b", "liton": 0.74,
+             "glow": [{"out": 40, "r": 230, "k": 0.36, "dy": 320,
+                       "tint": "rgba(240,217,168,0.3)", "spill": 1.3}],
+             "title": "The base building's front",
+             "hint": "The glazed line at the tower's foot: blank fascia, lit interior behind "
+                     "the glass, the canvas over the walk. What a tower's own building shows "
+                     "after the last train. Press to run the tower's own light: the bands take "
+                     "the summer's white and give the orange back."},
+            {"id": "door-tt", "kind": "door", "x": 320, "z": 320, "y": 0, "ry": -90,
+             "w": 180, "h": 230, "d": 16, "leaf": "#46536e", "liton": 0.72,
+             "title": "The doors at the foot of the tower",
+             "hint": "The base building's doors, shut at this hour with the lobby lit behind "
+                     "them. Press to part them.",
+             "states": [
+                 {"say": "The doors part on the lit lobby floor, hold, and let the tower's own "
+                         "light out across the pavement.", "door": 0.92},
+                 {"say": "The doors meet again and the glass takes the park's dark back.",
+                  "door": 0},
+             ]},
+            {"id": "lift-tt", "kind": "door", "x": 320, "z": 500, "y": 0, "ry": -90,
+             "w": 160, "h": 230, "d": 16, "leaf": "#55627e", "lift": True, "demo": "lift",
+             "title": "The lift doors",
+             "hint": "The tower's lift at the base, its doors on the pavement side. Press to "
+                     "watch them part on the lit cab and close again -- the landing's own "
+                     "answer, not the tower's schedule."},
+            {"id": "vend-tt", "kind": "vending", "x": -324, "z": 90, "y": 0, "ry": 90,
+             "demo": "vend", "liton": 0.7,
+             "glow": [{"r": 120, "k": 0.4, "dy": 110, "out": 26,
+                       "tint": "rgba(226,238,248,0.34)"}],
+             "title": "A lit machine at the park's edge",
+             "hint": "The white machine where the pavement meets the park, its own light the "
+                     "coldest on this side. It vends what any such machine vends; no brand "
+                     "stands on it."},
+            # The park side: trees, benches, planters -- the green edge the tower is seen over.
+            {"id": "tree-tt-a", "kind": "tree", "x": -310, "z": 220, "y": 0, "ry": 20,
+             "w": 380, "h": 560, "d": 380,
+             "title": "A park tree",
+             "hint": "One of the plaza's trees, drawn as trunk and crown at the lane's own "
+                     "scale. The species is not claimed; the silhouette is what the park reads "
+                     "by at night."},
+            {"id": "tree-tt-b", "kind": "tree", "x": -290, "z": 460, "y": 0, "ry": -30,
+             "w": 340, "h": 500, "d": 340,
+             "title": "The tree further along",
+             "hint": "Its pair toward the far corner, closing the park's edge against the "
+                     "sky."},
+            {"id": "bench-tt", "kind": "bench", "x": -220, "z": 350, "y": 0, "ry": -90,
+             "title": "A bench facing the tower",
+             "hint": "A park bench on the pavement's west side, turned the way every bench "
+                     "here is turned -- toward the tower. 150 cm of slats on steel."},
+            {"id": "planter-tt-a", "kind": "planter", "x": -230, "z": 60, "y": 0, "ry": 0,
+             "w": 104, "h": 50, "d": 46,
+             "title": "A planter at the park's edge",
+             "hint": "The object table's 104 x 50 x 46 tub where the pavement meets the park."},
+            {"id": "bin-tt", "kind": "bin", "x": -330, "z": 570, "y": 0, "ry": 0,
+             "title": "The bin at the corner",
+             "hint": "68 cm of bin at the far corner, where the park path meets the pavement."},
+            {"id": "bollard-tt-a", "kind": "bollard", "x": 100, "z": 570, "y": 0, "ry": 0,
+             "title": "A bollard at the plaza edge",
+             "hint": "One of two holding the pavement back from the park's own ground."},
+            {"id": "bollard-tt-b", "kind": "bollard", "x": -60, "z": 570, "y": 0, "ry": 0,
+             "title": "The second bollard",
+             "hint": "Its pair on the centre line of the edge."},
+            {"id": "bikes-tt", "kind": "bikes", "x": 200, "z": -270, "y": 0, "ry": 0,
+             "w": 150, "h": 102, "d": 55,
+             "title": "Bicycles at the rack",
+             "hint": "A rack's worth of bicycles left against the back wall, drawn at the object "
+                     "table's 150 x 102 x 55. No maker's mark stands on any of them."},
+        ],
+        "lamps": [
+            {"x": 330, "y": 400, "z": 300, "r": 300, "k": 0.4, "tint": "rgba(240,217,168,0.22)"},
+            {"x": -330, "y": 360, "z": 340, "r": 260, "k": 0.3, "tint": "rgba(214,230,244,0.16)"},
+        ],
+        "beams": [],
+        "marks": [
+            {"kind": "grate", "x0": 300, "x1": 336, "z0": -60, "z1": 580},
+            {"kind": "manhole", "x0": -60, "x1": 40, "z0": 240, "z1": 290},
+        ],
+        "lanterns": [],
+        "wires": [
+            {"a": [-350, 480, 120], "b": [350, 472, 120], "sag": 44},
+            {"a": [-350, 476, 470], "b": [350, 484, 470], "sag": 40},
+        ],
+        "vista": {"x": 0, "y0": 4, "y1": 516, "w": 690},
+        "backdrop": {
+            "skyAround": TOKYO_SKY,
+            "skyEnv": {"day": 1, "night": 0.22},
+            # The plaza's ground past the park edge, and the tower standing at the end of it:
+            # three banded sections (international orange and white, as the tower is painted),
+            # two decks at their own heights, the mast over them. Authored by the screen
+            # presence the silhouette needs, not at 1:1 -- the caveat carries the true 333 m.
+            "plaza": {"y": -4, "z0": 1740, "z1": 6000, "half": 2600, "lit": 0.58},
+            "tower": {"x": 0, "z": 4200, "half": 520, "top": 8200, "mast": 10600,
+                      "decks": [2500, 5900]},
+            # Shiba's blocks around the tower's foot: low and lit, so the tower keeps the
+            # silhouette and the city is the ground it stands in.
+            "city": [
+                {"x": -950, "z": 4600, "w": 900, "h": 1700, "win": 0.5, "tone": 0.86},
+                {"x": 980, "z": 4700, "w": 950, "h": 1900, "win": 0.46, "tone": 0.9},
+                {"x": -1900, "z": 4000, "w": 850, "h": 1400, "win": 0.4, "tone": 0.8},
+                {"x": 1950, "z": 4100, "w": 900, "h": 1500, "win": 0.44, "tone": 0.84},
+            ],
+            "roofs": [
+                {"x": -700, "z": 2900, "w": 700, "h": 700, "tone": 0.44},
+                {"x": 760, "z": 3050, "w": 760, "h": 780, "tone": 0.34},
+            ],
+        },
+        "frames": [],
+        "slots_title": "Places at the foot",
+        "slots": [
+            {"label": "The lane in one sheet", "note": "The album's cover plate for this room. "
+                                                       "Stand at the first chip and the foot "
+                                                       "of the tower is the sheet.",
+             "state": "Held by the pavement itself, until a photograph of the foot takes the "
+                      "slot."},
+            {"label": "The tower at dusk", "note": "The plate on Nakamise's west row that "
+                                                  "opened this room.",
+             "state": "Held by that plate; a photograph of the tower takes the slot when one "
+                      "arrives."},
+            {"label": "The lift at the foot", "note": "The doors in the base building's east "
+                                                     "wall, beside the entrance.",
+             "state": "Held by the drawn lift doors; a photograph of the real landing takes "
+                      "the slot when one arrives."},
+            {"label": "Clips and the light-up", "note": "Vertical clips and one sound, when "
+                                                       "material exists.",
+             "state": "Empty by design. A clip needs its caption before it can play here."},
+        ],
+        "stations": [
+            {"z": 60, "yaw": 0, "pitch": -10, "label": "the tower from the park edge, banded to the mast"},
+            {"z": 260, "yaw": 55, "pitch": -4, "label": "the base building's doors and machines"},
+            {"z": 430, "yaw": -73, "pitch": -2, "label": "the park's tree by the wall"},
+            {"z": 560, "yaw": 15, "pitch": -6, "label": "the foot of the tower over the roofs"},
+        ],
+        "exit": {"id": "door-back-tt", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+                 "w": 180, "h": 230, "d": 16, "leaf": "#46536e",
+                 "title": "The way back to Nakamise",
+                 "hint": "The pavement's own way back: through it, the lane you came from and "
+                         "the plate on its west row that opened this foot of the tower."},
+        "back_to": "rooms.html#at-frame-tower",
+        "caveat": "The tower's foot as a drawn model of itself: the banded mast, two decks and "
+                  "the base building's doors and machines at the sizes the object table "
+                  "commits. The tower's three sections and two decks follow its published "
+                  "profile (333 m to the mast; the decks at their own heights), and the bands "
+                  "are the tower's own international orange and white; every height the record "
+                  "does not name is drawn, and the plaza's ground and the blocks around it are "
+                  "drawn rather than surveyed. No fascia, door, screen or machine carries "
+                  "lettering; no figure of a person stands on the pavement; nothing here says "
+                  "the owner was in this place. What the tower is made of is public knowledge "
+                  "and is drawn from it; no shop, maker, price or schedule at its foot is "
+                  "claimed.",
+    },
+    # ── Fukuoka's two child spaces ────────────────────────────────────────────────────────────
+    # Nakasu is opened by the hall's own yatai model on the quay; Yufuin by the dawn plate the
+    # hall hangs on its west wall. Same contract as Tokyo's pair: story first, the space beside
+    # it in the rail, and each room exits back to its own owner with `#at-`.
+    {
+        # Kinrin Lake at dawn: the lane is the lakeside street, its far end opens straight onto
+        # the water, and Mt. Yufu's twin summits stand over the far shore. The room's hour is
+        # the one it is named for -- dawn, opened at the phase the light starts -- so the visitor
+        # who has not chosen an hour gets the steam on the water, not a noon that erases it.
+        "id": "yufuin", "label": "Yufuin",
+        "page": ROOM_BY_ID["yufuin"]["page"],
+        "plates": ROOM_BY_ID["yufuin"]["plates"],
+        # 6 m of lakeside street, 6.2 m deep: the lane stops short of the lake's own edge, so the
+        # body reaches the shore (verify-body: the lake is solid, and the lane's end must clear the
+        # body radius outside its box or the last depth has no passage and never reaches itself).
+        "lane": {"w": 600, "d": 620, "ceil": 420, "back": 300, "open": True},
+        "floor": "paving",
+        # Dawn is the subject: the page opens at phase 0.28, before the sun is over the ridge,
+        # and the hour button remains because this room does have a day to trade for.
+        "day": {"start": 0.28},
+        "purpose": "Kinrin Lake at dawn: steam on the spring-fed water, the twin summits of "
+                   "Yufu over the town's roofs, the street waking under them",
+        "status": "open",
+        "kind": "personal",
+        "cover": "IMG/yufuin-cover.jpg",
+        "cover_caption": "The lake at dawn, drawn: steam on the water, the twin summits beyond "
+                         "the roofs.",
+        "blurb": "The lakeside street before the day starts. The spring keeps the water warmer "
+                 "than the air, the shutters are halfway up, and the mountain still holds the "
+                 "sun behind its ridge.",
+        "clad_note": (" The lane is the street by the lake: two shuttered shopfronts with their "
+                      "rails halfway up on one side, the inn's door and its blank nameboard on "
+                      "the other, and what such a street has drawn at the object table's sizes "
+                      "-- the spring's water at the wall's foot, a postbox, a bin, a planter, "
+                      "one bench turned toward the water and two cedars at the far corner. "
+                      "Nothing on any shutter, board or fascia carries a word."),
+        "sight_note": (" At its far end the street stops at the water: the lake runs out to the "
+                       "far shore, steam lies on it, and the twin summits rise over the roofs "
+                       "across."),
+        "objects": [
+            # The spring at the wall's foot: a strip of the lake's own water, warm enough to
+            # steam, and the room's first `try` -- the rings come up once and are gone.
+            {"id": "pool-yf", "kind": "pool", "x": -260, "z": 400, "y": 0, "ry": 0,
+             "w": 70, "h": 18, "d": 200, "solid": True, "demo": "spring",
+             "title": "The spring at the wall's foot",
+             "hint": "The lake's water coming up at the street's edge: warm off the spring, "
+                     "cold in the air above it. Press to send the rings once across its "
+                     "surface."},
+            # The lake itself: the whole far end of the lane is water, so the aperture opens
+            # onto the lake rather than onto a strip of ground.
+            {"id": "pool-lake", "kind": "pool", "x": 0, "z": 650, "y": 0, "ry": 0,
+             "w": 600, "h": 14, "d": 100, "solid": True,
+             "title": "Kinrin Lake",
+             "hint": "The lake at the end of the street, fed by the same springs that steam on "
+                     "it before dawn. The water is drawn; its warmth is the reason this room "
+                     "opens at the hour it does."},
+            # The shops: one bay with its shutter halfway up -- the room's second `try`, the
+            # town waking -- and its neighbour still down.
+            {"id": "shopbay-yf-a", "kind": "shopbay", "x": 225, "z": 150, "y": 0, "ry": -90,
+             "w": 300, "h": 380, "d": 150, "demo": "shopup", "liton": 0.66,
+             "title": "A shutter halfway up",
+             "hint": "The morning's own move: the rail goes up, the bay holds open, and it "
+                     "comes down behind the light. What the shop sells is not this room's to "
+                     "invent, so the fascia stays blank."},
+            {"id": "shopbay-yf-b", "kind": "shopbay", "x": 225, "z": 450, "y": 0, "ry": -90,
+             "w": 260, "h": 380, "d": 150,
+             "title": "The shutter still down",
+             "hint": "Its neighbour at the far end of the row, closed for the night that has "
+                     "not finished yet. The two together are a street waking in order."},
+            # The inn's door across the way: the room's `use`.
+            {"id": "door-yf", "kind": "door", "x": -300, "z": 120, "y": 0, "ry": 90,
+             "w": 180, "h": 230, "d": 16, "leaf": "#4a4238", "liton": 0.7,
+             "title": "The inn's door",
+             "hint": "The door by the water, shut at this hour with the lobby lit behind it. "
+                     "Press to part it.",
+             "states": [
+                 {"say": "The door parts on a lit wooden floor and the morning's first light "
+                         "comes out across the street.", "door": 0.9},
+                 {"say": "The door meets again and the street keeps its dawn to itself.",
+                  "door": 0},
+             ]},
+            {"id": "sign-yf", "kind": "sign", "x": -297, "z": 300, "y": 210, "ry": 90,
+             "w": 160, "h": 60, "d": 10, "leaf": "#5b4a36", "liton": 0.64,
+             "glow": [{"out": 14, "r": 110, "k": 0.4, "dy": 34,
+                       "tint": "rgba(255,214,160,0.34)"}],
+             "title": "The inn's nameboard, blank",
+             "hint": "The board over the door at the sizes a nameboard has. It carries no "
+                     "characters because a board here may not carry a word."},
+            # The street's kit: a postbox at the wall, a bin, a planter, the bench turned to
+            # the water, and two cedars closing the far corner.
+            {"id": "postbox-yf", "demo": "post", "kind": "mailbox", "x": -250, "z": 250, "y": 0, "ry": 0,
+             "w": 52, "h": 74, "d": 36,
+             "title": "The postbox at the wall",
+             "hint": "52 x 74 x 36 of postbox where the street meets the water's end, at the "
+                     "object table's figure. Blank red metal: no plate, no collection time is "
+                     "claimed."},
+            {"id": "bin-yf", "kind": "bin", "x": -170, "z": 620, "y": 0, "ry": 0,
+             "title": "The bin at the corner",
+             "hint": "68 cm of bin where the street's last stretch meets the cedars."},
+            {"id": "planter-yf", "kind": "planter", "x": -230, "z": 60, "y": 0, "ry": 0,
+             "w": 104, "h": 50, "d": 46,
+             "title": "A planter by the door",
+             "hint": "The object table's 104 x 50 x 46 tub at the inn's side of the street."},
+            {"id": "bench-yf", "kind": "bench", "x": 150, "z": 640, "y": 0, "ry": 0,
+             "title": "The bench facing the water",
+             "hint": "One bench at the street's end, turned the way every bench by a lake is "
+                     "turned -- toward the water. 150 cm of slats."},
+            {"id": "cedar-yf-a", "kind": "tree", "x": -255, "z": 640, "y": 0, "ry": 0,
+             "w": 300, "h": 620, "d": 300,
+             "title": "A cedar at the corner",
+             "hint": "One of the two trees that close the street's far corner, drawn as trunk "
+                     "and crown at the lane's scale. The species is what such a street is "
+                     "planted with; no particular tree is claimed."},
+            {"id": "cedar-yf-b", "kind": "tree", "x": 255, "z": 640, "y": 0, "ry": 0,
+             "w": 300, "h": 560, "d": 300,
+             "title": "The other cedar",
+             "hint": "Its pair across the street's end, over the bench."},
+        ],
+        # Light: warm fittings on the shop line and the door, and two paper lanterns at the
+        # inn's eave -- the morning's first lamps.
+        "lamps": [
+            {"x": 280, "y": 330, "z": 300, "r": 260, "k": 0.36, "tint": "rgba(255,214,160,0.2)"},
+            {"x": -280, "y": 310, "z": 200, "r": 240, "k": 0.3, "tint": "rgba(255,214,160,0.18)"},
+        ],
+        "beams": [],
+        "marks": [
+            {"kind": "grate", "x0": 262, "x1": 296, "z0": -40, "z1": 620},
+            {"kind": "manhole", "x0": -55, "x1": 45, "z0": 330, "z1": 380},
+        ],
+        "lanterns": [
+            {"x": -268, "y": 300, "z": 90, "r": 24},
+            {"x": -268, "y": 300, "z": 160, "r": 24},
+        ],
+        "wires": [
+            {"a": [-300, 380, 210], "b": [300, 374, 210], "sag": 40},
+            {"a": [-300, 376, 560], "b": [300, 382, 560], "sag": 36},
+        ],
+        "vista": {"x": 0, "y0": 4, "y1": 416, "w": 590},
+        "backdrop": {
+            # Dawn, authored as bands with the gradient the street's own sky uses: warm at the
+            # ridge line, cool above it, and the day's own wash takes it the rest of the way.
+            "skyGradient": True,
+            "sky": [{"y0": -400, "y1": 4500, "c": "#d8b689", "glow": 0.8},
+                    {"y0": 4500, "y1": 14000, "c": "#9db4d4", "glow": 0.7},
+                    {"y0": 14000, "y1": 60000, "c": "#6d88b4", "glow": 0.58}],
+            # The far shore's ground between the water and the mountain, then Yufu itself: one
+            # massif with its snow line, the twin summits read as one silhouette at this
+            # distance and said so in the caveat.
+            "plaza": {"y": -4, "z0": 2030, "z1": 6400, "half": 3000, "lit": 0.66},
+            "mountain": {"x": -450, "z": 5400, "half": 2600, "top": 4700, "crown": 760,
+                         "base": -40, "snow": 0.16, "c": "#33415f"},
+            # The town's roofs along the far shore: low, few, and each its own tone.
+            "roofs": [
+                {"x": -650, "z": 3500, "w": 700, "h": 540, "tone": 0.5},
+                {"x": 620, "z": 3750, "w": 760, "h": 620, "tone": 0.36},
+                {"x": -100, "z": 4300, "w": 640, "h": 480, "tone": 0.44},
+            ],
+        },
+        "frames": [],
+        "slots_title": "Places by the lake",
+        "slots": [
+            {"label": "The lane in one sheet", "note": "The album's cover plate for this room. "
+                                                       "Stand at the first chip and the street "
+                                                       "to the lake is the sheet.",
+             "state": "Held by the street itself, until a photograph of the lake takes the "
+                      "slot."},
+            {"label": "The mountain at dawn", "note": "The plate on the hall's west wall that "
+                                                     "opened this room.",
+             "state": "Held by that plate; a photograph of the mountain takes the slot when "
+                      "one arrives."},
+            {"label": "The spring at the street's edge", "note": "The warm water at the west "
+                                                                "wall's foot, halfway down "
+                                                                "the lane.",
+             "state": "Held by the drawn water; a photograph of the spring takes the slot when "
+                      "one arrives."},
+            {"label": "Clips and the steam at dawn", "note": "Vertical clips and one sound, "
+                                                            "when material exists.",
+             "state": "Empty by design. A clip needs its caption before it can play here."},
+        ],
+        "stations": [
+            {"z": 60, "yaw": 0, "pitch": -2, "label": "the street running to the lake"},
+            {"z": 240, "yaw": 135, "pitch": -2, "label": "a shop with its shutter half up"},
+            {"z": 430, "yaw": -90, "pitch": 14, "label": "the spring's water at the wall's foot"},
+            {"z": 540, "yaw": 0, "pitch": 7, "label": "the lake's edge and the mountain over it"},
+        ],
+        "exit": {"id": "door-back-yf", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+                 "w": 180, "h": 230, "d": 16, "leaf": "#4a4238",
+                 "title": "The way back to the hall",
+                 "hint": "The street's own way back: through it, the hall's west wall and the "
+                         "dawn plate that opened this lake."},
+        "back_to": "rooms-fukuoka.html#at-frame-dawn",
+        "caveat": "The lake at dawn as a drawn model of itself: the water, the spring at the "
+                  "street's edge, the shutters, the inn's door and the two cedars at the sizes "
+                  "the object table commits, and the mountain behind them. Mt. Yufu's twin "
+                  "summits are drawn as the one massif their distance makes them here -- the "
+                  "snow line, the ridge and the roof rhythms are drawn, not surveyed; every "
+                  "particular shop, name or inn is not claimed, and every board and shutter "
+                  "stays blank. No figure of a person stands in the street; nothing here says "
+                  "the owner was in this place. What the lake and the mountain are is public "
+                  "knowledge and is drawn from it.",
+    },
+    {
+        # Nakasu: the Naka's island of lights, seen from its own riverbank walk. The lane is the
+        # promenade, the river is the far end of it, and the lit blocks across the water are the
+        # city the district is named for. The room's moment is the yatai line with its lanterns
+        # up -- drawn as light, not as a crowd.
+        "id": "nakasu", "label": "Nakasu",
+        "page": ROOM_BY_ID["nakasu"]["page"],
+        "plates": ROOM_BY_ID["nakasu"]["plates"],
+        # 6.4 m of promenade, 6.8 m deep to the kerb: the walk's line stops where the bollards say
+        # it stops, and the river (solid) begins beyond it (verify-body: the lane may not reach into
+        # the water's box — the last depth had no passage there and never reached itself).
+        "lane": {"w": 640, "d": 680, "ceil": 450, "back": 300, "open": True},
+        "floor": "paving",
+        "night": 0.92,
+        "purpose": "The Naka riverbank at night: the yatai's lanterns along the walk, the "
+                   "water at its end, the lit island across",
+        "status": "open",
+        "kind": "personal",
+        "cover": "IMG/nakasu-cover.jpg",
+        "cover_caption": "The riverbank at night, drawn: the yatai's lanterns on the water, the "
+                         "lit blocks across.",
+        "blurb": "The river walk after dark. Two stalls keep their lanterns up along the "
+                 "promenade, the river runs black at the end of it, and the island's windows "
+                 "burn across the water.",
+        "clad_note": (" The lane is the riverbank walk: two yatai with their awnings and "
+                      "lanterns on one side, the river buildings' doors and a lit machine on "
+                      "the other, and what such a walk has drawn at the object table's sizes "
+                      "-- benches turned to the water, bollards at the parapet line, a bin, a "
+                      "planter and a bicycle rack. Nothing on any awning, board or machine "
+                      "carries a word, and no stall claims what it sells."),
+        "sight_note": (" At its far end the walk stops at the water: the Naka runs black "
+                       "between the banks, and across it the island's lit blocks stand two "
+                       "deep with the bridges' lines at their edges."),
+        "objects": [
+            # The river: the whole far end of the lane, and the room's first `try` -- the wake
+            # runs out once and the water settles.
+            {"id": "pool-nk", "kind": "pool", "x": 0, "z": 740, "y": 0, "ry": 0,
+             "w": 620, "h": 14, "d": 120, "solid": True, "demo": "river",
+             "title": "The Naka",
+             "hint": "The river at the walk's end, black under the island's lights. Press to "
+                     "send one wake across it -- the water's own answer, not a schedule."},
+            # The yatai: two stalls with their lanterns, quiet as scenery -- the story of this
+            # district lives on the hall's own model, and these are what it models.
+            {"id": "yatai-nk-a", "demo": "yatai", "kind": "foodstall", "x": -240, "z": 250, "y": 0, "ry": 90,
+             "w": 300, "h": 230, "d": 160, "awn": "#7a4436", "leaf": "#5f4a3a",
+             "title": "One yatai on the walk",
+             "hint": "A stall of the kind that lines this bank: a counter under a canvas, "
+                     "lanterns at its edge, blank by rule. Nothing here claims what it sells "
+                     "or who stands at it."},
+            {"id": "yatai-nk-b", "demo": "yatai", "kind": "foodstall", "x": -240, "z": 480, "y": 0, "ry": 90,
+             "w": 300, "h": 230, "d": 160, "awn": "#6d3b34", "leaf": "#5f4a3a",
+             "title": "The second yatai",
+             "hint": "Its pair further down the bank, the same counter and the same lantern "
+                     "line. The stalls are drawn; the bank's real ones stand at no surveyed "
+                     "address in this room."},
+            # The river buildings: a door with states and a lit machine, the room's `use` and
+            # its second `try`.
+            {"id": "door-nk", "kind": "door", "x": 290, "z": 300, "y": 0, "ry": -90,
+             "w": 180, "h": 230, "d": 16, "leaf": "#3a4257", "liton": 0.74,
+             "title": "The door to the walk's buildings",
+             "hint": "The door in the river buildings' wall, shut at this hour with a landing "
+                     "lit behind it. Press to part it.",
+             "states": [
+                 {"say": "The door parts on a lit landing and the river buildings' own light "
+                         "steps out across the walk.", "door": 0.9},
+                 {"say": "The door meets again and the walk keeps the water's dark.",
+                  "door": 0},
+             ]},
+            {"id": "vend-nk", "kind": "vending", "x": 294, "z": 120, "y": 0, "ry": -90,
+             "demo": "vend", "liton": 0.7,
+             "glow": [{"r": 120, "k": 0.4, "dy": 110, "out": 26,
+                       "tint": "rgba(226,238,248,0.34)"}],
+             "title": "A lit machine by the buildings",
+             "hint": "The white machine at the wall's north end, its own light the coldest on "
+                     "the walk. It vends what any such machine vends; no brand stands on it."},
+            # The walk's furniture: benches at the water, bollards at the parapet line, and the
+            # small pieces between.
+            {"id": "bench-nk-a", "kind": "bench", "x": 240, "z": 550, "y": 0, "ry": -90,
+             "title": "A bench at the water",
+             "hint": "One of the bank's benches, turned the way every bench on a river walk "
+                     "is turned -- toward the water."},
+            {"id": "bench-nk-b", "kind": "bench", "x": -150, "z": 610, "y": 0, "ry": 0,
+             "title": "The bench across the walk",
+             "hint": "Its pair at the walk's end, between the last stall and the parapet."},
+            {"id": "bollard-nk-a", "kind": "bollard", "x": -150, "z": 655, "y": 0, "ry": 0,
+             "title": "A bollard at the parapet",
+             "hint": "One of three at the water's edge, where the walk's line stops."},
+            {"id": "bollard-nk-b", "kind": "bollard", "x": 0, "z": 655, "y": 0, "ry": 0,
+             "title": "The middle bollard",
+             "hint": "Its pair on the centre of the parapet line."},
+            {"id": "bollard-nk-c", "kind": "bollard", "x": 150, "z": 655, "y": 0, "ry": 0,
+             "title": "The third bollard",
+             "hint": "The last of the three, east end of the line."},
+            {"id": "planter-nk", "kind": "planter", "x": 150, "z": 60, "y": 0, "ry": 0,
+             "w": 104, "h": 50, "d": 46,
+             "title": "A planter at the walk's start",
+             "hint": "The object table's 104 x 50 x 46 tub where the walk begins."},
+            {"id": "bin-nk", "kind": "bin", "x": -280, "z": 100, "y": 0, "ry": 0,
+             "title": "The bin by the first stall",
+             "hint": "68 cm of bin at the north end of the bank, beside the first stall."},
+            {"id": "bikes-nk", "kind": "bikes", "x": 150, "z": 300, "y": 0, "ry": -90,
+             "w": 150, "h": 102, "d": 55,
+             "title": "Bicycles at the rack",
+             "hint": "A rack's worth of bicycles against the buildings' wall, drawn at the "
+                     "object table's 150 x 102 x 55. No maker's mark stands on any of them."},
+        ],
+        "lamps": [
+            {"x": -300, "y": 260, "z": 360, "r": 300, "k": 0.44, "tint": "rgba(255,180,110,0.26)"},
+            {"x": 300, "y": 320, "z": 420, "r": 260, "k": 0.3, "tint": "rgba(214,230,244,0.16)"},
+        ],
+        "beams": [],
+        "marks": [
+            {"kind": "kerb", "x0": -310, "x1": 310, "z0": 668, "z1": 680},
+            {"kind": "grate", "x0": 262, "x1": 296, "z0": -40, "z1": 620},
+            {"kind": "manhole", "x0": -55, "x1": 45, "z0": 420, "z1": 470},
+        ],
+        # The yatai's lantern line: four paper lanterns over the walk, the warmest light in
+        # the room and most of its night.
+        "lanterns": [
+            {"x": -160, "y": 236, "z": 220, "r": 28},
+            {"x": -160, "y": 236, "z": 300, "r": 28},
+            {"x": -160, "y": 236, "z": 440, "r": 28},
+            {"x": -160, "y": 236, "z": 530, "r": 28},
+        ],
+        "wires": [
+            {"a": [-320, 400, 180], "b": [320, 394, 180], "sag": 44},
+            {"a": [-320, 396, 540], "b": [320, 402, 540], "sag": 40},
+        ],
+        "vista": {"x": 0, "y0": 4, "y1": 446, "w": 630},
+        "backdrop": {
+            # The night over the river, authored as bands: the horizon keeps the town's own
+            # glow and the sky above it goes properly dark.
+            "sky": [{"y0": -400, "y1": 7000, "c": "#2e3a5c", "glow": 0.4},
+                    {"y0": 7000, "y1": 22000, "c": "#1c2542", "glow": 0.24},
+                    {"y0": 22000, "y1": 60000, "c": "#101730", "glow": 0.12}],
+            # The far bank's quay between the water and the blocks, then the island itself:
+            # lit windows two deep, so the walk's view is a river with a city on the far side
+            # of it rather than a wall of sky.
+            "plaza": {"y": -4, "z0": 2320, "z1": 4600, "half": 2600, "lit": 0.5},
+            "city": [
+                {"x": -800, "z": 3600, "w": 900, "h": 2400, "win": 0.62, "tone": 0.95},
+                {"x": 200, "z": 3950, "w": 1000, "h": 3000, "win": 0.58, "tone": 0.9},
+                {"x": 1150, "z": 3500, "w": 800, "h": 2000, "win": 0.66, "tone": 1.0},
+                {"x": -1750, "z": 3300, "w": 850, "h": 1700, "win": 0.5, "tone": 0.84},
+            ],
+            # The nearer roofs on the far bank, between the quay and the blocks.
+            "roofs": [
+                {"x": -700, "z": 2900, "w": 700, "h": 640, "tone": 0.42},
+                {"x": 650, "z": 3050, "w": 750, "h": 700, "tone": 0.3},
+            ],
+        },
+        "frames": [],
+        "slots_title": "Places on the bank",
+        "slots": [
+            {"label": "The lane in one sheet", "note": "The album's cover plate for this room. "
+                                                       "Stand at the first chip and the walk "
+                                                       "to the water is the sheet.",
+             "state": "Held by the walk itself, until a photograph of the bank takes the "
+                      "slot."},
+            {"label": "One yatai, on the quay", "note": "The hall's own model that opened this "
+                                                       "room, on the table by the basin.",
+             "state": "Held by that model; a photograph of the real bank takes the slot when "
+                      "one arrives."},
+            {"label": "The lantern line", "note": "Over the two stalls on the west side of "
+                                                 "the walk.",
+             "state": "Held by the drawn lanterns; a photograph of the line takes the slot "
+                      "when one arrives."},
+            {"label": "Clips and the bank at night", "note": "Vertical clips and one sound, "
+                                                            "when material exists.",
+             "state": "Empty by design. A clip needs its caption before it can play here."},
+        ],
+        "stations": [
+            {"z": 70, "yaw": 0, "pitch": -4, "label": "the walk running to the river"},
+            {"z": 140, "yaw": -37, "pitch": -8, "label": "the yatai with their lanterns up"},
+            {"z": 470, "yaw": 148, "pitch": -2, "label": "the buildings' doors and the machine"},
+            {"z": 610, "yaw": 0, "pitch": 8, "label": "the water's edge, the island of lights"},
+        ],
+        "exit": {"id": "door-back-nk", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+                 "w": 180, "h": 230, "d": 16, "leaf": "#3a4257",
+                 "title": "The way back to the hall",
+                 "hint": "The walk's own way back: through it, the hall's quay and the yatai "
+                         "model that opened this bank."},
+        "back_to": "rooms-fukuoka.html#at-front-mj",
+        "caveat": "The riverbank at night as a drawn model of itself: the two stalls with "
+                  "their lanterns, the benches, bollards and machines at the sizes the object "
+                  "table commits, and the island's lit blocks across the water. The river's "
+                  "width, the bank's line and the district's shape between the water and the "
+                  "bridges are drawn from what the place is; every window rhythm beyond is "
+                  "drawn rather than surveyed. No awning, board or machine carries lettering; "
+                  "no figure of a person stands on the walk or in the stalls; no stall claims "
+                  "a menu, a maker or a price; nothing here says the owner was in this place.",
+    },
 ]

@@ -35,7 +35,7 @@ import fs from "node:fs";
 import { siteText } from "../bin/site-sources.mjs";
 import { launch, openPage, arrive, park } from "./_aim.mjs";
 
-const PAGES = (process.env.PAGES || "street.html,rooms.html,rooms-fukuoka.html,rooms-toronto.html,rooms-niagara.html,rooms-goat.html,rooms-journey.html,rooms-cntower.html").split(",");
+const PAGES = (process.env.PAGES || "street.html,rooms.html,rooms-fukuoka.html,rooms-toronto.html,rooms-niagara.html,rooms-goat.html,rooms-journey.html,rooms-cntower.html,rooms-shibuya.html,rooms-tokyo-tower.html,rooms-yufuin.html,rooms-nakasu.html").split(",");
 const STOP = Number(process.env.STOP || 0);
 const DPM = 2;      // js/site.js: the tile canvas's pixels per centimetre
 const TILE = 128;   // the tile canvas's side, in uv units

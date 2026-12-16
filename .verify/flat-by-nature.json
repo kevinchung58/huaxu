@@ -28,5 +28,22 @@
     "queue-rail-c": "a rail: the third of the queue's three (-a and -b are on the owner's list; this one measured 15.9 on 2026-11-14)",
     "plaza-rail": "a rail: measured exactly 20.0 on 2026-11-14, i.e. on the line; the same bars as the queue's",
     "lights-c": "a noren span: flat fabric 1720x26 over the plaza (sd 19.3/20.3 across the two probe runs 2026-12-01 -- the hover P6-4 measured, never a 3D shape; flagged in the 2026-12-01 full battery too)"
+  },
+  "rooms-shibuya.html": {
+    "screen-sx-b": "a sign board, blank by rule (no invented lettering): one painted face, sd 12.4 on both runs",
+    "front-sx": "the lane's front massing: a building face on the massing strip, sd 13.6 on both runs",
+    "planter-sx-b": "a planter box: one painted face, sd 17.6 on both runs"
+  },
+  "rooms-tokyo-tower.html": {
+    "tree-tt-a": "a tree's crown: a single billboard face, sd 18.0 on both runs",
+    "front-tt": "the lane's front massing: a building face on the massing strip, sd 18.4 on both runs",
+    "door-back-tt": "the exit door read from its plain side: one painted leaf, sd 18.2 on both runs"
+  },
+  "rooms-yufuin.html": {
+    "sign-yf": "a sign board, blank by rule (no invented lettering): one painted face, sd 7.3 on both runs"
+  },
+  "rooms-nakasu.html": {
+    "bikes-nk": "a parked bicycle read side-on: its frame is one colour, sd 15.5 on both runs",
+    "pool-nk": "the pool's still water: a single sheet, sd 16.4 on both runs"
   }
 }

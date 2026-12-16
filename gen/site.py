@@ -117,7 +117,16 @@ ROOMS = [
     # island gets a row like the tunnel's page: no album plate, its only doors are the falls'.
     ("goat", "Goat Island", "rooms-goat.html", [], "open"),
     ("tokyo", "Tokyo", "rooms.html", ["tokyo-"], "open"),
+    # Tokyo's two child spaces (landmark-space §2): each is entered from the plate the street
+    # already hangs of it — the scramble plate owns the crossing, the dusk plate owns the tower.
+    # No street door, no album card; each space unwinds back to its own plate with `#at-`.
+    ("shibuya", "Shibuya", "rooms-shibuya.html", [], "open"),
+    ("tokyo-tower", "Tokyo Tower", "rooms-tokyo-tower.html", [], "open"),
     ("fukuoka", "Fukuoka", "rooms-fukuoka.html", ["fukuoka-"], "open"),
+    # Fukuoka's two child spaces: Nakasu is opened by the hall's own yatai model on the quay,
+    # Yufuin by the dawn plate the hall hangs on its west wall. Same contract, same unwinding.
+    ("yufuin", "Yufuin", "rooms-yufuin.html", [], "open"),
+    ("nakasu", "Nakasu", "rooms-nakasu.html", [], "open"),
 ]
 ROOM_BY_ID = {r[0]: {"label": r[1], "page": r[2], "plates": r[3], "status": r[4]} for r in ROOMS}
 ROOM_ROW_BY_ID = {r[0]: r for r in ROOMS}

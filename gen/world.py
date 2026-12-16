@@ -87,7 +87,7 @@ OBJ_SIZE = {
 WALK_SOLID_KINDS = frozenset({
     "bank", "bench", "bikes", "bin", "bollard", "booth", "cones", "crate",
     "hydrant", "ladder", "mailbox", "meter", "pipe", "planter", "plinth", "pole",
-    "rack", "recycle", "shrine", "sign", "signA", "stall", "tree", "utility", "vending", "shopbay",
+    "rack", "recycle", "shrine", "sign", "signA", "signal", "stall", "tree", "utility", "vending", "shopbay",
     "parapet", "deckwall", "lamp",
 })
 EYE = 168                    # the eye is 1.68 m above the floor; 1 px = 1 cm throughout
@@ -142,6 +142,116 @@ TOWER_STORY = {
                 "tower's own shaft foreshortened to its three-lobed base, the night streets and the "
                 "rail lands far below.",
          "caption": "The Glass Floor: the whole height of the tower read as the drop under your feet."},
+    ],
+}
+
+# The four owned child spaces' stories (landmark-space §2): the plate opens first, the space sits
+# beside it in the rail. Shibuya and Tokyo Tower ride the two plates Nakamise already hangs of them,
+# Yufuin's frames are its own dawn plates and Nakasu's the river at night. Every frame is drawn —
+# a personal room may be illustration all the way down, and nothing here reads as attendance.
+SHIBUYA_STORY = {
+    "title": "Shibuya",
+    "space": "rooms-shibuya.html",
+    # Six frames, the scramble at index 1: frame-scramble hangs at index 1 of the hall's own
+    # reel, and the plate opens a story on the frame you were standing in front of -- so the
+    # story carries the whole reel of the room and starts where the frame sits in it.
+    "frames": [
+        {"src": "IMG/shibuya-cover.jpg", "title": "Shibuya, the corner in one sheet",
+         "alt": "Illustration of a night street corner beside a scramble crossing: the crossing "
+                "stripes fanning out from the kerb, lit frontage along both sides, the lane "
+                "running away between them under a dark sky.",
+         "caption": "The room's own sheet: the corner, the crossing, and the lane the visitor "
+                    "walks into from here."},
+        {"src": "IMG/tokyo-scramble.jpg", "title": "The scramble, drawn",
+         "alt": "Illustration of a wide pedestrian crossing at night: white stripes fanning across "
+                "dark asphalt, lit shopfronts and blank screens along the far side, a rail line "
+                "band beyond.",
+         "caption": "The crossing as a plate: stripes, screens, and the minute the light gives."},
+        {"src": "IMG/shibuya-1.jpg", "title": "The corner, held by the signals",
+         "alt": "Illustration of a street corner at night across a scramble crossing: the signal "
+                "post at the kerb, the crossing stripes running away between lit frontage blocks, "
+                "the dark sky above the roofs.",
+         "caption": "Where the lane stands: on the corner the crossing's signals control."},
+        {"src": "IMG/tokyo-poster-wires.jpg", "title": "The wires over the lane",
+         "alt": "Illustration of overhead wires strung between poles above a night street, "
+                "crossed in the dark sky against lit frontage.",
+         "caption": "What the record draws above the crossing: the spans the signals stand "
+                    "under."},
+        {"src": "IMG/tokyo-poster-ticket.jpg", "title": "The ticket machine",
+         "alt": "Illustration of a lit ticket machine at a station wall at night: a blank "
+                "panel of buttons and a dark screen, no lettering on any of it.",
+         "caption": "The station side of the scramble: a machine that vends what any such "
+                    "machine vends, drawn with no name on it."},
+        {"src": "IMG/tokyo-poster-lantern.jpg", "title": "The paper lantern",
+         "alt": "Illustration of a paper lantern hanging warm against a dark street at night, "
+                "its ribs lit from inside, nothing written on the paper.",
+         "caption": "One lantern off the lane's near side: paper, ribs, and a warm column of "
+                    "light on the pavement."},
+    ],
+}
+TOKYO_TOWER_STORY = {
+    "title": "Tokyo Tower",
+    "space": "rooms-tokyo-tower.html",
+    # Three frames with the tower at index 2: frame-tower hangs at index 2 of the hall's reel,
+    # and the story opens on the frame you were standing in front of.
+    "frames": [
+        {"src": "IMG/tokyo-cover.jpg", "title": "Tokyo, the lane in one sheet",
+         "alt": "Illustration of a night lane seen end to end: shopfront rows down both sides, "
+                "wires overhead, the far opening a slot of dark sky.",
+         "caption": "The hall's Tokyo sheet: the lane the tower's story is hung at the end of."},
+        {"src": "IMG/tokyo-tower-1.jpg", "title": "The foot of the tower",
+         "alt": "Illustration of the low building at a lattice tower's foot at night: a lit "
+                "entrance under the tower's legs, trees and a pavement in front, the banded shaft "
+                "rising out of frame.",
+         "caption": "FootTown at night: the doors, the machines, the tower going up out of view."},
+        {"src": "IMG/tokyo-tower.jpg", "title": "The tower after dark",
+         "alt": "Illustration of a tall lattice tower lit at night: orange and white bands up the "
+                "shaft, one wide observation deck glowing, a slender mast above, a dark sky behind.",
+         "caption": "The banded lattice from the park edge: one deck wide, one mast thin."},
+    ],
+}
+YUFUIN_STORY = {
+    "title": "Yufuin",
+    "space": "rooms-yufuin.html",
+    # Four frames, the dawn plate at index 3: frame-dawn hangs last on the hall's Fukuoka reel,
+    # and the story opens on the frame you were standing in front of.
+    "frames": [
+        {"src": "IMG/yufuin-cover.jpg", "title": "Yufuin, the lake in one sheet",
+         "alt": "Illustration of a lakeside street at dawn: the water at the street's end, "
+                "steam on it, twin summits over the far roofs, shuttered shops along one side.",
+         "caption": "The room's own sheet: the street, the lake, and the mountain holding the "
+                    "sun behind its ridge."},
+        {"src": "IMG/yufuin-1.jpg", "title": "The lake at dawn",
+         "alt": "Illustration of a still lake at dawn: a pale steam band lying on the water, dark "
+                "twin summits across the shore, a low line of roofs under them, the first warm "
+                "light along the ridges.",
+         "caption": "Kinrin Lake before the day starts: the spring keeps the surface warmer than "
+                    "the air."},
+        {"src": "IMG/yufuin-2.jpg", "title": "The town waking",
+         "alt": "Illustration of a small street at dawn: shuttered shopfronts with their rails up "
+                "halfway, a lantern line along one eave, cedar trees at the end of the street, "
+                "mountain light behind the roofs.",
+         "caption": "The street at the hour the shutters go up and the mountain still holds the sun."},
+        {"src": "IMG/fukuoka-4.jpg", "title": "The mountain at dawn",
+         "alt": "Illustration of a twin-summit mountain at dawn: snow high on the ridges, the "
+                "first warm light along the crest, a town's roofline small beneath it.",
+         "caption": "The plate this room opened from: Yufu over the town, drawn at the hour "
+                    "the light starts."},
+    ],
+}
+NAKASU_STORY = {
+    "title": "Nakasu",
+    "space": "rooms-nakasu.html",
+    "frames": [
+        {"src": "IMG/nakasu-1.jpg", "title": "The riverbank at night",
+         "alt": "Illustration of a river walk at night: paper lanterns strung along a stall's "
+                "awning, their warm light on the dark water, lit windows of the far bank across "
+                "the river.",
+         "caption": "The Naka at night: the stalls are the lit edge of the water."},
+        {"src": "IMG/nakasu-2.jpg", "title": "The island's lights",
+         "alt": "Illustration of a low island district seen across dark water at night: blocks of "
+                "lit windows, two bridges tying it to both banks, reflections stringing out below.",
+         "caption": "Nakasu as it reads from the far bank: an island of lights between two bridges."},
     ],
 }
 # Nakamise's rows, generated from the sourced figures (round 32; TODO section 0n), because every

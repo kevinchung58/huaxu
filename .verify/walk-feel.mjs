@@ -98,7 +98,7 @@ for (const name of PAGES) {
   await page.evaluate("window.__untilRest()");
   const restMark = await page.evaluate(() => window.__f.marks.map((m) => m[5]).join("/"));
   await page.evaluate("window.__stop()");
-  const full = await page.evaluate("document.querySelector('[data-walk]').__walk.maxSpeed / 1.25");
+  const full = await page.evaluate("document.querySelector('[data-walk]').__walk.walkSpeed");
   const startSp = holdVel;
   const crisp = holdVel.length > 2 && Math.max(...holdVel.slice(1, 4)) >= 0.95 * full;
   const stops = restMark.split("/").pop() === "0";
