@@ -2368,10 +2368,16 @@
   const CAROUSEL_ROUND = 10;
   const DEMOS = {
     ripple: { hold: 4.5, say: "A stone skipped across the model's basin: the rings widen and are gone." },
-    wheel: { hold: 24.5, say: "The wheel takes a courtesy turn: four seconds of the forty a real revolution needs, "
-      + "then the 1.5 rpm settle. The gondolas are on the hour, all year; this model sells no tickets." },
-    carousel: { hold: CAROUSEL_ROUND + 0.5, say: "The carousel takes one quick round: ten seconds, the horses "
-      + "rising and falling faster, then back to its own pace." },
+    /* WS-2: the fun row's two turns are rides now, so their pressed sentence is the boarding line
+       and `hold` is the ride's own window plus half a second — the rule below, measured from the
+       ride instead of the demonstration envelope. The press is exclusive (boardRide returns before
+       the demo block), so the line, the hold and the settle all come from the ride; the envelope
+       still runs off __demoAt, and the camera reads the same formula, so the two never drift. */
+    wheel: { hold: 43.5, say: "You take a gondola as it comes to the platform: one slow turn, forty "
+      + "seconds, the wheel's own rate — the gorge and the city go by, and the cabin sets you down "
+      + "where you started." },
+    carousel: { hold: 26.5, say: "You take a horse as it comes by: one round, twenty-six seconds, the "
+      + "horses rising and falling, and the deck puts you back where you got on." },
     open: { hold: 24.5, say: "The demonstration runs: the leaves rise, a boat takes the opening, the leaves fall." },
     /* 001-3-4-complete: one row per new `demo` value, same rule as above — a key with no row
        would speak another model's sentence. hold = the branch's window + half a second. */
@@ -3845,9 +3851,19 @@
     meta.forEach((m) => {
       const hw = m.w / 2;
       const onSide = Math.abs(m.ry) > 45;
+      /* The drop tower's ring rides its mast (WS-2): rideStep stamps __rideY while a passenger
+         is aboard, and the empty vehicle eases back to its top station on __rideBack — the
+         authored y is never touched, so the still frame the record describes returns intact. */
+      let eY = m.y;
+      if (m.el && m.el.__rideY !== undefined) eY = m.el.__rideY;
+      else if (m.el && m.el.__rideBack !== undefined) {
+        const u = Math.min(1, (performance.now() - m.el.__rideBack) / 3000);
+        eY = m.y * (u * u * (3 - 2 * u));
+        if (u >= 1) delete m.el.__rideBack;
+      }
       const corners = onSide
-        ? [[m.x, m.y, m.z - hw], [m.x, m.y, m.z + hw], [m.x, m.y + m.h, m.z + hw], [m.x, m.y + m.h, m.z - hw]]
-        : [[m.x - hw, m.y, m.z], [m.x + hw, m.y, m.z], [m.x + hw, m.y + m.h, m.z], [m.x - hw, m.y + m.h, m.z]];
+        ? [[m.x, eY, m.z - hw], [m.x, eY, m.z + hw], [m.x, eY + m.h, m.z + hw], [m.x, eY + m.h, m.z - hw]]
+        : [[m.x - hw, eY, m.z], [m.x + hw, eY, m.z], [m.x + hw, eY + m.h, m.z], [m.x - hw, eY + m.h, m.z]];
       const lit = lightAt(m.x, m.y + m.h / 2, m.z);
       const face = m.pic ? "pic" : "flat";
       const uv = m.pic
@@ -6698,12 +6714,17 @@
            Swiss gondolas hung from 21 spoke stations, driven either way at up to 1.5 rpm, open all
            year, a ride of three slow turns in twelve to fifteen minutes. The model keeps the REAL
            rate — forty seconds a revolution — because a park that visibly hurries is a lie about
-           the place; the wheel drifts, and that is what the place is. Pressed at the platform,
-           the rim lamps take their fast cycle for four seconds and the record says the ride itself
-           is not for sale here. */
+           the place; the wheel drifts, and that is what the place is. Pressed at the platform the
+           rim lamps take their fast cycle, and since WS-2 the press is also the ride: a cabin is
+           eased to the platform and carries the passenger one slow turn at this same rate, with
+           the phase stamped __ridePhase so the circle and the painter are one motion. */
         const R = (m.dia || 5050) / 2;
         const hubY = m.y + (m.axle || R * 1.089);
-        const th0 = ((T / (m.turn || 40)) * Math.PI * 2) + (m.phase0 || 0);
+        /* While a passenger rides, the phase is the ride's (its presentation eased the wheel to
+           the platform, its turn owns the circle); when it lets go, __phaseOff folds that end
+           angle into the clock so the ambient drift resumes without a jump. */
+        const th0 = m.el && m.el.__ridePhase !== undefined ? m.el.__ridePhase
+          : ((T / (m.turn || 40)) * Math.PI * 2) + (m.phase0 || 0) + (m.el && m.el.__phaseOff || 0);
         const WHEELC = ["#37c46b", "#e0435c", "#3f6ea8", "#b04de0", "#e0a13f"];
         const dAt = m.el && m.el.__demoAt ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
         const beat = Math.floor(T / (dAt >= 0 && dAt < 4.2 ? 1.4 : 7)) % WHEELC.length;
@@ -8599,6 +8620,20 @@
   const rideStep = () => {
     const t = (performance.now() - ride.t0) / (ride.T || RIDE_T) / 1000;
     const k = sm01(Math.min(1, t));
+    if (ride.at) {
+      /* A path ride (WS-2): the record's own closure owns every axis, and the raw time — not the
+         eased k — because each path eases its own beats. The tower's ring and the wheel's phase
+         are stamped here so their painters move with the passenger. */
+      const s = ride.at(Math.min(1, t));
+      x = s.x; depth = s.d; height = s.h;
+      if (s.yaw !== undefined) yaw = s.yaw;
+      pitch = ride.p0;
+      vy = 0;
+      if (ride.el && s.phase !== undefined) ride.el.__ridePhase = s.phase;
+      if (ride.followEl && s.followY !== undefined) ride.followEl.__rideY = s.followY;
+      if (t >= 1) releaseRide(ride);
+      return;
+    }
     height = ride.h0 + (ride.h1 - ride.h0) * k;
     x = ride.x0 + (ride.x1 - ride.x0) * k;
     depth = ride.d0 + (ride.d1 - ride.d0) * k;
@@ -8606,17 +8641,142 @@
     yaw = wrapYaw(ride.y0 + wrapYaw(ride.y1 - ride.y0) * k);
     pitch = ride.p0 + (ride.p1 - ride.p0) * k;
     vy = 0;
-    if (t >= 1) {
-      const done = ride;
-      ride = null;
-      height = floorAt(depth, x);
-      if (recordEl) { delete recordEl.dataset.demoHold; recordEl.textContent = ""; }
-      if (done.say) holdLine(done.say, 4000);
+    if (t >= 1) releaseRide(ride);
+  };
+  /* One ride's last frame: hand the body back to the floor, clear the line, say the landing.
+     The path rides leave their own residue for the painters — the tower's empty ring eases back
+     to its top station, and the wheel's phase is folded into the clock's offset so the ambient
+     turn resumes exactly where the ride let go, with no jump. */
+  const releaseRide = (done) => {
+    ride = null;
+    height = floorAt(depth, x);
+    if (recordEl) { delete recordEl.dataset.demoHold; recordEl.textContent = ""; }
+    /* The demonstration pump that normally expires __demoAt never runs for a ride press (the
+       press returns into boardRide), so the path rides clear their own stamp — otherwise the
+       demos gate's settle reads a demo that is still live, and the carousel's envelope would
+       sit at its end forever. */
+    if (done.path && done.el) delete done.el.__demoAt;
+    if (done.followEl) {
+      delete done.followEl.__rideY;
+      done.followEl.__rideBack = performance.now();
     }
+    if (done.path === "circle" && done.m && done.el) {
+      const ambient = ((performance.now() / 1000) / (done.m.turn || 40)) * Math.PI * 2
+        + ((done.m.phase0) || 0);
+      done.el.__phaseOff = (Math.PI * 3) - ambient;   // the ride ended at φ = π + 2π
+      delete done.el.__ridePhase;
+    }
+    if (done.say) holdLine(done.say, 4000);
   };
   const boardRide = (el) => {
     if (ride) return true;   // already in a car; a second press is the ride, not a queue
-    if (el.dataset.rideZ !== undefined) {
+    if (el.dataset.ridePath) {
+      /* WS-2's fun-row rides: a closed path, not a crossing. The tower's ring descends to the
+         platform, climbs the mast, holds and lets go; the carousel carries you onto the moving
+         deck and round with it; the wheel eases a cabin to the platform and takes one slow turn.
+         Each returns to where it started, so verify-experience reads the ride's range (how far
+         the body travelled anywhere on the path) rather than a change of place. The press is the
+         ride: it stamps __demoAt like any demonstration, holds the record line for the ride's own
+         length, and says the landing when it lets go. */
+      const path = el.dataset.ridePath;
+      const m = meta.find((p) => p.el === el) || null;
+      const boarding = el.dataset.rideSay
+        || (DEMOS[el.dataset.demo] && DEMOS[el.dataset.demo].say)
+        || "You take the ride.";
+      const r = {
+        el, path, m, t0: performance.now(), T: Number(el.dataset.rideT || 20),
+        x0: x, d0: depth, h0: height, y0: yaw, p0: pitch,
+        say: el.dataset.rideLand || "Back where you started.",
+        followEl: null,
+      };
+      if (el.dataset.rideFollow)
+        r.followEl = document.querySelector(`[data-obj="${el.dataset.rideFollow}"]`);
+      if (path === "tower") {
+        const top = Number(el.dataset.rideTop || 1420);
+        r.at = (k) => {
+          let ringY;
+          if (k < 0.12) ringY = top * (1 - sm01(k / 0.12));            // it comes down to you
+          else if (k < 0.55) ringY = top * sm01((k - 0.12) / 0.43);    // and climbs
+          else if (k < 0.65) ringY = top;                               // holds at the top station
+          else { const u = (k - 0.65) / 0.35; ringY = top * (1 - u * u); }  // then lets go
+          // During the descent you wait on the platform; once it reaches you, you ride its floor.
+          return { x: r.x0, d: r.d0, h: k < 0.12 ? r.h0 : ringY, followY: ringY };
+        };
+      } else if (path === "spin") {
+        const R = ((m && m.dia) || 900) / 2, seatR = R * 0.72;
+        const cx = m ? m.x : x, cz = m ? m.z : depth;
+        const turn = (m && m.turn) || 26;
+        const seatY = (m ? m.y : 0) + 148;            // a horse's back, bob and all
+        /* The deck's own angle, exactly as the painter computes it: the ambient clock plus the
+           demonstration's extra round. The camera reads the same three terms every frame, so it
+           sits on its horse whatever the envelope is doing. */
+        const liveTh = () => {
+          const now = performance.now();
+          const th0 = ((now / 1000) / turn) * Math.PI * 2 + ((m && m.phase0) || 0);
+          const dAt = el.__demoAt ? Math.max(0, (now - el.__demoAt) / 1000) : -1;
+          const spin = dAt >= 0 ? clamp(dAt / CAROUSEL_ROUND, 0, 1) : 0;
+          return th0 + Math.PI * 2 * spin * spin * (3 - 2 * spin);
+        };
+        r.at = (k) => {
+          const th = liveTh();
+          const seat = [cx + Math.cos(th) * seatR, cz + Math.sin(th) * seatR];
+          const seatH = seatY + Math.sin(th * 2) * 26;         // horse 0's bob, the painter's own
+          const out = Math.PI / 2 - th;                        // a horse faces out from the centre
+          if (k < 0.1) {                                        // step aboard as it comes round
+            const u = sm01(k / 0.1);
+            return { x: r.x0 + (seat[0] - r.x0) * u, d: r.d0 + (seat[1] - r.d0) * u,
+                     h: r.h0 + (seatH - r.h0) * u,
+                     yaw: r.y0 + wrapYaw(out - r.y0) * u };
+          }
+          if (k > 0.9) {                                        // and step off where you got on
+            const u = sm01((k - 0.9) / 0.1);
+            return { x: seat[0] + (r.x0 - seat[0]) * u, d: seat[1] + (r.d0 - seat[1]) * u,
+                     h: seatH + (r.h0 - seatH) * u,
+                     yaw: out + wrapYaw(r.y0 - out) * u };
+          }
+          return { x: seat[0], d: seat[1], h: seatH, yaw: out };
+        };
+      } else if (path === "circle") {
+        const R = ((m && m.dia) || 5050) / 2;
+        const hubY = (m ? m.y : 0) + ((m && m.axle) || R * 1.089);
+        const gond = 168;                                       // the cabin hangs a cabin below
+        const cx = m ? m.x : x, cz = m ? m.z : depth;
+        const PRE = 0.07;
+        /* The wheel's ambient phase at the press, so the presentation eases the wheel to its
+           platform angle (π: the cabin over the boarding point) and the ride owns the phase from
+           there. rideStep stamps __ridePhase while it runs; the painter prefers it to the clock. */
+        r.phase0 = ((performance.now() / 1000) / ((m && m.turn) || 40)) * Math.PI * 2
+          + ((m && m.phase0) || 0) + ((m && m.el && m.el.__phaseOff) || 0);
+        const wrapPi = (ang) => Math.atan2(Math.sin(ang), Math.cos(ang));
+        r.at = (k) => {
+          if (k < PRE) {                                          // the cabin comes to the platform
+            const u = sm01(k / PRE);
+            const phi = r.phase0 + wrapPi(Math.PI - r.phase0) * u;
+            const floor = hubY + Math.cos(phi) * R - gond;
+            return { x: r.x0 + (cx - r.x0) * u, d: r.d0 + (cz - r.d0) * u,
+                     h: r.h0 + (floor - r.h0) * u, yaw: r.y0, phase: phi };
+          }
+          const u = (k - PRE) / (1 - PRE);
+          const phi = Math.PI + Math.PI * 2 * u;                 // one slow turn, back to the platform
+          const floor = hubY + Math.cos(phi) * R - gond;
+          if (k > 0.94) {                                        // step out to where you boarded
+            const v = sm01((k - 0.94) / 0.06);
+            return { x: cx + Math.sin(phi) * R + (r.x0 - cx - Math.sin(phi) * R) * v,
+                     d: cz + (r.d0 - cz) * v, h: floor + (r.h0 - floor) * v,
+                     yaw: r.y0, phase: phi };
+          }
+          return { x: cx + Math.sin(phi) * R, d: cz, h: floor, yaw: r.y0, phase: phi };
+        };
+      } else {
+        return false;                                            // an unknown path is not a ride
+      }
+      ride = r;
+      if (recordEl) {
+        recordEl.dataset.demoHold = "1";
+        recordEl.textContent = boarding;
+      }
+      el.__demoAt = performance.now();
+    } else if (el.dataset.rideZ !== undefined) {
       /* A flat crossing — the Kanmon ferry. No deck above, no incline base below: an authored
          far berth and the boat's own mooring, chosen by where the body stands (at home → out,
          at the far berth → back). The plan's per-ride say rides in as the boarding line, the

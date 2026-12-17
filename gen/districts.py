@@ -1790,13 +1790,19 @@ DISTRICTS = [
             {"id": "skywheel", "kind": "wheel", "x": 2376, "z": 3050, "y": 0, "ry": 0, "solid": False,
              "w": 25, "h": 1845, "d": 96, "dia": 5050, "axle": 2750, "turn": 40,
              "demo": "wheel",
+             # WS-2: the platform sells the ride now. rideT is the presentation (a cabin comes to
+             # the platform) plus the turn itself at the wheel's own forty seconds; the phase the
+             # ride owns is stamped __ridePhase, and its end folds into __phaseOff so the ambient
+             # drift resumes exactly where the cabin set you down.
+             "ride": "1", "ridePath": "circle", "rideT": "43",
+             "rideLand": "The cabin sets you down at the platform where you boarded.",
              "title": "The Niagara SkyWheel",
              "hint": "The largest observation wheel in Canada, up since 17 June 2006: a Bussink R60 "
                      "— 53.3 m to the crown, a 50.5 m rim, 42 enclosed Swiss gondolas on 21 spoke "
                      "stations, driven either way at up to 1.5 rpm, open all year, three slow turns "
                      "a ride. The model keeps the real rate: forty seconds a revolution, drifting, "
-                     "never hurried. Press the platform and the rim lamps answer — the ride is not "
-                     "for sale in a drawing."},
+                     "never hurried. Press the platform: a cabin comes round, you get in, and one "
+                     "slow turn puts you back where you started."},
             {"id": "wheel-booth", "kind": "board", "x": 2088, "z": 2950, "y": 0, "ry": -90, "tile": "galv", "solid": False,
              "w": 42, "h": 33, "d": 28, "leaf": "#8b9ab0",
              "title": "The ticket box",
@@ -1949,17 +1955,32 @@ DISTRICTS = [
              # Round 58: the deck is a solid — a visitor walks up to the carousel, never through it.
              "w": 900, "h": 460, "d": 900, "dia": 900, "turn": 26, "solid": True,
              "demo": "carousel",
+             # WS-2: one revolution as a ride. No rideSay — the pressed sentence is DEMOS.carousel's
+             # (the demos gate reads it out of the registry), and rideT is the turn itself, so the
+             # camera's clock and the painter's clock are the same twenty-six seconds.
+             "ride": "1", "ridePath": "spin", "rideT": "26",
+             "rideLand": "The deck sets you down where you got on.",
              "title": "The carousel at the end of the strip",
              "hint": "A merry-go-round is the oldest ride on a fun row and the one that still runs: a "
                      "round deck, twenty-four sectors of painted floor, sixteen canopy stripes, and "
                      "twelve horses rising on their own poles as it turns. Twenty-six seconds a "
-                     "revolution here — a carousel is a slow ride, and the drawing keeps it slow."},
+                     "revolution here — a carousel is a slow ride, and the drawing keeps it slow. "
+                     "Press to take a round: a horse comes by, you get on, and the deck puts you "
+                     "back where you started."},
+            # WS-2: the mast is the press and the ring (below) is the passenger. The ring's own
+            # record stays at its top station for the still frame; the ride carries it down, up,
+            # and lets go, and the painter eases the empty collar back afterwards.
             {"id": "tower-mast", "kind": "post", "x": -1094, "z": 2480, "y": 0, "ry": 0,
              "w": 90, "h": 1960, "d": 90, "leaf": "#8b93a2", "solid": True,
+             "ride": "1", "ridePath": "tower", "rideTop": 1420, "rideT": "14",
+             "rideFollow": "tower-ring",
+             "rideSay": "The ring closes round the twelve seats and the mast takes you up.",
+             "rideLand": "It lets go at the top: twenty metres, and the paving comes up.",
              "title": "The drop tower's mast",
              "hint": "The strip's tall ride: a steel mast with a ring of seats that climbs it and "
                      "lets go. Drawn at the strip's measure, twenty metres — a tower you can see "
-                     "over the fronts from the Parkway."},
+                     "over the fronts from the Parkway. Press the mast and the ring does what the "
+                     "hint always said it does: up the mast, a hold at the top, then let go."},
             {"id": "tower-ring", "kind": "board", "x": -1094, "z": 2480, "y": 1420, "ry": 0,
              "w": 320, "h": 96, "d": 320, "leaf": "#c0533f", "solid": False,
              "title": "The ring of seats",

@@ -40,8 +40,11 @@
       it with `element.click()` from inside the page, which does not hit-test. This presses it with
       the mouse and with a touch, at the point a visitor would.
 
-   This stands where a visitor stands (Niagara: stop 8 facing 180 for the carousel, stop 6 facing 90
-   for the wheel), presses E, and reads the line a screen reader is given.
+   This stands where a visitor stands (Niagara: the carousel needs WS-2's authored walk from
+   stop 8 -- the landmark rule hands any straight heading the Horseshoe instead of the deck --
+   then stop 6 facing 90 for the wheel), presses E, and reads the line a screen reader is given.
+   Both are rides now: their rounds are the ride's own clock (26 s and 43 s), so the line is
+   free when the ride lets go, not when a ten-second envelope would have.
 
      sh bin/gate node .verify/verify-demo.mjs        [BASE=http://127.0.0.1:8081]
 */
@@ -67,14 +70,37 @@ const page = await openPage(browser, { rooms: "rooms-niagara.html", hour: "day",
 await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.click());
 
 // 1. the carousel says a carousel's sentence, and lets go when its round is over
-if (await stand(page, 8, 180, "carousel")) {
-  await page.keyboard.press("e"); await sleep(400);
-  const now = await rec(page);
-  ok(now.held && now.live && /carousel/i.test(now.text) && !/leaves|boat/i.test(now.text),
-     `the carousel answers as a carousel: "${now.text.slice(0, 80)}"`);
-  await sleep(14000);
-  const later = await rec(page);
-  ok(!later.held && !later.live, `fourteen seconds on, its ten-second round is over and the line is free (held ${later.held}, envelope ${later.live ? "open" : "closed"})`);
+{
+  await arrive(page, 8);
+  for (const seg of [{ yaw: 180, key: "w", steps: 200, untilZ: 8374 },
+                     { yaw: -90, key: "w", steps: 200, untilX: -1626 },
+                     { yaw: 180, key: "w", steps: 200, untilZ: 8374 },
+                     { yaw: 70, key: "w", steps: 0 }]) {
+    await aim(page, seg.yaw); await park(page, 120);
+    for (let i = 0; i < seg.steps; i++) {
+      if (seg.untilZ !== undefined || seg.untilX !== undefined) {
+        const w = await page.evaluate(() => {
+          const v = document.querySelector("[data-walk]").__walk;
+          return { x: v.x, z: v.depth };
+        });
+        if (seg.untilZ !== undefined && w.z <= seg.untilZ) break;
+        if (seg.untilX !== undefined && w.x <= seg.untilX) break;
+      }
+      await page.keyboard.down(seg.key); await sleep(140); await page.keyboard.up(seg.key); await sleep(150);
+    }
+  }
+  await aim(page, 70); await park(page);
+  const r = await rec(page);
+  ok(r.reach === "carousel", `after the authored walk from stop 8 the carousel is the thing in reach (arrived, in reach "${r.reach}")`);
+  if (r.reach === "carousel") {
+    await page.keyboard.press("e"); await sleep(400);
+    const now = await rec(page);
+    ok(now.held && now.live && /one round, twenty-six seconds/i.test(now.text) && !/leaves|boat/i.test(now.text),
+       `the carousel answers as a carousel: "${now.text.slice(0, 80)}"`);
+    await sleep(32000);   // 26 s round + the landing line's own four seconds
+    const later = await rec(page);
+    ok(!later.held && !later.live, `thirty-two seconds on, its twenty-six-second round and its landing line are over (held ${later.held}, envelope ${later.live ? "open" : "closed"})`);
+  }
 }
 
 // 2. the wheel: press, take one step inside the envelope, stand -- the line must come back
@@ -83,9 +109,9 @@ if (await stand(page, 6, 90, "skywheel")) {
   const now = await rec(page);
   ok(now.held && /wheel/i.test(now.text), `the wheel answers as a wheel: "${now.text.slice(0, 60)}"`);
   await page.keyboard.down("s"); await sleep(700); await page.keyboard.up("s");
-  await sleep(27000);
+  await sleep(48000);   // 43 s turn + the landing line's own four seconds
   const later = await rec(page);
-  ok(!later.held, `a step taken during the demonstration does not strand the line: 28 s on it is ${later.held ? `STILL HELD on "${later.text.slice(0, 40)}"` : "free"}`);
+  ok(!later.held, `a step taken during the ride does not strand the line: 49 s on it is ${later.held ? `STILL HELD on "${later.text.slice(0, 40)}"` : "free"}`);
   await page.keyboard.down("w"); await sleep(700); await page.keyboard.up("w"); await sleep(1500);
   const walked = await rec(page);
   ok(!/courtesy turn/.test(walked.text), `and walking on, the line no longer reads the wheel's sentence ("${walked.text.slice(0, 50)}")`);
