@@ -29,7 +29,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { launch, openPage, arrive, aim, park, shot, state, sleep } from "./_aim.mjs";
-import { DEMO_TARGETS } from "./experience-manifest.mjs";
+import { DEMO_TARGETS, RIDE_TARGETS } from "./experience-manifest.mjs";
 
 /* ---- the sentences the record line must show, read from the programme itself ---- */
 const src = fs.readFileSync("js/site.js", "utf8");
@@ -44,7 +44,10 @@ const LOOK = ["front", "shopbay", "foodstall", "wheel", "carousel", "incline", "
   "academic", "identity", "poster", "vending"];
 
 /* ---- the 13 design rows as 19 pressables, each with the stop/heading it answers from ---- */
-const TARGETS = DEMO_TARGETS;
+/* WS-2: the wheel and the carousel are rides now — their press boards, and the sentence the
+   registry holds is the boarding line. They stay demos by carrying `demo: true` on their ride
+   row, so the gate follows them into RIDE_TARGETS rather than losing them. */
+const TARGETS = DEMO_TARGETS.concat(RIDE_TARGETS.filter((t) => t.demo));
 
 const ONLY = process.env.ONLY || "";
 const REDUCE = process.env.REDUCE !== "0";
@@ -146,7 +149,9 @@ async function tryHeading(page, id, yaw, pitch = null) {
   await park(page, 180);
   const s = await reachState(page, id);
   const onReach = s.reach.includes(id);
-  const barOk = !!(s.bar && s.bar.verb.startsWith("Try") && s.bar.text === s.title);
+  /* WS-2: the fun row's rides answer with the bar's own verb — "Ride · <title>" — while every
+     other demonstration still says "Try". The bar must name the target either way. */
+  const barOk = !!(s.bar && (/^(Try|Ride)/).test(s.bar.verb) && s.bar.text === s.title);
   return { ok: onReach && barOk, aimed: a, state: s,
            why: s.reach.length === 0 ? "nothing in pool"
               : !onReach ? `pool=${s.reach.join(",")}`
@@ -285,7 +290,32 @@ for (const t of targets) {
 
     /* --- reach --- */
     let reachRes;
-    if (t.walkTo) {
+    if (t.walkPlan) {
+      /* WS-2's authored walks (the tower and the carousel): the same segments reachTarget walks
+         — aim each heading, walk its steps, stop the moment the pool names the target — then
+         confirm the last heading with tryHeading, which also checks the bar. walkToReach cannot
+         do this: it re-aims onto the target's own bearing, and from there the landmark rule
+         (best = mark || near) hands the visitor the Horseshoe instead of the deck. */
+      /* No in-step early return here: a ride answers the pool from its stop, so "in reach" at
+         step 0 would skip the walk and leave the boarding glide crossing the whole park. The
+         plan runs to its last heading, where tryHeading confirms pool and bar. */
+      for (const seg of t.walkPlan) {
+        await aim(page, seg.yaw); await park(page, 120);
+        for (let i = 0; i < seg.steps; i++) {
+          if (seg.untilZ !== undefined || seg.untilX !== undefined) {
+            const w = await page.evaluate(() => {
+              const v = document.querySelector("[data-walk]").__walk;
+              return { x: v.x, z: v.depth };
+            });
+            if (seg.untilZ !== undefined && w.z <= seg.untilZ) break;
+            if (seg.untilX !== undefined && w.x <= seg.untilX) break;
+          }
+          await page.keyboard.down(seg.key); await sleep(140); await page.keyboard.up(seg.key); await sleep(150);
+        }
+      }
+      const lastYaw = t.walkPlan[t.walkPlan.length - 1].yaw;
+      reachRes = await tryHeading(page, t.id, lastYaw, t.pitch ?? null);
+    } else if (t.walkTo) {
       reachRes = await walkToReach(page, t.id);
     } else {
       reachRes = await tryHeading(page, t.id, t.yaw, t.pitch ?? null);
@@ -419,6 +449,17 @@ for (const t of targets) {
     if (!row.checks.repress) {
       row.gotText = s.record && s.record.text;
       throw new Error(`press2: text=${JSON.stringify(row.gotText)} hold=${s.record && s.record.hold}`);
+    }
+    /* WS-2: for a ride, the repress started another ride, and boardRide swallows every press
+       while one is live — the next target's press would vanish into it. Wait for the record to
+       clear (the ride lets go, then the landing line holds four seconds) before moving on. */
+    if (await page.$eval(`[data-obj="${t.id}"]`, (e) => !!e.dataset.ride)) {
+      const rideGrace = Date.now() + hold * 1000 + 9000;
+      while (Date.now() < rideGrace) {
+        s = await reachState(page, t.id);
+        if (s.record && s.record.text === "" && !s.record.hold && !s.demoAt) break;
+        await sleep(300);
+      }
     }
     row.ok = true;
   } catch (e) {

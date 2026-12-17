@@ -489,6 +489,8 @@ def walk_object(o, lane_half=10 ** 6):
                                          "rideYawBottom", "ridePitchBottom",
                                          # WS-1: the flat crossing's per-ride contract (see boardRide)
                                          "rideZ", "rideT", "rideH", "rideSay", "rideLand", "rideLandBack",
+                                         # WS-2: the fun row's closed paths — tower, spin, circle
+                                         "ridePath", "rideFollow",
                                          "dia", "axle", "turn",
                                          "phase0", "deck", "period",
                                          # Round 58: a brink-built falls, and the tile a slab wears

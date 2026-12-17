@@ -72,8 +72,21 @@ const reachTarget = async (p, t) => {
     for (const segment of t.walkPlan) {
       await aim(p, segment.yaw); await park(p, 120);
       for (let i = 0; i < segment.steps; i++) {
-        if (await p.evaluate((id) => document.querySelector(".walk-hit.is-reach")?.dataset.obj === id, t.id))
+        /* A ride answers the pool from its stop (a look, 80 m), so `in reach` at step 0 is the
+           carousel seen across the park — boarding would then glide the body the whole way. A
+           loop row early-returns only once the body is at arm's length; a state row keeps the
+           old shortcut (its pool answer is the point). */
+        const hit = await p.evaluate(({ id, px, pz, far }) => {
+          const w = document.querySelector("[data-walk]").__walk;
+          return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+                   d: Math.hypot(w.x - px, w.depth - pz), x: w.x, z: w.depth, far };
+        }, { id: t.id, px: pos.x, pz: pos.z, far: !!t.loop });
+        if (hit.reach === t.id && (!hit.far || hit.d <= 190))
           return { arrived: a, walked: true, route: "authored-segments" };
+        /* `untilZ`/`untilX` stop a segment at a coordinate: the walk is frame-paced (29 to 74 cm
+           a step, measured), so a step count cannot hold a corridor — a coordinate can. */
+        if (segment.untilZ !== undefined && hit.z <= segment.untilZ) break;
+        if (segment.untilX !== undefined && hit.x <= segment.untilX) break;
         await p.keyboard.down(segment.key); await sleep(140); await p.keyboard.up(segment.key); await sleep(150);
       }
     }
@@ -177,6 +190,46 @@ async function gameTarget(t) {
 async function rideTarget(t) {
   const p = await getPage(t.page);
   const route = await reachTarget(p, t);
+  if (t.loop) {
+    /* WS-2's closed rides: one press carries the body along a path that returns to its start —
+       the tower's climb-and-drop, the carousel's round, the wheel's turn. Nothing has changed
+       place when it lets go, so the evidence is the range the body swept on any axis, a transit
+       frame while it was out there, and the settle back on the boarding point with the hold
+       released. The landing line holds four seconds after the ride; the poll waits it out. */
+    const before = await state(p);
+    await barPress(p); await sleep(350);
+    const line = await p.$eval("[data-walk-record]", (e) => e.textContent);
+    if (!line.includes(t.say)) throw new Error(`ride did not announce: ${line}`);
+    const rideT = await p.$eval(`[data-obj="${t.id}"]`, (e) => Number(e.dataset.rideT) || 20);
+    const xs = [], ys = [], zs = [];
+    const started = Date.now();
+    let settled = false, transitCaptured = false, atEnd = 0;
+    const sweep = () => Math.max(Math.max(...xs) - Math.min(...xs),
+      Math.max(...zs) - Math.min(...zs), Math.max(...ys) - Math.min(...ys));
+    while (Date.now() - started < (rideT + 25) * 1000) {
+      const now = await state(p);
+      if (!now) throw new Error("walker unavailable during ride");
+      xs.push(now.x); zs.push(now.z); ys.push(now.height);
+      if (!transitCaptured && sweep() > 60) {
+        await activeFrame(p, `${t.id}-transit`);
+        transitCaptured = true;
+      }
+      const hold = await p.$eval("[data-walk-record]", (e) => e.dataset.demoHold === "1");
+      if (Math.abs(now.x - before.x) < 3 && Math.abs(now.z - before.z) < 3
+          && Math.abs(now.height - before.height) < 3 && !hold) atEnd++;
+      else atEnd = 0;
+      if (atEnd >= 2) { settled = true; break; }
+      await sleep(250);
+    }
+    const after = await state(p);
+    const range = sweep();
+    const legal = after && Math.abs(after.x - before.x) < 3 && Math.abs(after.z - before.z) < 3;
+    await activeFrame(p, `${t.id}-arrival`);
+    if (!(range > 80) || !legal || !settled || !transitCaptured)
+      throw new Error(`ride did not run its path: ${JSON.stringify({ before, after, range, settled, transitCaptured })}`);
+    return { from: { x: before.x, z: before.z, h: before.height },
+             to: { x: after.x, z: after.z, h: after.height }, range, settled };
+  }
   if (t.flat) {
     /* WS-1's Kanmon ferry: a flat crossing has no height to measure, so the harness reads the
        body's x — out to the Shimonoseki berth, then back to the Moji quay, each leg announced
@@ -369,7 +422,7 @@ for (const t of selected(GAME_TARGETS)) {
 const rideEntries = ONLY
   ? RIDE_TARGETS.filter((t) => t.id === ONLY || (t.direction === "up"
       && RIDE_TARGETS.some((r) => r.id === ONLY && r.direction === "down")))
-  : RIDE_TARGETS.filter((t) => t.direction === "up" || t.flat);
+  : RIDE_TARGETS.filter((t) => t.direction === "up" || t.flat || t.loop);
 for (const t of rideEntries) {
   try { const r = await rideTarget(t); results.push(r); console.log("PASS ride", t.id, JSON.stringify(r)); }
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL ride", t.id, e.message); }

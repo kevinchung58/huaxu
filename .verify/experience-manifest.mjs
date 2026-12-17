@@ -32,9 +32,8 @@ export const DEMO_TARGETS = [
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
   { page: "rooms-fukuoka.html", id: "pool-strait", stop: 11, yaw: -150, ambient: true },
   { page: "rooms-fukuoka.html", id: "drawbridge-mj", stop: 8, yaw: -80, walkTo: true, ambient: true },
-  // The two moving rides on Niagara's fun row.
-  { page: "rooms-niagara.html", id: "skywheel", stop: 6, yaw: 90, ambient: true },
-  { page: "rooms-niagara.html", id: "carousel", stop: 8, yaw: 180, ambient: true },
+  // Niagara's fun row moved to RIDE_TARGETS in WS-2: the wheel and the carousel are rides now
+  // (their press boards), and the demos gate follows them there — see the note on RIDE_TARGETS.
   // The four child rooms (round 79). Each heading is the bearing from the authored stop the
   // record names; every one of these kinds answers in the look pool, so the park finds the
   // reach without a walk. The signal's cycle and the lift's doors are the new shapes; the
@@ -71,6 +70,35 @@ export const RIDE_TARGETS = [
   // body's x instead: out to the Shimonoseki berth and back to the Moji quay.
   { page: "rooms-fukuoka.html", id: "ferry-mj", stop: 12, yaw: -26.6, flat: true,
     far: -180, home: 60, say: "Kanmon Ferry" },
+  /* WS-2: the fun row's three rides are closed paths — each ends where it started, so the harness
+     reads the range the body travelled (loop) instead of a change of place. `demo: true` keeps the
+     two that own a DEMOS row in the demos gate's list too: their press is the ride, and the
+     registry's sentence is the boarding line both gates read. */
+  /* WS-2's tower stands behind the midway stalls, so the walk is authored: west at -94 — the
+     heading that threads the stalls' gap and lets the band's edge pin the body at (-996, 7334),
+     161 from the mast (inside its 190) — then a turn in place to -160: the heading that keeps
+     the mast in reach (facing ~0.97) while the Horseshoe's backdrop mark falls outside its 0.2
+     facing and stops stealing the reach. A steeper line (-99) pins in the narrow band at x -741,
+     358 out, and the incline's front answers instead. */
+  { page: "rooms-niagara.html", id: "tower-mast", stop: 6, yaw: -94, walkTo: true,
+    walkPlan: [{ yaw: -94, key: "w", steps: 45 }, { yaw: -160, key: "w", steps: 0 }],
+    loop: true, say: "the mast takes you up" },
+  /* The carousel sits west of the strip's north end, and the landmark rule (best = mark || near,
+     facing 0.2) makes it unreachable from anywhere east of it: the Horseshoe's backdrop mark and
+     Luna Island both sit inside 78.5 degrees of any heading that keeps the deck in view. So the
+     walk goes the long way round, by coordinates rather than step counts (the walk is frame-paced,
+     29 to 74 cm a step): south to the corridor at z 8374, west until block-f's east face stops
+     the body at x -1626, south again along that face back to the corridor (the west leg can
+     drift north), then a turn in place to 70: the deck bearing ~46 (off 24), Luna at 98 and the
+     Horseshoe at -143, both outside the 0.2 facing. The stop-glide to stop 6 is collision-checked
+     and its line must pass south of the deck's own 8400 face — this ending puts it at 8305. */
+  { page: "rooms-niagara.html", id: "carousel", stop: 8, yaw: 180, walkTo: true,
+    walkPlan: [{ yaw: 180, key: "w", steps: 200, untilZ: 8374 },
+      { yaw: -90, key: "w", steps: 200, untilX: -1626 },
+      { yaw: 180, key: "w", steps: 200, untilZ: 8374 }, { yaw: 70, key: "w", steps: 0 }],
+    loop: true, demo: true, ambient: true, say: "one round, twenty-six seconds" },
+  { page: "rooms-niagara.html", id: "skywheel", stop: 6, yaw: 56, loop: true, demo: true,
+    ambient: true, say: "one slow turn, forty seconds" },
 ];
 
 export const STATE_TARGETS = [
