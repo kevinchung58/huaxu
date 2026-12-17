@@ -480,10 +480,16 @@ def walk_object(o, lane_half=10 ** 6):
         # an uppercase letter in an authored key becomes a dash on the page: HTML lowercases
         # attributes, and `dataset.rideX` is only ever fed by `data-ride-x`
         f' data-{"".join("-" + c.lower() if c.isupper() else c for c in k)}="{escape(v if isinstance(v, str) else json.dumps(v, separators=(",", ":")))}"'
-        for k, v in ((k, o[k]) for k in ("mural", "posts", "towers", "leaves", "run", "lift", "blocks",
+        # rideZ is a z like the record's z: authored in the record's space, published in the
+        # walk's runtime space (x Z_SCALE), the same conversion --z itself goes through.
+        for k, v in ((k, round(o[k] * Z_SCALE, 2) if k == "rideZ" else o[k])
+                     for k in ("mural", "posts", "towers", "leaves", "run", "lift", "blocks",
                                          "footprint", "floors", "observation", "game", "demo",
                                          "ride", "rideX", "rideTop", "rideYawTop", "ridePitchTop",
-                                         "rideYawBottom", "ridePitchBottom", "dia", "axle", "turn",
+                                         "rideYawBottom", "ridePitchBottom",
+                                         # WS-1: the flat crossing's per-ride contract (see boardRide)
+                                         "rideZ", "rideT", "rideH", "rideSay", "rideLand", "rideLandBack",
+                                         "dia", "axle", "turn",
                                          "phase0", "deck", "period",
                                          # Round 58: a brink-built falls, and the tile a slab wears
                                          # Round 63: a block's storeys

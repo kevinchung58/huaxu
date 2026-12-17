@@ -366,6 +366,27 @@ UP 的落點要 `data-lane-floors` 在 rideTop 有層——新 ride 要 per-ride
 verify-play 每頁 ≥3 → walk／geometry／clash／body／island／box／mirror／look／targets／press／collision →
 新 prop `audit-all STRICT` → 新 stop 的 stopsheet 全尺寸看過 → 站主自己按一遍（mandate step 2-3）。
 
+**WS-1 進度（2026-12-13）**：機制＋內容全部落地，`ONLY=ferry-mj` 連三綠（出腿 (140,2800)→(−180,2960)、
+回腿 →(60,2960) 各 settled）、`experience-inventory` 51/51、fukuoka `audit-all STRICT` 綠（46 props、0 未列平面）、
+stopp sheet 15 站全尺寸重拍（stop 9＝渡輪站，船浮在水面入畫）。**兩個根因**（改 data 不改碼）：
+① 行走碰撞是純平面圓（`pushAt` 不看高度）——船體一旦被 `blocks_body` 判成 solid，回程泊位就在船
+  footprint 內，騎完後任何多餘的一 tick 會把人推到 z3029 掉下甲板（時好時壞＝多一 tick 與否之別）；
+  解法 `solid: False`——上船靠 `data-lane-floors` 樓層帶＝船的 footprint，走進去樓梯自然升起。
+② `is-reach` 只在 tick 裡刷新、`aim()` 不請求 frame——回腿瞄準後可能讀到走下船時的舊答案
+  （pool-strait），harness 改為點一下鍵強制重讀再按。
+全量 battery 完成 **43/46（266.0 min）**，三個 FAIL 各有根因、修完全部重跑轉綠：
+③ verify-body 99/100——ferry deck（floor 130）被絕對帶 25..180 誤判侵入 → 改 per-cell `floorAt`
+  樓層帶（`hi-lo<25` 跳過）；修完又照出 niagara `incline-upper-door`（y553，`blocks_body` 的
+  floor-0 假設讓它拿不到 solid、人可穿牆）→ 記錄補 `"solid": True`（設計好的逃生艙）→ **99/99**。
+④ audit rooms-niagara——`plaza-ticket` sd 19.7/19.2（`kind:"front"` 20cm 店面，跨 run 在20 線上
+  閃）→ 入列 `.verify/flat-by-nature.json`（十項）→ **STRICT EXIT=0**。
+⑤ verify-targets 10 SMALL——15 站共享 `calc(100vw−1.9rem)`=359.6 ÷15=23.97，span 數到 23<24
+  （刻度 pad 又水平相鄰偷 1px）→ `css` 粗指標 `.walk-stop{min-width:24px}` 落底（設計註解自己
+  說 24 是 AA 底）→ 4140 controls **pass**。
+重跑全綠：press 115/115、walk 213/213、node --test 196/196、geometry/clash、falls-incline PASS
+（泊位 z4813 在門 keep-out 外）、collision 48/48（獨佔）、冪等＋`git diff --check`。
+**已 commit → push → PR #28。**
+
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 
 - **現況**：自行車是全站初版（B／HUD 可切換、560 cm/s 由碰撞約束）。曾在真瀏覽器量過 1.5 s 位移 373 cm。

@@ -68,6 +68,19 @@ for (const file of pages) {
     for (const s of segs) if (Array.isArray(s) && z >= s[0] && z <= s[1]) h = Math.max(h, s[2] - R);
     return h;
   };
+  /* The floor a cell stands on belongs to rule 1: a body on the Kanmon ferry's deck stands at
+     130, above the hull's 81..127, and is not inside it. The band was absolute (25..180, a
+     floor-0 assumption), so the moment the hull stopped being a solid the gate called its own
+     deck an intrusion — 258 cells that were always standing on top. Same single-quoted JSON
+     parse as data-lane-ws; with no floors the behaviour is the floor-0 one, exactly as before. */
+  const floors = (() => { try { return JSON.parse((tag.match(/data-lane-floors='([^']*)'/) || [, "[]"])[1]); }
+                        catch (_) { return []; } })();
+  const floorAt = (z, x) => {
+    let h = 0;
+    for (const f of floors) if (Array.isArray(f) && f.length >= 3 && z >= f[0] && z <= f[1]
+      && (f.length < 4 || (x >= f[3] && x <= f[4]))) h = Math.max(h, f[2]);
+    return h;
+  };
 
   const props = [];
   for (const b of page.matchAll(/<button[^>]*class="walk-hit"[^>]*>/g)) {
@@ -108,16 +121,18 @@ for (const file of pages) {
     }
   }
 
-  // 1. Nothing drawn across the body band may contain a place the body can stand.
+  // 1. Nothing drawn across the body band may contain a place the body can stand. The band is
+  //    each cell's own: floor + 25..floor + 180, so standing on a deck reads as on it, not in it.
   const intrusions = [];
   for (const p of props) {
     if (p.solid || PASS_THROUGH.has(p.kind)) continue;
-    const lo = Math.max(p.y, BODY_LO), hi = Math.min(p.y + p.h, BODY_HI);
-    if (hi - lo < MIN_THICK) continue;             // a drain, a glass floor, a painted line
     let n = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const cell of seen) {
       const [cx, cz] = cell.split(",").map(Number);
       if (Math.abs(cx - p.x) < p.hx && Math.abs(cz - p.z) < p.hz) {
+        const f = floorAt(cz, cx);
+        const lo = Math.max(p.y, f + BODY_LO), hi = Math.min(p.y + p.h, f + BODY_HI);
+        if (hi - lo < MIN_THICK) continue;   // a drain, a glass floor, a painted line — or its top
         n++; x0 = Math.min(x0, cx); x1 = Math.max(x1, cx);
         z0 = Math.min(z0, cz); z1 = Math.max(z1, cz);
       }

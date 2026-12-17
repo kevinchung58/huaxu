@@ -27,7 +27,8 @@
     "lights-post-b2": "a post",
     "queue-rail-c": "a rail: the third of the queue's three (-a and -b are on the owner's list; this one measured 15.9 on 2026-11-14)",
     "plaza-rail": "a rail: measured exactly 20.0 on 2026-11-14, i.e. on the line; the same bars as the queue's",
-    "lights-c": "a noren span: flat fabric 1720x26 over the plaza (sd 19.3/20.3 across the two probe runs 2026-12-01 -- the hover P6-4 measured, never a 3D shape; flagged in the 2026-12-01 full battery too)"
+    "lights-c": "a noren span: flat fabric 1720x26 over the plaza (sd 19.3/20.3 across the two probe runs 2026-12-01 -- the hover P6-4 measured, never a 3D shape; flagged in the 2026-12-01 full battery too)",
+  "plaza-ticket": "a shopfront: the wheel's ticket kiosk is a 20 cm-deep facade — awning, fascia, one painted face (sd 19.7, and 19.2 on the two-run retry, 2026-12-13; the line flickers across runs the way lights-c's 19.3/20.3 does)"
   },
   "rooms-shibuya.html": {
     "screen-sx-b": "a sign board, blank by rule (no invented lettering): one painted face, sd 12.4 on both runs",

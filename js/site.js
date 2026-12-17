@@ -6585,10 +6585,19 @@
              at READABLE x on the model's own scale; when the leaves come down it goes back.
              The paint is what changes, never the story: the run, the opening and the clock are
              untouched, so `verify-experience`'s hull positions stay the measurements they were. */
-          const READABLE = demoAt ? 2.2 : 1;
+          /* The ferry (a ship row carrying data-ride-z) is not an opening-boat: it never takes
+             the bridge's choreography or its readable-size inflation. It sails its own leg with
+             the visitor — rideStep stamps __rideX with the passenger's own x, so the hull is
+             always exactly under the deck the body stands on, out and back. */
+          const ferry = m.el && m.el.dataset.rideZ !== undefined;
+          const READABLE = ferry ? 1 : (demoAt ? 2.2 : 1);
           const half = (m.run || 80) / 2;
           let s;
-          if (win >= 0 && into > RISE && into < WIN - RISE) {
+          if (ferry) {
+            const stamped = m.el.__rideX;
+            const homeX = Number(m.el.style.getPropertyValue("--x")) || m.x;
+            s = stamped === undefined ? 0 : stamped - homeX;
+          } else if (win >= 0 && into > RISE && into < WIN - RISE) {
             const k = sm((into - RISE) / (WIN - 2 * RISE));
             s = win % 2 === 0 ? -half + 2 * half * k : half - 2 * half * k;
           } else {
@@ -6597,7 +6606,7 @@
           }
           // Idle ship traffic rests in reduced-motion mode, but an explicit bridge demonstration
           // still leaves the visitor with the visible result: the boat has taken the opening.
-          if (!ease) s = demoAt ? half : -half;
+          if (!ease && !ferry) s = demoAt ? half : -half;
           const hw = (m.w / 2) * READABLE, hd = (m.d / 2) * Math.min(READABLE, 1.3),
                 h = m.h * Math.min(READABLE, 1.15), y0 = m.y;
           const B = (u, y, v) => PT(u + s, y, v);
@@ -8588,11 +8597,12 @@
      seconds, easing out at the far end. Movement keys are off while this runs (see stepMotion);
      the record holds until the last step releases it. */
   const rideStep = () => {
-    const t = (performance.now() - ride.t0) / RIDE_T / 1000;
+    const t = (performance.now() - ride.t0) / (ride.T || RIDE_T) / 1000;
     const k = sm01(Math.min(1, t));
     height = ride.h0 + (ride.h1 - ride.h0) * k;
     x = ride.x0 + (ride.x1 - ride.x0) * k;
     depth = ride.d0 + (ride.d1 - ride.d0) * k;
+    if (ride.el) ride.el.__rideX = x;   // the ferry's hull draws exactly under its passenger
     yaw = wrapYaw(ride.y0 + wrapYaw(ride.y1 - ride.y0) * k);
     pitch = ride.p0 + (ride.p1 - ride.p0) * k;
     vy = 0;
@@ -8606,6 +8616,33 @@
   };
   const boardRide = (el) => {
     if (ride) return true;   // already in a car; a second press is the ride, not a queue
+    if (el.dataset.rideZ !== undefined) {
+      /* A flat crossing — the Kanmon ferry. No deck above, no incline base below: an authored
+         far berth and the boat's own mooring, chosen by where the body stands (at home → out,
+         at the far berth → back). The plan's per-ride say rides in as the boarding line, the
+         landing says what the far side is; RIDE_T stays the incline's six seconds, the crossing
+         keeps its own slower clock in data-ride-t. The press also stamps the boat's __demoAt so
+         the model sails the same leg the visitor rides. */
+      const farX = Number(el.dataset.rideX ?? x);
+      const farZ = Number(el.dataset.rideZ);
+      const homeX = parseFloat(el.style.getPropertyValue("--x")) || x;
+      const homeZ = parseFloat(el.style.getPropertyValue("--z")) || depth;
+      const going = Math.hypot(x - farX, depth - farZ) > Math.hypot(x - homeX, depth - homeZ);
+      ride = {
+        el, t0: performance.now(), h0: height, x0: x, d0: depth, y0: yaw, p0: pitch,
+        h1: Number(el.dataset.rideH ?? height), x1: going ? farX : homeX,
+        d1: going ? farZ : homeZ, y1: yaw, p1: pitch,
+        T: Number(el.dataset.rideT || 14),
+        say: going ? (el.dataset.rideLand || "You step off at the far berth.")
+                   : (el.dataset.rideLandBack || "You step off again at your own berth."),
+      };
+      el.__rideX = x;
+      if (recordEl) {
+        recordEl.dataset.demoHold = "1";
+        recordEl.textContent = el.dataset.rideSay || "You ride across the water.";
+      }
+      el.__demoAt = performance.now();
+    } else {
     /* Which way, and to where. Both were wrong once the deck was authored at its real 553 cm:
 
        - "up" was `height < 900`, a number from the round the deck stood at 2990. At 553 a visitor on
@@ -8654,6 +8691,7 @@
       recordEl.textContent = "You ride the Falls Incline: 59.8 m of track at 30 degrees, two cars pulling "
                            + "each other up and down. The real crossing takes 62 seconds; this model keeps "
                            + "the climb to six.";
+    }
     }
     // the same redraw contract the hour button and the demonstrations use: the loop must be awake
     // for the length of the ride, and the announcement must survive one frame of it
