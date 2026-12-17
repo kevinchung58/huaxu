@@ -177,6 +177,81 @@ async function gameTarget(t) {
 async function rideTarget(t) {
   const p = await getPage(t.page);
   const route = await reachTarget(p, t);
+  if (t.flat) {
+    /* WS-1's Kanmon ferry: a flat crossing has no height to measure, so the harness reads the
+       body's x — out to the Shimonoseki berth, then back to the Moji quay, each leg announced
+       by the narrate, each settling on its authored x with the hold released. */
+    const legZ = await p.$eval(`[data-obj="${t.id}"]`, (e) =>
+      parseFloat(e.style.getPropertyValue("--z")) || 0);
+    const leg = async (toX, name, say) => {
+      const before = await state(p);
+      await barPress(p); await sleep(350);
+      const line = await p.$eval("[data-walk-record]", (e) => e.textContent);
+      if (!line.includes(say)) throw new Error(`ride did not announce: ${line}`);
+      const xs = [];
+      const started = Date.now();
+      let settled = false, transitCaptured = false, atEnd = 0, polls = 0;
+      while (Date.now() - started < 120000) {
+        const now = await state(p);
+        if (!now) throw new Error("walker unavailable during ride");
+        xs.push(now.x);
+        polls++;
+        const progress = (now.x - before.x) / (toX - before.x || 1);
+        if (!transitCaptured && progress > 0.25 && progress < 0.8) {
+          await activeFrame(p, `${t.id}-${name}-transit`);
+          transitCaptured = true;
+        }
+        const hold = await p.$eval("[data-walk-record]", (e) => e.dataset.demoHold === "1");
+        if (Math.abs(now.x - toX) < 2 && Math.abs(now.z - legZ) < 2 && !hold) atEnd++;
+        else atEnd = 0;
+        if (atEnd >= 2) { settled = true; break; }
+        await sleep(250);
+      }
+      const after = await state(p);
+      const changed = Math.max(...xs) - Math.min(...xs) > 80;
+      const legal = after && Math.abs(after.x - toX) < 2 && Math.abs(after.z - legZ) < 2;
+      await activeFrame(p, `${t.id}-${name}-arrival`);
+      const holdNow = await p.$eval("[data-walk-record]", (e) => e.dataset.demoHold === "1");
+      const lineNow = await p.$eval("[data-walk-record]", (e) => e.textContent.slice(0, 60));
+      if (!changed || !legal || !settled || !transitCaptured)
+        throw new Error(`ferry did not cross/settle: ${JSON.stringify({ before, after, changed, settled, transitCaptured, holdNow, lineNow })}`);
+      return { from: { x: before.x, z: before.z }, to: { x: after.x, z: after.z }, changed, settled };
+    };
+    const out = await leg(t.far, "out", t.say);
+    const boatYaw = await p.$eval(`[data-obj="${t.id}"]`, (e) => {
+      const w = document.querySelector("[data-walk]").__walk;
+      const x = parseFloat(e.style.getPropertyValue("--x")) || 0;
+      const z = parseFloat(e.style.getPropertyValue("--z")) || 0;
+      const dx = x - w.x, dz = z - w.depth;
+      return dx === 0 && dz === 0 ? null : Math.atan2(dx, dz) * 180 / Math.PI;
+    });
+    /* Step off the deck and turn back: a body standing inside its own hull cannot raycast it,
+       and reachTarget's arrive() would teleport to the authored stop — where the leg test then
+       reads "farther from home than from the berth" and sails out again. Walk north off the
+       hull's z-range, face the boat, re-reach, press: from here the berth is the near end. */
+    await aim(p, 180); await park(p, 120);
+    for (let i = 0; i < 5; i++) {
+      await p.keyboard.down("w"); await sleep(170); await p.keyboard.up("w"); await sleep(150);
+    }
+    const backYaw = await p.evaluate(({ fx, fz }) => {
+      const w = document.querySelector("[data-walk]").__walk;
+      return Math.atan2(fx - w.x, fz - w.depth) * 180 / Math.PI;
+    }, { fx: t.far, fz: legZ });
+    await aim(p, backYaw); await park(p, 180);
+    /* is-reach only refreshes on a tick, and aim() alone does not ask for one: a walk-off's last
+       frame can leave the pool behind the body as the standing answer. Tap a key to force a tick,
+       then read — a handful of times, so the press below is provably aimed at the boat. */
+    let backReach = null;
+    for (let i = 0; i < 6 && backReach !== t.id; i++) {
+      backReach = await p.evaluate(() => document.querySelector(".walk-hit.is-reach")?.dataset.obj);
+      if (backReach === t.id) break;
+      await p.keyboard.down("a"); await sleep(60); await p.keyboard.up("a"); await sleep(220);
+      await aim(p, backYaw); await park(p, 120);
+    }
+    if (backReach !== t.id) throw new Error(`back reach missed the boat: ${backReach}`);
+    const back = await leg(t.home, "back", t.say);
+    return { route, flat: true, out, back };
+  }
   const rideOnce = async (expectedHeight, name) => {
     const before = await state(p);
     await barPress(p); await sleep(250);
@@ -294,7 +369,7 @@ for (const t of selected(GAME_TARGETS)) {
 const rideEntries = ONLY
   ? RIDE_TARGETS.filter((t) => t.id === ONLY || (t.direction === "up"
       && RIDE_TARGETS.some((r) => r.id === ONLY && r.direction === "down")))
-  : RIDE_TARGETS.filter((t) => t.direction === "up");
+  : RIDE_TARGETS.filter((t) => t.direction === "up" || t.flat);
 for (const t of rideEntries) {
   try { const r = await rideTarget(t); results.push(r); console.log("PASS ride", t.id, JSON.stringify(r)); }
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL ride", t.id, e.message); }

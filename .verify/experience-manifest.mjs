@@ -67,6 +67,10 @@ export const GAME_TARGETS = [
 export const RIDE_TARGETS = [
   { page: "rooms-niagara.html", id: "falls-incline", stop: 4, yaw: 20, direction: "up" },
   { page: "rooms-niagara.html", id: "incline-upper-door", stop: 5, yaw: 38, direction: "down" },
+  // WS-1: the Kanmon ferry's flat crossing — no height anywhere, so the ride harness reads the
+  // body's x instead: out to the Shimonoseki berth and back to the Moji quay.
+  { page: "rooms-fukuoka.html", id: "ferry-mj", stop: 12, yaw: -26.6, flat: true,
+    far: -180, home: 60, say: "Kanmon Ferry" },
 ];
 
 export const STATE_TARGETS = [

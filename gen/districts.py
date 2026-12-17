@@ -729,7 +729,14 @@ DISTRICTS = [
         # Blue Wing hanging at the far wall unvisit-able. The lane runs on to the table's quay —
         # 100 m of Moji waterfront in a hall that is 110 deep — so the walk arrives at the water
         # the drawings put there, and the drawbridge's door can open onto the walk itself.
-        "lane": {"w": 1180, "d": 1100, "ceil": 620, "back": 300},
+        "lane": {"w": 1180, "d": 1100, "ceil": 620, "back": 300,
+                 # WS-1: the Kanmon ferry's decks are floors the ride can set you down on — the
+                 # boat at its Moji berth and at its Shimonoseki berth, both at the deck's 45.
+                 # The hull floats on the basin's y80 water (ship-mj's own convention), so its
+                 # deck reads at 81+46=127; the deck floor sits at 130, three clear of the hull top, or a
+                 # body at exactly the hull's top is inside its collision by a float and shoved.
+                 "floors": [[round(2915 / Z_SCALE, 2), round(3005 / Z_SCALE, 2), 130, -120, 240],
+                            [round(2915 / Z_SCALE, 2), round(3005 / Z_SCALE, 2), 130, -360, 0]]},
         "purpose": "Moji Port in a model hall: the station, the customhouse, their neighbours and the "
                    "Retro High Mart on stands of their own, with the port laid out from the map and "
                    "the Blue Wing and ships on the Kanmon Strait beyond, from dusk into night",
@@ -803,6 +810,57 @@ DISTRICTS = [
              "title": "A harbour boat",
              "hint": "A boat of the basin's own size, using the openings: out under the raised "
                      "leaves on one, back in on the next. The big ships keep to the strait."},
+            # WS-1: the Kanmon Ferry (Mojiko ⇄ Karato) as a ride you take — five minutes across,
+            # ¥400 one way, a boat every twenty minutes in the daytime (kanmon-kisen.co.jp/en/
+            # route/kanmon.html, 2026-12). A flat crossing, not a deck ride: press at the Moji
+            # quay and the hull slides the water to the Shimonoseki berth under your feet, press
+            # again at the far side and it brings you home; rideStep stamps the passenger's own
+            # x onto the boat so the deck is always where you stand. Wordless, per the record's
+            # no-lettering rule; the narrate carries the timetable instead.
+            # solid: False is load-bearing. The walk solver's colliders are floor-plane circles with
+            # no height test, so a solid hull would eject any body standing on its own deck the
+            # moment one tick runs after the ride ends (the back berth settled at z3029, shoved out
+            # and fallen, every other run). Boarding does not need the block: the deck floor's band
+            # *is* the boat's footprint, so the stair rises under anyone who walks in from either
+            # quay, and the hull keeps its own visual mass on the water.
+            {"id": "ferry-mj", "kind": "ship", "x": 60, "z": round(2960 / Z_SCALE, 2), "y": 81,
+             "ry": 0, "w": 360, "h": 46, "d": 90, "run": 0, "solid": False,
+             "ride": "1", "rideX": -180, "rideZ": round(2960 / Z_SCALE, 2), "rideT": "15",
+             "rideH": "130",
+             "rideSay": "The Kanmon Ferry: five minutes across the strait, ¥400 one way, a boat "
+                        "every twenty minutes from six in the morning. The Kanmon Bridge rides "
+                        "the right-hand sky and Ganryujima sits mid-channel; Karato Market is a "
+                        "two-minute walk from the Shimonoseki pier.",
+             "rideLand": "Shimonoseki — the Karato pier, with the strait at your back.",
+             "rideLandBack": "Back at the Moji quay, the hall quiet around you.",
+             "title": "The Kanmon ferry",
+             "hint": "The little passenger boat that crosses the Kanmon Strait all day: five "
+                     "minutes from this quay to Karato in Shimonoseki, ¥400 one way. Press it "
+                     "and you ride across; press it again on the far side and it brings you "
+                     "back."},
+            # The ferry berth's quay edge: a 6 cm stone lip at the waterline, north of the deck
+            # band. Scenery — the hull itself is not a floor-plane collider (see ferry-mj), so
+            # nothing here blocks; the deck floor's band does the boarding. No verb, so the
+            # renderer quieties it — scenery, not a press.
+            {"id": "quay-ferry-w", "kind": "board", "x": -30, "z": round(2890 / Z_SCALE, 2),
+             "y": 0, "ry": 0, "w": 180, "h": 6, "d": 40,
+             "top": "#5a6572", "leaf": "#4a4238",
+             "title": "The ferry berth",
+             "hint": "Stone at the waterline, the boat's south side. The gangway out there is the deck."},
+            # The east lip stops short of the gangway: the reach sightline from the harbour mouth
+            # rides x87..105 through this band, and a 2-D ray stops at the first solid it meets.
+            {"id": "quay-ferry-e", "kind": "board", "x": 190, "z": round(2890 / Z_SCALE, 2),
+             "y": 0, "ry": 0, "w": 100, "h": 6, "d": 40,
+             "top": "#5a6572", "leaf": "#4a4238",
+             "title": "The ferry berth",
+             "hint": "Stone at the waterline, the boat's south side. The gangway out there is the deck."},
+            # The wordless ticket booth by the Moji berth (WS-1's plan: a booth with no words
+            # on it — the timetable lives in the ferry's own narrate).
+            {"id": "booth-ferry", "kind": "booth", "x": 210, "z": round(3010 / Z_SCALE, 2),
+             "y": 0, "ry": -20, "w": 70, "h": 90, "d": 50,
+             "title": "A ticket window",
+             "hint": "A small booth at the berth's edge: a window, a counter, nothing written "
+                     "on it. The ferry's times are spoken by the boat itself."},
             # Round 51: the bridge gets a door of its own to show its opening — the walk ends at a
             # service door on the quay and pressing it plays the whole lift, leaves up and down on
             # the timetable's own 20-minute crossing, narrated (site.js's demo protocol; the model
@@ -1170,6 +1228,12 @@ DISTRICTS = [
             # from here; +13 centred its berth on the model (drag-verified -78.3/+11.7).
             {"z": round(2450 / Z_SCALE, 2), "x": 405, "yaw": -80, "pitch": 13,
              "label": "the Blue Wing on its berth"},
+            # WS-1: the ferry's own stop, on the quay route between the turn and the mouth so
+            # the approach never crosses the table: from (300, 2750) the hull bears -39 at
+            # ~290 cm and its 360 cm length spans ~43 degrees — pitch +8 holds the whole boat,
+            # and that look is the one the crossing keeps.
+            {"z": round(2750 / Z_SCALE, 2), "x": 300, "yaw": -39, "pitch": 8,
+             "label": "the Kanmon ferry at its berth"},
             # Measured: past the table's corner the view that carries the turn looks back at
             # it -- the corner (-159.6 bearing) with the model city and the mart model across
             # the table; -160 rendered the frame the label describes (drag-verified -153).
@@ -1713,8 +1777,11 @@ DISTRICTS = [
             # that survived was the reveal's shadow — a dark smear on the deck. Found by querying the
             # drawn quads inside the station's own box: four quads there, two of them the station's
             # face, two the door's threshold, and no leaf at all.
+            # solid by record: blocks_body judges the body band 25..180 off the floor-0 assumption,
+            # so a door at y 553 never earns the mark on its own -- without it a walker on the upper
+            # landing steps through the drawn face into the station (verify-body, per-floor band).
             {"id": "incline-upper-door", "kind": "door", "x": 528, "z": 1620, "y": 553, "ry": -90,
-             "w": 128, "h": 236, "d": 26,
+             "w": 128, "h": 236, "d": 26, "solid": True,
              "leaf": "#33414e", "ride": "1", "rideX": 500, "rideTop": 553,
              "rideYawTop": -109, "ridePitchTop": 14, "rideYawBottom": 20, "ridePitchBottom": -2,
              "title": "The upper station's door",
