@@ -60,7 +60,27 @@ export const DEMO_TARGETS = [
 export const GAME_TARGETS = [
   { page: "street.html", id: "stall-kingyo", stop: 2, yaw: 75, walk: true },
   { page: "street.html", id: "stall-menya", stop: 4, yaw: -54, walk: true },
-  { page: "rooms-niagara.html", id: "shed-rapids", stop: 9, yaw: 67 },
+  /* Re-authored in WS-3 (measured, `.verify/_shedwalk.mjs`): the old plain walk at yaw 67
+     aimed at a ~100 cm lens between the shed's 190 cm press radius and the mark's 0.2 facing —
+     steps of 15 to 155 cm hopped it, so two of four full runs came back with reach none or the
+     Horseshoe instead of the shed. No straight heading from the stop escapes the pool either
+     (measured, `_shedprobe.mjs`), so the walk must put the shed inside 190 cm facing within
+     69.5° of it. Two segments, because the engine's contact-normal slide picks the face from
+     a micro-step race: at yaw 49 the z sometimes enters the collision band before x clears
+     571, the contact resolves to the west face, and the slide runs the body north off the shed
+     (measured, one run in three). At yaw 67 the x leads the z by 2.4:1, so the south-face
+     contact is guaranteed, the east slide parks the body at (676, 2269) — and there the shed
+     bears -18 degrees, passing only at a heading within 69.5 degrees of it. Segment one walks
+     yaw 67 to that park (or wins on the way: the approach and the slide are both inside the
+     shed's window, and the mid-hold poll takes any frame that is); segment two only turns to
+     yaw 49, where the parked body faces the shed at ang 67 and the pool answers it.
+     `hold 650` keeps the key down across a stretched frame (the default 140 ms moved the body
+     28 cm in ten presses), and the reach pool is polled through the hold because one loaded
+     frame was measured moving the body 277 cm — further than the whole passing window, so a
+     check only between presses can jump a winning position. */
+  { page: "rooms-niagara.html", id: "shed-rapids", stop: 9, yaw: 67, walk: true, walkTo: true,
+    walkPlan: [{ yaw: 67, key: "w", steps: 14, hold: 650 },
+                { yaw: 49, key: "w", steps: 2, hold: 140 }] },
   /* WS-3: the fun row's five booths. The pool's landmark rule (best = mark || near, facing 0.2)
      answers with the Horseshoe from any west-facing heading, and the carousel's deck — a look
      with a wide FOV — answers first from the north, so each row is either aimed where the mark
