@@ -61,6 +61,23 @@ export const GAME_TARGETS = [
   { page: "street.html", id: "stall-kingyo", stop: 2, yaw: 75, walk: true },
   { page: "street.html", id: "stall-menya", stop: 4, yaw: -54, walk: true },
   { page: "rooms-niagara.html", id: "shed-rapids", stop: 9, yaw: 67 },
+  /* WS-3: the fun row's five booths. The pool's landmark rule (best = mark || near, facing 0.2)
+     answers with the Horseshoe from any west-facing heading, and the carousel's deck — a look
+     with a wide FOV — answers first from the north, so each row is either aimed where the mark
+     falls out and the booth is the nearest passer, or walks there: midway-a south to z 6905,
+     west to the band's edge, a turn to 15 (mark out, booth nearest at ~507); midway-b south to
+     z 8305 and a turn to -153 (mark out, booth nearest at ~1140); the kiosk down the diagonal
+     to z 8700 and a turn to -155 (the deck's wide window fails at 78, kiosk at 33). c and d
+     answer straight from stop 6 — their bearings keep every mark behind the shoulder. */
+  { page: "rooms-niagara.html", id: "midway-a", stop: 6, yaw: 15, walk: true, walkTo: true,
+    walkPlan: [{ yaw: -180, key: "w", steps: 120, untilZ: 6905 },
+      { yaw: -90, key: "w", steps: 120, untilX: -985 }, { yaw: 15, key: "w", steps: 0 }] },
+  { page: "rooms-niagara.html", id: "midway-b", stop: 8, yaw: -153, walk: true, walkTo: true,
+    walkPlan: [{ yaw: -180, key: "w", steps: 120, untilZ: 8305 }, { yaw: -153, key: "w", steps: 0 }] },
+  { page: "rooms-niagara.html", id: "midway-c", stop: 6, yaw: 132 },
+  { page: "rooms-niagara.html", id: "midway-d", stop: 6, yaw: 67 },
+  { page: "rooms-niagara.html", id: "sweets-kiosk", stop: 8, yaw: -155, walk: true, walkTo: true,
+    walkPlan: [{ yaw: -164, key: "w", steps: 120, untilZ: 8700 }, { yaw: -155, key: "w", steps: 0 }] },
 ];
 
 export const RIDE_TARGETS = [
@@ -89,16 +106,24 @@ export const RIDE_TARGETS = [
      walk goes the long way round, by coordinates rather than step counts (the walk is frame-paced,
      29 to 74 cm a step): south to the corridor at z 8374, west until block-f's east face stops
      the body at x -1626, south again along that face back to the corridor (the west leg can
-     drift north), then a turn in place to 70: the deck bearing ~46 (off 24), Luna at 98 and the
-     Horseshoe at -143, both outside the 0.2 facing. The stop-glide to stop 6 is collision-checked
+     drift north), then a turn in place to 30: measured, at 70 the sweet kiosk — a booth on the
+     corridor's south side, 604 cm out — answers first (reach sweets-kiosk), while at 30 it sits
+     62 degrees off and drops out of its window while the deck (bearing ~46, off 16) stays the
+     nearest answer. The stop-glide to stop 6 is collision-checked
      and its line must pass south of the deck's own 8400 face — this ending puts it at 8305. */
   { page: "rooms-niagara.html", id: "carousel", stop: 8, yaw: 180, walkTo: true,
     walkPlan: [{ yaw: 180, key: "w", steps: 200, untilZ: 8374 },
       { yaw: -90, key: "w", steps: 200, untilX: -1626 },
-      { yaw: 180, key: "w", steps: 200, untilZ: 8374 }, { yaw: 70, key: "w", steps: 0 }],
+      { yaw: 180, key: "w", steps: 200, untilZ: 8374 }, { yaw: 30, key: "w", steps: 0 }],
     loop: true, demo: true, ambient: true, say: "one round, twenty-six seconds" },
-  { page: "rooms-niagara.html", id: "skywheel", stop: 6, yaw: 56, loop: true, demo: true,
-    ambient: true, say: "one slow turn, forty seconds" },
+  /* The wheel from stop 6's own heading answers the Horseshoe backdrop mark — best = mark ||
+     near, and the plain walk north never shakes it (measured: reach falls-horseshoe). The route
+     takes the lane's east band instead: north-east by step count (untilZ/untilX only stop a leg
+     that DECREASES the coordinate, and this one climbs — a step count is the only sound guard),
+     then a turn to due east where every mark is out and the wheel is the nearest passer. */
+  { page: "rooms-niagara.html", id: "skywheel", stop: 6, yaw: 89, loop: true, demo: true,
+    ambient: true, say: "one slow turn, forty seconds",
+    walkPlan: [{ yaw: 28, key: "w", steps: 70 }, { yaw: 89, key: "w", steps: 0 }] },
 ];
 
 export const STATE_TARGETS = [
