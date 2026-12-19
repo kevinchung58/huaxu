@@ -51,7 +51,18 @@ const barPress = async (p) => {
   const el = await p.$("[data-walk-open]");
   const box = el && await el.boundingBox();
   const hidden = await el?.evaluate((e) => e.hidden);
-  if (!box || hidden || box.width < 1 || box.height < 1) throw new Error("action bar is not visibly available");
+  if (!box || hidden || box.width < 1 || box.height < 1) {
+    /* The bar hides only when the pool's answer went null between the walk's own read and this
+       click — snapshot where the body actually ended up, so a miss says which moved (position,
+       heading, or the pool) instead of only that the bar was gone. */
+    const snap = await p.evaluate(() => {
+      const w = document.querySelector("[data-walk]")?.__walk;
+      return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+               hidden: document.querySelector("[data-walk-open]")?.hidden,
+               x: w?.x, z: w?.depth, yaw: w?.yaw, glide: w?.glide };
+    }).catch(() => null);
+    throw new Error(`action bar is not visibly available: ${JSON.stringify(snap)}`);
+  }
   if (TOUCH) await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   else await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 };
@@ -112,7 +123,22 @@ const reachTarget = async (p, t) => {
           if (mid.reach === t.id && (!mid.far || mid.d <= 190)) {
             await p.keyboard.up(segment.key);   /* release before returning, or the body walks
                off the target while the harness reaches for the action bar */
-            return { arrived: a, walked: true, route: "authored-segments" };
+            /* But the release itself is not the settle: a frame the renderer had already queued
+               can still run with the key down, and the pool re-answers from wherever that frame
+               left the body — measured as `action bar is not visibly available` on lift-cn and
+               shed-rapids, where the walk's own read had just said the target. Give the release
+               its frames, then commit only what still answers; a loss walks on (the next press,
+               the next segment's turn, or the post-loop check decides), same as a check between
+               presses. */
+            await sleep(150);
+            const settled = await p.evaluate(({ id, px, pz, far }) => {
+              const w = document.querySelector("[data-walk]").__walk;
+              return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+                       d: Math.hypot(w.x - px, w.depth - pz), far };
+            }, { id: t.id, px: pos.x, pz: pos.z, far: !!t.loop });
+            if (settled.reach === t.id && (!settled.far || settled.d <= 190))
+              return { arrived: a, walked: true, route: "authored-segments" };
+            break;   /* the release's own frame moved the body out — keep walking */
           }
           await sleep(60);
         }

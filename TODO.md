@@ -521,7 +521,10 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
   行走是**幀量化**的：載重下一幀可推 **277 cm**、140 ms 的按壓可能一幀都沒有（十次 28 cm）——segment
   要給 `hold`，而且 reach 要在**按住期間 poll**（只在按壓之間檢查會整個跳過勝位置）；poll 必須守
   loop row 自己的 arm's-length（`far` 要 `d ≤ 190`），否則 ride 在自己的 stop 就被放行（carousel／
-  skywheel「did not run their path」）。碰撞是 contact-normal slide，微步競速決定碰到哪一面：
+  skywheel「did not run their path」）。release 之後還要 **settle 複讀**才 commit：CDP 的 keyup
+  返回後渲染端仍可能先跑一幀帶鍵的畫面、把人推出窗口（實測 lift-cn／shed-rapids 各中一次
+  `action bar is not visibly available`）——複讀輸了就當沒中、繼續走，跟按壓之間的檢查同一條路。
+  碰撞是 contact-normal slide，微步競速決定碰到哪一面：
   heading ≤45 碰 west face 會被 slide 推北離開（實測三跑一中）、≥52 才走 south face——所以
   shed-rapids 是兩段（walk 67 到 south-face park、再轉 49 讓池子回答），不是一段。
 - 地標沒有自己的面 → 標記就是整個盤；`falls-horseshoe` 離 promenade 394.4 m、bearing 292.6°。
