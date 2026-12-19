@@ -10,20 +10,22 @@
 > 數字全部是 **2026-12-13 重量**的；引用前再量一次（`wc`／`ls | wc -l`／閘門自己印的那一行）。
 
 - **站台**：靜態學術網站（Hua-Xu Zhong）。零依賴、零 build step；所有 `*.html` 只由 `python3 _gen_html.py`
-  產生（入口 721 行＋`gen/` 六個模組，共 7,828 行）；runtime 只有 vendored 的 Three.js 0.186.1。
-- **可走的頁面（8）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
-  `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`；另有 11 個學術頁。
-- **分支／PR**：工作在 Arena 的 session 分支 `arena/10593ba7-huaxu` 上做，PR **#27** 進 `master`；
+  產生（入口 721 行＋`gen/` 六個模組，共 8,926 行）；runtime 只有 vendored 的 Three.js 0.186.1。
+- **可走的頁面（12）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
+  `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`、
+  `rooms-nakasu.html`、`rooms-shibuya.html`、`rooms-tokyo-tower.html`、`rooms-yufuin.html`；另有 11 個學術頁。
+- **分支／PR**：工作在 Arena 的 session 分支 `arena/022089c0-huaxu` 上做，PR **#30** 進 `master`；
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
-- **三層驗證**：`node --test`（26 支、`# tests 180`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 37 支
+- **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
   → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 30 個（`verify-skills` 150/150）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
-- **規模**：頁面程式 4 支共 12,767 行（載入順序在 `bin/site-sources.json`；`js/site.js` 9,668 行仍是
-  一個 closure，§3 T9）、`js/scene3d.js` 2,173 行、`css/site.css` 106 KB／3,123 行、`.verify` 115 支
-  （其中閘門 37 支、量具 65 支）、`skills/` 31 個目錄（30 個註冊）、tracked 392 支、19 頁共 684 KB。
+- **規模**：頁面程式 4 支共 10,562 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,036 行仍是
+  一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
+  `css/site.css` 104 KB／3,126 行、`.verify` 127 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
+  tracked 419 支、23 頁共 883 KB。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
   `tests/` 的 env 測試 對 `node_modules` 逐一核對。升版是一個有意的動作：改那一行、跑整段、把結果一起 commit。
@@ -74,14 +76,14 @@ exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--li
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
-node --test                                    # `# tests 180`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
+node --test                                    # `# tests 196`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
 node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄
-node .verify/verify-shapes.mjs                 # 249 個 prop 都有形
+node .verify/verify-shapes.mjs                 # 309 個 prop 都有形
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
 node .verify/verify-tables.mjs
 node .verify/verify-chain.mjs
-node .verify/verify-games.mjs                  # 23/23
+node .verify/verify-games.mjs                  # 35/35
 node .verify/shader-lits.mjs                   # 6 個 shader program 完整
 node .verify/verify-walk.mjs                   # 213/213
 node .verify/verify-sources.mjs                # 11/11（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字、串接可 parse、每個頂層名字全程式單義=0/350 深層重用）
@@ -90,9 +92,9 @@ node .verify/verify-ux.mjs                     # 72/72（按壓的動詞表、�
 node .verify/verify-overlay.mjs                # 97/97（什麼可以蓋在走頁上、由哪個手勢）
 node .verify/verify-exit.mjs                   # 93/93（每一種進去都有訪客認得的出口；收合後焦點落在畫得出來的東西上）
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
-node .verify/verify-body.mjs                   # 73/73
+node .verify/verify-body.mjs                   # 99/99
 node .verify/verify-story.mjs                  # 27/27
-node .verify/verify-skills.mjs                 # 95/95（19 個 skill 都註冊、都有路由）
+node .verify/verify-skills.mjs                 # 150/150（30 個 skill 都註冊、都有路由）
 node .verify/verify-gen.mjs                    # 7/7（無孤兒模組、名字不重複、閘門讀得到全部、
                                                #    每頁釘的 ?v= 等於磁碟上 assets 的 sha1、冪等）
 node_modules/.bin/impeccable detect --json .   # []
@@ -113,10 +115,10 @@ sh bin/gate node .verify/verify-objects.mjs
 sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile = 64 × period，且畫出來的石頭數與公分＝`FLOOR_STONE`（14/14）
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
-sh bin/gate node .verify/verify-experience-demos.mjs # 24 個 data-demo 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
-sh bin/gate node .verify/verify-experience.mjs      # games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
-node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 32/32 exact inventory
-node .verify/verify-play.mjs                     # 8 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
+sh bin/gate node .verify/verify-experience-demos.mjs # 38/38 targets 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 57 個目標 exact inventory
+node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
 sh bin/gate node bin/verify-three.mjs             # 14,924 world + 1,048 water
@@ -182,6 +184,9 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
   `__walk.glide` 收工）、`_reach.mjs`（走過去按得到嗎）、`_deadui.mjs`（每個控制元件按下去有沒有變化；
   jsdom 不能導航、也看不到畫面是它的盲點：`Jump` 在它那裡是 DEAD，真點擊量到跳起 21 cm——以 `_hands` `PART=4` 為準）、`_uxwalk.mjs`（每站轉四個方向、對伸手可及的東西按 E，一列一次按壓；`HOUR=night` 走夜裡那一遍、`SHOTS=1` 每次按壓留前後兩張影格）、`_hands.mjs`（只有手找得到的事：真的用滑鼠點時刻鈕、夜裡走向街牆、390×844 觸控手機的拖曳／搖桿／時刻鈕尺寸、**`PART=4` 把頁面上看得到的每一顆鈕各用真滑鼠點一次**——印「這個點是誰的」(`COVERED`)、頁面說什麼變了、畫面變了幾 %（`px idle>press`），兩欄都空的印 `NOTHING`；`PAGE4=頁:站`。`PART=1,2,3,4`，**要獨佔跑**）、`_gap.mjs`（缺面：覆蓋圖＋向下 miss）、`_aisleprobe.cjs`。
 - **診斷**：`_stuck.mjs` / `_stuck2.mjs`、`_tapdiag.mjs`、`_wallgap.mjs`、`_csscheck.mjs`、`wall-probe.cjs`、
+  `_shedprobe.mjs`（**新 prop 進池、或 authored walk 卡住先問它**：從某個 stop 掃一串 yaw，每個方位印
+  「哪個 prop 在伸手範圍內、d／bearing／ang」）、`_shedwalk.mjs`（**walkPlan 逐步量**：每一步的位移與
+  reach——幀量化、freeze、contact slide 都在這裡現形）、
   `_scenestate.mjs`（**場景內部狀態只從這裡讀**：導覽前攔截 `js/scene3d.js` 注入 `window.__hx`
   （scene/hemisphere/environment/envDay/lastSky），再 `page.evaluate` 讀——`__walk.renderer` 拿不到這些；
   needle 不符會印 `NEEDLE MISSING` 退回原檔；`BASE=` 換埠）、
@@ -511,6 +516,17 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
   「The small things (N)」。**`quiet` 只擋卡片，不擋動詞**（金魚攤的教訓）。
 - **reach = 一個池子，最近的那個贏**（同距離 → 後的那個贏）；**地標壓過整個池子**。
   `REACH 190`、`FAR_REACH 8000`、`LANDMARK_REACH 60000`、`EXIT_REACH 350`。
+- **新 prop 進池、直走按不到 → `walkPlan`**（列在 `.verify/experience-manifest.mjs`）：池子先回答鄰居
+  （`best = mark || near`），直走的 heading 與池子的 window 互相綁架——量法與實作例在 manifest 註解。
+  行走是**幀量化**的：載重下一幀可推 **277 cm**、140 ms 的按壓可能一幀都沒有（十次 28 cm）——segment
+  要給 `hold`，而且 reach 要在**按住期間 poll**（只在按壓之間檢查會整個跳過勝位置）；poll 必須守
+  loop row 自己的 arm's-length（`far` 要 `d ≤ 190`），否則 ride 在自己的 stop 就被放行（carousel／
+  skywheel「did not run their path」）。release 之後還要 **settle 複讀**才 commit：CDP 的 keyup
+  返回後渲染端仍可能先跑一幀帶鍵的畫面、把人推出窗口（實測 lift-cn／shed-rapids 各中一次
+  `action bar is not visibly available`）——複讀輸了就當沒中、繼續走，跟按壓之間的檢查同一條路。
+  碰撞是 contact-normal slide，微步競速決定碰到哪一面：
+  heading ≤45 碰 west face 會被 slide 推北離開（實測三跑一中）、≥52 才走 south face——所以
+  shed-rapids 是兩段（walk 67 到 south-face park、再轉 49 讓池子回答），不是一段。
 - 地標沒有自己的面 → 標記就是整個盤；`falls-horseshoe` 離 promenade 394.4 m、bearing 292.6°。
   地標盤會**夾進畫面**（`M = 8`），但那是標記，不是「站在瀑布上」。
 - 由產生器的 `is_target()` 與 `press_verb()` 決定；動詞以 `data-verb` 出貨，`VERB_WORD` 在 `js/site.js`。

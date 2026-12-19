@@ -51,7 +51,18 @@ const barPress = async (p) => {
   const el = await p.$("[data-walk-open]");
   const box = el && await el.boundingBox();
   const hidden = await el?.evaluate((e) => e.hidden);
-  if (!box || hidden || box.width < 1 || box.height < 1) throw new Error("action bar is not visibly available");
+  if (!box || hidden || box.width < 1 || box.height < 1) {
+    /* The bar hides only when the pool's answer went null between the walk's own read and this
+       click — snapshot where the body actually ended up, so a miss says which moved (position,
+       heading, or the pool) instead of only that the bar was gone. */
+    const snap = await p.evaluate(() => {
+      const w = document.querySelector("[data-walk]")?.__walk;
+      return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+               hidden: document.querySelector("[data-walk-open]")?.hidden,
+               x: w?.x, z: w?.depth, yaw: w?.yaw, glide: w?.glide };
+    }).catch(() => null);
+    throw new Error(`action bar is not visibly available: ${JSON.stringify(snap)}`);
+  }
   if (TOUCH) await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   else await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 };
@@ -69,8 +80,11 @@ const reachTarget = async (p, t) => {
   await aim(p, t.yaw ?? pos.yaw);
   await park(p, 180);
   if (t.walkPlan) {
+    const aims = [], trail = [];
     for (const segment of t.walkPlan) {
-      await aim(p, segment.yaw); await park(p, 120);
+      const segAim = await aim(p, segment.yaw);
+      aims.push({ ask: segment.yaw, aimed: segAim.aimed, got: segAim.yaw });
+      await park(p, 120);
       for (let i = 0; i < segment.steps; i++) {
         /* A ride answers the pool from its stop (a look, 80 m), so `in reach` at step 0 is the
            carousel seen across the park — boarding would then glide the body the whole way. A
@@ -81,19 +95,60 @@ const reachTarget = async (p, t) => {
           return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
                    d: Math.hypot(w.x - px, w.depth - pz), x: w.x, z: w.depth, far };
         }, { id: t.id, px: pos.x, pz: pos.z, far: !!t.loop });
+        trail.push({ i, reach: hit.reach, x: Math.round(hit.x), z: Math.round(hit.z) });
         if (hit.reach === t.id && (!hit.far || hit.d <= 190))
           return { arrived: a, walked: true, route: "authored-segments" };
         /* `untilZ`/`untilX` stop a segment at a coordinate: the walk is frame-paced (29 to 74 cm
            a step, measured), so a step count cannot hold a corridor — a coordinate can. */
         if (segment.untilZ !== undefined && hit.z <= segment.untilZ) break;
         if (segment.untilX !== undefined && hit.x <= segment.untilX) break;
-        await p.keyboard.down(segment.key); await sleep(140); await p.keyboard.up(segment.key); await sleep(150);
+        /* `hold` is per segment and defaults to the harness's 140 ms. Under a loaded box the
+           main thread's frames stretch past 140 ms, the keydown and keyup are both processed
+           inside one frame gap, and the walk never sees the key down at all — measured on the
+           shed re-route: ten presses, twenty-eight centimetres. A longer hold keeps the key
+           down across a frame boundary; routes that do not ask for one are untouched. */
+        await p.keyboard.down(segment.key);
+        const until = Date.now() + (segment.hold ?? 140);
+        while (Date.now() < until) {
+          /* Poll the pool while the key is down: a loaded frame can move the body further than
+             the whole passing window (measured: one press, 277 cm), so a check only between
+             presses can jump a winning position entirely. Any frame that wins counts — under
+             the loop row's own rule (a ride answers the pool from its stop, so `in reach` at
+             arm's length is what the poll, like the check above it, waits for). */
+          const mid = await p.evaluate(({ id, px, pz, far }) => {
+            const w = document.querySelector("[data-walk]").__walk;
+            return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+                     d: Math.hypot(w.x - px, w.depth - pz), far };
+          }, { id: t.id, px: pos.x, pz: pos.z, far: !!t.loop });
+          if (mid.reach === t.id && (!mid.far || mid.d <= 190)) {
+            await p.keyboard.up(segment.key);   /* release before returning, or the body walks
+               off the target while the harness reaches for the action bar */
+            /* But the release itself is not the settle: a frame the renderer had already queued
+               can still run with the key down, and the pool re-answers from wherever that frame
+               left the body — measured as `action bar is not visibly available` on lift-cn and
+               shed-rapids, where the walk's own read had just said the target. Give the release
+               its frames, then commit only what still answers; a loss walks on (the next press,
+               the next segment's turn, or the post-loop check decides), same as a check between
+               presses. */
+            await sleep(150);
+            const settled = await p.evaluate(({ id, px, pz, far }) => {
+              const w = document.querySelector("[data-walk]").__walk;
+              return { reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
+                       d: Math.hypot(w.x - px, w.depth - pz), far };
+            }, { id: t.id, px: pos.x, pz: pos.z, far: !!t.loop });
+            if (settled.reach === t.id && (!settled.far || settled.d <= 190))
+              return { arrived: a, walked: true, route: "authored-segments" };
+            break;   /* the release's own frame moved the body out — keep walking */
+          }
+          await sleep(60);
+        }
+        await p.keyboard.up(segment.key); await sleep(150);
       }
     }
     const after = await p.evaluate(() => ({ reach: document.querySelector(".walk-hit.is-reach")?.dataset.obj,
       x: document.querySelector("[data-walk]").__walk.x, z: document.querySelector("[data-walk]").__walk.depth }));
     if (after.reach === t.id) return { arrived: a, walked: true, route: "authored-segments" };
-    throw new Error(`authored walk route missed target: ${JSON.stringify(after)}`);
+    throw new Error(`authored walk route missed target: ${JSON.stringify({ ...after, aims, trail })}`);
   }
   for (let i = 0; i < (t.maxWalkSteps || 36); i++) {
     const found = await p.evaluate((id) => document.querySelector(".walk-hit.is-reach")?.dataset.obj === id, t.id);

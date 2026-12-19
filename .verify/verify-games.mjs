@@ -78,6 +78,17 @@ function boot(markup, url) {
   ok("the falls carry the rapids shed, and its dialog was generated the same way",
      /data-obj="shed-rapids"[^>]*data-game="rapids"/.test(nia)
      && /class="walk-game" data-walk-game/.test(nia) && /A toy, not a survey/.test(nia));
+  /* the fun row's five booths (WS-3): each declares its machine, and each says out loud that it
+     is a toy, not the record — the honest-hedge rule applied to every booth the pool can reach. */
+  const five = [["midway-a", "darts"], ["midway-b", "rings"], ["midway-c", "bottles"],
+                ["midway-d", "hoops"], ["sweets-kiosk", "whack"]];
+  ok("the fun row's five booths each declare their game",
+     five.every(([id, g]) => new RegExp(`data-obj="${id}"[^>]*data-game="${g}"`).test(nia)));
+  ok("each booth says out loud that it is a toy, not the record",
+     five.every(([id]) => {
+       const m = nia.match(new RegExp(`data-obj="${id}"[^>]*>`));
+       return m && /A toy, not a survey/.test(m[0]);
+     }));
   ok("the basins and the Blue Wing answer a press — demonstrations, not the record's schedule",
      (fuk.match(/data-demo="ripple"/g) || []).length === 2 && /data-demo="open"/.test(fuk)
      && /the real bridge keeps its/.test(fuk));
@@ -140,6 +151,21 @@ function boot(markup, url) {
     for (let i = 0; i < 1100 && !rp.over(); i++) rp.step(0.05, { x: 320, y: 300 });
     ok("the mist hour closes the run whatever the river brought", rp.over() && /mist hour|rings|scrapes/.test(rp.msg()));
   }
+  /* the fun row's five (WS-3): same contract — a machine exists, a scripted visitor plays it to
+     a close, the score is a number the page can read, and the message is never empty. Each round
+     is resource-bounded (darts, rings, balls, swings), so any honest input closes it. */
+  for (const id of ["darts", "rings", "bottles", "hoops", "whack"]) {
+    const gm = w.huaxuStalls.machine(id);
+    ok(`the fun row's ${id} machine exists`,
+       !!gm && typeof gm.step === "function" && typeof gm.over === "function");
+    if (!gm) continue;
+    for (let i = 0; i < 1400 && !gm.over(); i++)
+      gm.step(0.05, { x: 320 + Math.sin(i / 4) * 240, y: 240 + (i % 3) * 40, shoot: i % 2 === 0 });
+    ok(`${id} closes its round and keeps the contract`,
+       gm.over() && Number.isFinite(gm.score()) && gm.score() >= 0
+       && typeof gm.msg() === "string" && gm.msg().length > 0);
+  }
+
   let drew = true;
   try { m.draw({ fillRect() {}, fillText() {}, beginPath() {}, arc() {}, fill() {}, stroke() {},
     save() {}, restore() {}, translate() {}, rotate() {}, moveTo() {}, lineTo() {}, closePath() {},

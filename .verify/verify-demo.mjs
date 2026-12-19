@@ -42,7 +42,9 @@
 
    This stands where a visitor stands (Niagara: the carousel needs WS-2's authored walk from
    stop 8 -- the landmark rule hands any straight heading the Horseshoe instead of the deck --
-   then stop 6 facing 90 for the wheel), presses E, and reads the line a screen reader is given.
+   and the wheel needs the lane's east band and a turn to due east, since stop 6's own heading
+   hands the bar to the Horseshoe mark or a nearer booth), presses E, and reads the line a screen
+   reader is given.
    Both are rides now: their rounds are the ride's own clock (26 s and 43 s), so the line is
    free when the ride lets go, not when a ten-second envelope would have.
 
@@ -75,7 +77,7 @@ await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.clic
   for (const seg of [{ yaw: 180, key: "w", steps: 200, untilZ: 8374 },
                      { yaw: -90, key: "w", steps: 200, untilX: -1626 },
                      { yaw: 180, key: "w", steps: 200, untilZ: 8374 },
-                     { yaw: 70, key: "w", steps: 0 }]) {
+                     { yaw: 30, key: "w", steps: 0 }]) {
     await aim(page, seg.yaw); await park(page, 120);
     for (let i = 0; i < seg.steps; i++) {
       if (seg.untilZ !== undefined || seg.untilX !== undefined) {
@@ -89,7 +91,7 @@ await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.clic
       await page.keyboard.down(seg.key); await sleep(140); await page.keyboard.up(seg.key); await sleep(150);
     }
   }
-  await aim(page, 70); await park(page);
+  await aim(page, 30); await park(page);
   const r = await rec(page);
   ok(r.reach === "carousel", `after the authored walk from stop 8 the carousel is the thing in reach (arrived, in reach "${r.reach}")`);
   if (r.reach === "carousel") {
@@ -103,8 +105,25 @@ await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.clic
   }
 }
 
-// 2. the wheel: press, take one step inside the envelope, stand -- the line must come back
-if (await stand(page, 6, 90, "skywheel")) {
+// 2. the wheel: press, take one step inside the envelope, stand -- the line must come back.
+//    The authored route (the manifest's skywheel row): walk north-east along the lane's east
+//    band, then turn due east. From stop 6's own heading the pool answers the Horseshoe mark
+//    or a nearer booth instead of the wheel, so a plain stand never sees it.
+let wheelInReach = false;
+{
+  await arrive(page, 6);
+  for (const seg of [{ yaw: 28, key: "w", steps: 70 }, { yaw: 89, key: "w", steps: 0 }]) {
+    await aim(page, seg.yaw); await park(page, 120);
+    for (let i = 0; i < seg.steps; i++) {
+      await page.keyboard.down(seg.key); await sleep(140); await page.keyboard.up(seg.key); await sleep(150);
+    }
+  }
+  await aim(page, 89); await park(page);
+  const r = await rec(page);
+  ok(r.reach === "skywheel", `after the authored walk to the lane's east edge the wheel is the thing in reach (in reach "${r.reach}")`);
+  wheelInReach = r.reach === "skywheel";
+}
+if (wheelInReach) {
   await page.keyboard.press("e"); await sleep(400);
   const now = await rec(page);
   ok(now.held && /wheel/i.test(now.text), `the wheel answers as a wheel: "${now.text.slice(0, 60)}"`);

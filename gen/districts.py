@@ -1996,26 +1996,41 @@ DISTRICTS = [
                      "nothing written on it. A funhouse is the one building on the strip whose whole "
                      "job is its face."},
             {"id": "midway-a", "kind": "foodstall", "x": -1001, "z": 2560, "y": 0, "ry": 90,
+             "game": "darts",
              "w": 108, "h": 56, "d": 68, "awn": "#3f6a8a", "leaf": "#6a5138",
-             "title": "A midway booth", "hint": "A canvas roof, a counter, a shelf of prizes. The "
-                     "strip's booths stand shoulder to shoulder; this is the first of the row."},
+             "title": "A midway booth", "hint": "A toy, not a survey: a canvas roof, a counter, "
+                     "a shelf of prizes, and balloon darts — ten darts at six balloons, six pops "
+                     "wins, and some points are dull. The strip's booths stand shoulder to "
+                     "shoulder; this is the first of the row."},
             {"id": "midway-b", "kind": "foodstall", "x": -1001, "z": 2660, "y": 0, "ry": 90,
+             "game": "rings",
              "w": 108, "h": 56, "d": 68, "awn": "#8a5a3f", "leaf": "#5c4632",
-             "title": "The booth next door", "hint": "Same counter, different canvas. Nothing here "
-                     "says what is for sale, because nothing here is for sale."},
+             "title": "The booth next door", "hint": "A toy, not a survey: same counter, "
+                     "different canvas — ring toss over three bottle necks, eight rings, three "
+                     "over wins and a lean slides off. Nothing here says what is for sale, "
+                     "because nothing here is for sale."},
             {"id": "midway-c", "kind": "foodstall", "x": 1001, "z": 2340, "y": 0, "ry": -90,
+             "game": "bottles",
              "w": 108, "h": 56, "d": 68, "awn": "#3f8a6a", "leaf": "#584636",
-             "title": "A booth on the east side", "hint": "The row runs both sides of the street: a "
+             "title": "A booth on the east side", "hint": "A toy, not a survey: milk-bottle "
+                     "knockdown — six balls at the pyramid, hit the base row and the whole stack "
+                     "usually goes, all six down wins. The row runs both sides of the street: a "
                      "visitor walking up sees canvas on the left and canvas on the right."},
             {"id": "midway-d", "kind": "foodstall", "x": 1001, "z": 2660, "y": 0, "ry": -90,
+             "game": "hoops",
              "w": 108, "h": 56, "d": 68, "awn": "#8a3f5a", "leaf": "#6a5138",
-             "title": "The last booth before the plaza", "hint": "Past it the street opens to the "
+             "title": "The last booth before the plaza", "hint": "A toy, not a survey: "
+                     "basketball at the rim — eight balls, four makes, and a throw released low "
+                     "is a line drive off the front of the rim. Past it the street opens to the "
                      "wheel's apron, which is where the strip stops being a corridor."},
             {"id": "sweets-kiosk", "kind": "foodstall", "x": -1001, "z": 2870, "y": 0, "ry": 90,
+             "game": "whack",
              "w": 92, "h": 60, "d": 60, "awn": "#c05a86", "leaf": "#7a5a40",
-             "title": "A sweet kiosk by the plaza", "hint": "A small counter with a striped awning, "
-                     "the way every fun row has one: the smell is the only part of it a drawing "
-                     "cannot carry."},
+             "title": "A sweet kiosk by the plaza", "hint": "A toy, not a survey: Whack It To "
+                     "Win — a light sweeps the counter, ten swings at five hits, and the window "
+                     "narrows with every hit. A small counter with a striped awning, the way "
+                     "every fun row has one: the smell is the only part of it a drawing cannot "
+                     "carry."},
             {"id": "strip-gate-l", "kind": "post", "x": -576, "z": 2200, "y": 0, "ry": 0,
              "w": 30, "h": 360, "d": 30, "leaf": "#3a2f28", "solid": True,
              "title": "The gate post at the strip's mouth", "hint": "Two posts and a beam mark where "
