@@ -1002,17 +1002,17 @@
     c.fillStyle = "#77573a"; c.fillRect(0, 0, 128, 128);
     const seam = [], glaze = [], grain = [];
     for (let y = 0; y < 128; y += 21) {
-      seam.push([0, y, 128, 3]); glaze.push([0, y + 4, 128, 2]);
+      seam.push([0, y, 128, 4]); glaze.push([0, y + 5, 128, 2]);
       for (let x = 0; x < 128; x += 8) grain.push([x, y + 7, 4, 9]);
     }
     // Planks, not a wash: a crate seen head-on is one flat face, and the only thing that makes it
     // a crate rather than a brown rectangle is the boards it is made of.
     for (let y = 0; y < 128; y += 21) {
-      c.fillStyle = (y / 21) % 2 ? "rgba(255,226,170,0.10)" : "rgba(30,18,8,0.16)";
-      c.fillRect(0, y + 3, 128, 18);
+      c.fillStyle = (y / 21) % 2 ? "rgba(255,226,170,0.18)" : "rgba(30,18,8,0.27)";
+      c.fillRect(0, y + 4, 128, 17);
     }
     blob(c, "rgba(20,10,4,0.85)", seam);
-    blob(c, "rgba(255,226,164,0.16)", glaze);
+    blob(c, "rgba(255,226,164,0.22)", glaze);
     blob(c, "rgba(70,46,24,0.6)", grain);
   };
   /* Foliage for a billboard crown: clumps of flock, transparent between them, soft at the edge.
@@ -2030,6 +2030,22 @@
     const ease01 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     const np = ((((ph - 0.7) % 1) + 1) % 1) / 0.6;
     const NL = m.liton ? NIGHT() * ease01((np - (m.liton - 0.7) / 0.6) / 0.05) : NIGHT();
+    /* The pressed-model demonstration (Moji's five stands, `demo: "dusk"`): the model's own
+       windows replay the hall's dusk -- each floor takes its light at a delay from its height,
+       so the tower lights bottom-to-top the way its liton reads -- then the level settles back
+       to NL, which is the room's own state at either hour. Reduced motion holds the lit state
+       for the whole envelope instead of travelling through it. No demo stamp, no change. */
+    const demoDt = m.el && m.el.__demoAt !== undefined
+      ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
+    const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+    const lampLevel = (y0) => {
+      if (demoDt < 0 || demoDt > 3.6) return NL;
+      if (reduce()) return 1;
+      const delay = Math.min(1.2, Math.max(0, y0 || 0) * 0.012);
+      const rise = clamp01((demoDt - delay) / 0.5);
+      const gate = clamp01((3.6 - demoDt) / 0.7);
+      return NL + (rise - NL) * gate;
+    };
     let parent = null, seq = 0;
     const put = (pts, col, l, glow) => {
       const q = add(C, pts, Z64, "flat", col);
@@ -2151,8 +2167,9 @@
       if (o.frame && seen(s)) put(opening(f, tc, hw + s, y0 - s, y0 + h + s, rise ? rise + s : 0), mix(o.frame, f.shade), lit);
       const g = opening(f, tc, hw, y0, y0 + h, rise);
       put(g, o.glass ? mix(o.glass, f.shade) : GLASS, lit * 0.9);
-      if (NL > 0.02 && o.lamp !== 0) {
-        put(g, `rgba(255,210,146,${(0.82 * NL * (o.lamp ?? 1)).toFixed(3)})`, 1.1 + 0.35 * NL, true);
+      const lv = lampLevel(y0);
+      if (lv > 0.02 && o.lamp !== 0) {
+        put(g, `rgba(255,210,146,${(0.82 * lv * (o.lamp ?? 1)).toFixed(3)})`, 1.1 + 0.35 * lv, true);
       }
       if (o.bars && seen(Math.max(0.07, w * 0.06), 0.7)) {
         const b = Math.max(0.07, w * 0.06), c = mix(o.bars, f.shade), cols = o.cols || 2, top = y0 + h - rise * 0.4;
@@ -2393,6 +2410,8 @@
       + "the timetable's own run, played once by hand." },
     lamps: { hold: 5.5, say: "Down the branch the caged lamps come up one by one, "
       + "to the daylight at the Cataract Portal, 61 m along." },
+    dusk: { hold: 4.1, say: "The model lights up: its windows come on floor by floor, the way dusk takes this hall, then settle back." },
+    booth: { hold: 4.5, say: "The ticket window slides up on its counter, warm inside, and slides shut — the booth keeps its times to itself." },
     spray: { hold: 4.5, say: "Spray runs down the parapet from the rim overhead — the deck's own weather, "
       + "38 m under the brink — and the concrete takes it." },
     descent: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down the 38 m through "
@@ -4962,6 +4981,47 @@
                             [m.x + m.w / 2, m.y + m.h, m.z + m.d / 2], [m.x - m.w / 2, m.y + m.h, m.z + m.d / 2]],
                         ZERO8, "flat", mix("#5f6c80", 0.1));
         if (top) { top.lit = lit * 1.2; drawn.push(top); }
+        /* The pressed-booth demonstration (Fukuoka's ticket window, `demo: "booth"`): the glass
+           shell lifts on its frame over 0.7 s, a warm interior shows behind it, and the shell
+           comes back down at 4 s. The lift is a separate glass page on each face plus the warm
+           quad behind it -- all four sides, because the berth approach sees whichever face the
+           visitor walked up to, and the box itself is unchanged, so with no demo the branch
+           draws exactly what it always drew. Reduced motion holds the lifted, lit state across
+           the window instead of travelling through it. */
+        const _bd = m.el && m.el.__demoAt !== undefined ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
+        const _bl = _bd < 0 ? 0 : reduce() ? (_bd > 4 ? 0 : 1)
+          : Math.min(1, _bd / 0.7) * Math.min(1, Math.max(0, (4 - _bd) / 0.7));
+        if (_bl > 0.02) {
+          const lift = _bl * m.h * 0.42, yLo = m.y + m.h * 0.55, yHi = m.y + m.h;
+          const wLo = m.y + m.h * 0.08, wHi = m.y + m.h * 0.95;
+          const pageCol = "rgba(150,186,218,0.5)";
+          const warmCol = `rgba(255,214,168,${(0.95 * _bl).toFixed(3)})`;
+          const faces = [
+            // [page points (lifted), warm points (in place, 2 cm inside the page plane)]
+            [[[m.x - m.w / 2 - 1, yLo + lift, m.z - m.d / 2], [m.x - m.w / 2 - 1, yLo + lift, m.z + m.d / 2],
+              [m.x - m.w / 2 - 1, yHi + lift, m.z + m.d / 2], [m.x - m.w / 2 - 1, yHi + lift, m.z - m.d / 2]],
+             [[m.x - m.w / 2 + 1, wLo, m.z - m.d * 0.4], [m.x - m.w / 2 + 1, wLo, m.z + m.d * 0.4],
+              [m.x - m.w / 2 + 1, wHi, m.z + m.d * 0.4], [m.x - m.w / 2 + 1, wHi, m.z - m.d * 0.4]]],
+            [[[m.x + m.w / 2 + 1, yLo + lift, m.z + m.d / 2], [m.x + m.w / 2 + 1, yLo + lift, m.z - m.d / 2],
+              [m.x + m.w / 2 + 1, yHi + lift, m.z - m.d / 2], [m.x + m.w / 2 + 1, yHi + lift, m.z + m.d / 2]],
+             [[m.x + m.w / 2 - 1, wLo, m.z + m.d * 0.4], [m.x + m.w / 2 - 1, wLo, m.z - m.d * 0.4],
+              [m.x + m.w / 2 - 1, wHi, m.z - m.d * 0.4], [m.x + m.w / 2 - 1, wHi, m.z + m.d * 0.4]]],
+            [[[m.x - m.w / 2, yLo + lift, m.z - m.d / 2 - 1], [m.x + m.w / 2, yLo + lift, m.z - m.d / 2 - 1],
+              [m.x + m.w / 2, yHi + lift, m.z - m.d / 2 - 1], [m.x - m.w / 2, yHi + lift, m.z - m.d / 2 - 1]],
+             [[m.x - m.w * 0.4, wLo, m.z - m.d / 2 + 1], [m.x + m.w * 0.4, wLo, m.z - m.d / 2 + 1],
+              [m.x + m.w * 0.4, wHi, m.z - m.d / 2 + 1], [m.x - m.w * 0.4, wHi, m.z - m.d / 2 + 1]]],
+            [[[m.x + m.w / 2, yLo + lift, m.z + m.d / 2 + 1], [m.x - m.w / 2, yLo + lift, m.z + m.d / 2 + 1],
+              [m.x - m.w / 2, yHi + lift, m.z + m.d / 2 + 1], [m.x + m.w / 2, yHi + lift, m.z + m.d / 2 + 1]],
+             [[m.x + m.w * 0.4, wLo, m.z + m.d / 2 - 1], [m.x - m.w * 0.4, wLo, m.z + m.d / 2 - 1],
+              [m.x - m.w * 0.4, wHi, m.z + m.d / 2 - 1], [m.x + m.w * 0.4, wHi, m.z + m.d / 2 - 1]]],
+          ];
+          faces.forEach(([pp, wp]) => {
+            const page = add(C, pp, ZERO8, "flat", pageCol);
+            if (page) { page.lit = lit * 1.25; drawn.push(page); }
+            const warm = add(C, wp, ZERO8, "flat", warmCol);
+            if (warm) { warm.lit = 1.2; warm.nolite = true; drawn.push(warm); }
+          });
+        }
         // The door slides across its own opening rather than swinging: a hinge needs a second axis to
         // look right, and a painter engine with one depth sort gives a wrong answer the moment a
         // rectangle turns. Slid, it still reads as a door, and it never has to be occlusion-tested.

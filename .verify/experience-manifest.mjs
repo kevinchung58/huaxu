@@ -32,6 +32,22 @@ export const DEMO_TARGETS = [
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
   { page: "rooms-fukuoka.html", id: "pool-strait", stop: 11, yaw: -150, ambient: true },
   { page: "rooms-fukuoka.html", id: "drawbridge-mj", stop: 8, yaw: -80, walkTo: true, ambient: true },
+  // The turn's five model stands light floor by floor when pressed (`demo: "dusk"`), and the
+  // ferry berth's ticket window slides up warm inside (`demo: "booth"`). Each heading is the
+  // authored stop's bearing to its model, so the lit windows are inside the frame when they come
+  // on; the window's settle is judged against the same room's night level, so no byte-identity
+  // is claimed (night: true). Bearings measured from the stops (stop z/x are in walk cm):
+  // station -47.1 from stop 1 (-100, 640); customhouse +50.2 from stop 2 (110, 990);
+  // Osaka Shosen -50.3 from stop 3 (-110, 1290); Dalian +50.2 from stop 4 (115, 1590);
+  // Retro High Mart -52.0 from stop 5 (200, 1660). The booth is a hand-reach press (kind
+  // `booth` is not a look kind): 366 cm from stop 10 (405, 2700) to (210, 3010), so its row
+  // walks the quay to the window the way a visitor does (walkTo), bearing -32.2.
+  { page: "rooms-fukuoka.html", id: "stationfront-mj", stop: 1, yaw: -47, night: true },
+  { page: "rooms-fukuoka.html", id: "customhouse-mj", stop: 2, yaw: 50, night: true },
+  { page: "rooms-fukuoka.html", id: "osakashosen-mj", stop: 3, yaw: -50, night: true },
+  { page: "rooms-fukuoka.html", id: "dalianhall-mj", stop: 4, yaw: 50, night: true },
+  { page: "rooms-fukuoka.html", id: "retrohighmart-mj", stop: 5, yaw: -52, night: true },
+  { page: "rooms-fukuoka.html", id: "booth-ferry", stop: 10, yaw: -32, walkTo: true, night: true },
   // Niagara's fun row moved to RIDE_TARGETS in WS-2: the wheel and the carousel are rides now
   // (their press boards), and the demos gate follows them there — see the note on RIDE_TARGETS.
   // The four child rooms (round 79). Each heading is the bearing from the authored stop the

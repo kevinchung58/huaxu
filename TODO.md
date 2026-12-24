@@ -14,7 +14,8 @@
 - **可走的頁面（12）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
   `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`、
   `rooms-nakasu.html`、`rooms-shibuya.html`、`rooms-tokyo-tower.html`、`rooms-yufuin.html`；另有 11 個學術頁。
-- **分支／PR**：工作在 Arena 的 session 分支 `arena/022089c0-huaxu` 上做，PR **#30** 進 `master`；
+- **分支／PR**：PR **#30** 已合入 `master`（6625e3f）；目前工作在 Arena 的 session 分支
+  `arena/e9106ef6-huaxu` 上做；
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
@@ -22,7 +23,7 @@
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
-- **規模**：頁面程式 4 支共 10,562 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,036 行仍是
+- **規模**：頁面程式 4 支共 10,562 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,096 行仍是
   一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
   `css/site.css` 104 KB／3,126 行、`.verify` 127 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
   tracked 419 支、23 頁共 883 KB。
@@ -66,19 +67,20 @@
 清單，所以清單不會跟磁碟漂移：磁碟上有一支 `verify-*` 而清單沒寫，或清單寫了磁碟沒有的，`--check` 直接
 exit 2 並點名（`tests/gatelist.test.cjs` 釘住這件事）。常用：`--list`、`--only=walk,box`、`--skip=collision`、
 `--stop`。清單第一行的 `sh bin/preview` 不會被執行——伺服器不會結束，需要伺服器的閘門由 `bin/gate` 起停。
-**整段一次的實測時間**（2026-12-13，沙盒 SwiftShader，`python3 bin/gate-all.py` 不帶 `--skip`）：
-**46/46 全綠，135.8 分鐘**（使用者時間 01:0x→03:2x）。最久的是 `audit-all STRICT` 2947 s、`verify-collision`
-980 s、`verify-targets` 684 s、`verify-experience-demos` 621 s、`verify-island` 508 s、`tools/bench` 315 s、
-`verify-hour` 310 s、`verify-press` 290 s。**這是第一次整段（含八頁 audit-all 與 collision）沒有任何紅線**；
-沙盒偶爾會休眠把牆鐘灌水（曾見 `node --test` 報 dt 67,031 s 而 node 自報 96 s），所以排時間看上一行的
-分鐘數，不要看牆鐘。單支重跑一律走 `sh bin/gate`。
+**整段一次的實測時間**（2026-12-24，沙盒 SwiftShader，`python3 bin/gate-all.py` 不帶 `--skip`）：runner 內
+**44/46 過、301.9 分鐘**；紅的兩支後來單跑轉綠——`verify-box` 是閘門給「完全在畫面外」的 press box 建模後
+76/76 過（`customhouse-mj` 在 stop 2 的 yaw 0 實測：box 起於 x=1053，畫面寬 1024），`audit-all STRICT`
+在這台沙盒超過 runner 的 9000 s 單支上限而逾時無輸出，改直接跑 12 頁 roll call：**12/12 頁全過**。
+runner 內最久的是 `verify-experience-demos` 1554 s、`verify-collision` 1433 s、`verify-targets` 1228 s、
+`verify-island` 699 s、`tools/bench` 695 s。沙盒偶爾會休眠把牆鐘灌水（曾見 `node --test` 報 dt 67,031 s 而
+node 自報 96 s），所以排時間看上一行的分鐘數，不要看牆鐘。單支重跑一律走 `sh bin/gate`。
 
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
 node --test                                    # `# tests 196`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
 node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄
-node .verify/verify-shapes.mjs                 # 309 個 prop 都有形
+node .verify/verify-shapes.mjs                 # 307 個 prop 都有形
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
 node .verify/verify-tables.mjs
@@ -115,15 +117,15 @@ sh bin/gate node .verify/verify-objects.mjs
 sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile = 64 × period，且畫出來的石頭數與公分＝`FLOOR_STONE`（14/14）
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
-sh bin/gate node .verify/verify-experience-demos.mjs # 38/38 targets 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience-demos.mjs # 44/44 targets 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
 sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
-node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 57 個目標 exact inventory
+node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 63 個目標 exact inventory
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
 sh bin/gate node bin/verify-three.mjs             # 14,924 world + 1,048 water
 sh bin/gate node .verify/verify-collision.cjs     # 32/32（8 頁，實測 12.8 分鐘；動到移動／碰撞碼才必跑）
-STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（8 頁，2026-11-17 實測 41 分鐘；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是八頁，一頁一個行程）
+STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call）
 ```
 
 每支後面的數字是**最後一次跑到的**，不是保證；引用前重跑。
@@ -287,17 +289,20 @@ talus 與遠處的低岸（`gen/world.py` 的 `goat_world()` 目前只畫到 cur
 在 new build 上要能射到 `plunge-w` 的水面（≥ 6 格），且 `verify-island`／`verify-rail`／`verify-box`／
 `audit-all ROOMS=rooms-goat.html STRICT=1` 全綠。
 
-### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃，fukuoka 與 goat 已量）
+### T3 — 每頁「有迴路但讀不出來」的設施（逐頁掃：fukuoka 已改建，goat 已量）
 
 **方法**：`_stopshot` 式全尺寸影格（按站、不瞄準、跳過導覽卡）＋ `GRID=1 _stopview.mjs` 的 192 條射線
 （「這一站的中心 12 m 內是什麼、它佔畫面幾成」）＋真滑鼠／真觸控按一次看**世界**變了什麼。
 
-- **fukuoka（14 站，2026-12-13）**：影格上「沒有主體」的是 stop 6／7（over the basin…／the right aisle…：
-  石紋牆＋桌緣）與 stop 11（canal's stone：一整片水面與一條纜線）；stop 12（the quay's turn 的反向，
-  yaw −4，看向遠牆）整張是**深藍平帶**——那是 `vista` 的 diorama 帶（`y0 82..360, w 860`）在夜裡讀成
-  一塊色板。9/14 站的畫面中心在 12 m 內有不透明立面（1–5 站是模型館的正常「看建築」），
-  所以判準不是「有牆」而是**有沒有可讀的主體**。要改的是站位與那一端該有的東西（岸壁、繫纜樁、
-  倉庫門、可讀的遠岸燈），不是加 HUD。
+- **fukuoka（15 站）**：空站已改建——stop 6 對準 Blue Wing（yaw +17／pitch +1，盆地橫軸一字排開
+  盆地→橋→渡輪→海峽）、stop 7 對準盆地中心（yaw −58／pitch +16）、stop 12 回望橋面（yaw −168）、
+  stop 13 轉向關門橋跨度（yaw +32，橋面斜過畫格上緣）；stop 8／9／11／14 只調 pitch。
+  以單面 `board` 板畫出的碼頭唇、slot-wing 岸壁與繫纜樁改 `box`＋`stonewall`／`galv` tile（有體積
+  與紋理，solid 與改前一致）；與高塔 painter 已畫的基座／王冠重複的 `mart-base`／`mart-crown` 已刪除。
+  五座 1:25 模型各加 `demo: "dusk"`（按了逐層亮窗、夜間量回到該房間的夜位準），售票亭加
+  `demo: "booth"`（四面玻璃頁上滑、透出暖光），渡輪船體補旅客艙帶與航行尾流；該頁迴路共 10 個
+  （`verify-play`）。仍在的限制：stop 8 是沿橋軸的步行視角，橋葉端視寬窄，靠按壓示範時抬葉的
+  變化讀主體；桌面尺度下 stop 6 的橋仍細。
 - **goat（4 站）**：0 站中心有 12 m 內立面；但 stop 1 的空是 T2 的峽谷問題，不是這一項。
 - **T3b — 只有狀態切換的設施**（候選：`lift-cn`／`lift-skypod`／`lift-jb`／`vending-s`）：確認按下後
   **世界**有動（門動、燈亮、水動），不是只有記錄列說話。下一步逐頁跑同一套。
@@ -752,7 +757,7 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
 | Journey Behind the Falls | 下降進隧道、走到 portals／deck 看水幕，再回父場景。 | 進入→通道→回 Niagara 的整段 route 與 full-size 視覺未簽核（T5）。 |
 | CN Tower | 開 lift doors、體驗玻璃地板、走到 SkyPod；門狀態與實際樓層移動要分得清楚。 | 完整步行路線與玻璃地板觀景構圖未簽核（T5）。 |
 | Goat Island | 步道與安全欄杆觀景，兩道瀑布、島、水路本身是主角，水霧是補充。 | pool impact 被 parapet 遮住（T2，spec T014 open）。 |
-| Moji Port / Fukuoka | 看港池與海峽，按 Blue Wing 後橋葉打開、船穿橋洞、橋復位，可重播。 | 船的辨識度已收（T1）；水上通行與整段路線的構圖仍欠（T3a）。 |
+| Moji Port / Fukuoka | 看港池與海峽，按 Blue Wing 後橋葉打開、船穿橋洞、橋復位，可重播；渡輪橫渡、五座模型逐層亮窗、售票亭滑窗。 | 空站已改建（T3）；剩 stop 8 端視橋葉寬窄（靠按壓示範讀抬葉）、桌面尺度下 stop 6 的橋細。 |
 | Toronto | 走到 lake／slip 看 ferry 橫越，並從合適站點看 stadium roof。 | 已簽核（spec T015 complete）；沒有欠項。 |
 | Tokyo / Nakamise | 沿街走到 shutter、販賣機、郵筒，操作後繼續同一條街。 | 已簽核（spec T016 complete）；沒有欠項。 |
 | Street / hub | 從街上走到攤位玩明確標示的 toys，關閉後仍在街上探索與前往房間。 | 已簽核（spec T017 complete）；玩具的「世界級回應」可再深（T3）。 |
@@ -760,7 +765,7 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
 ### 完成條件
 
 1. 八頁每個可玩目標都在 `.verify/experience-manifest.mjs` 有唯一路線；`tests/experience-inventory.test.cjs`
-   與實際生成頁面完全一致（現況 32 個目標）。
+   與實際生成頁面完全一致（現況 63 個目標，`experience-inventory` 釘死）。
 2. 每個目標從 authored stop 可達，真實輸入啟動後有可見 world／playfield 回應、結束復原、正常移動及重玩；
    ambient 動畫不得拿整張 digest 靜止當判準。
 3. **主動製作、不是只驗收清單**：把每頁當作可玩的地方，以環境構圖、尺度、路線、節奏和設施專屬動作來設計。
