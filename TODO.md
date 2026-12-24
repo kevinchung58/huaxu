@@ -117,7 +117,7 @@ sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一�
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
 sh bin/gate node .verify/verify-experience-demos.mjs # 38/38 targets 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
 sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
-node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 57 個目標 exact inventory
+node --test tests/experience-inventory.test.cjs     # manifest 對八頁生成結果 60 個目標 exact inventory
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
@@ -391,6 +391,73 @@ stopp sheet 15 站全尺寸重拍（stop 9＝渡輪站，船浮在水面入畫�
 重跑全綠：press 115/115、walk 213/213、node --test 196/196、geometry/clash、falls-incline PASS
 （泊位 z4813 在門 keep-out 外）、collision 48/48（獨佔）、冪等＋`git diff --check`。
 **已 commit → push → PR #28。**
+
+### T10 — 加拿大瀑布三頁補完（Niagara / Goat / Journey，自主規劃）
+
+站主指示「自主規劃完善加拿大瀑布的所有場景與功能互動、動畫、NPC功能甚至動畫」。依 `scene-system`
+→ `real-place-builder` → `grounded-scene` → `district-author` → `lane-prop` → `walkable-gameplay`
+→ `scene-quality-loop` → `pua` → `frame-evidence` → `pr-handoff` 的順序執行；`karpathy-guidelines`
+保持改動外科手術。**NPC 人物依 `SKILLS.md` §5 拒絕**（無人物、無招牌、無到訪宣稱）：本站的「演員」
+是非人物動態機制——Falls Incline 雙車、SkyWheel gondola、旋轉木馬木馬、跳樓機環、水幕/霧/煙火/
+照亮——本項深化它們，不加人物、動物或招牌字樣。
+
+**盤點（2026-12-24 實測）**：`verify-play` 12 頁全 ≥3（niagara 11：rapids game、incline×2 ride、
+wheel/carousel/tower ride、midway×4＋sweets game；goat 3 demo；journey 3 demo）。三頁皆貼門檻或
+有閒置主角：niagara 的 `midway-stall`／`stall-games`／`fountain` 無迴路，goat 的峽谷底無地形
+（T2），journey 無第四迴路可加（真實場景不提供，不編造）。
+
+**本輪已建（build in one pass）**：
+- **可按的手（最大的互動缺陷）**：`js/site.js` 的 reach 有兩把尺——手 190 cm，看 8000 cm——而地標
+  `best = mark || near` 永遠壓過近物。實測（瀏覽器）：從 fun row stop 6 往西走到 `midway-a` 面前，
+  橫桿寫的是「The Horseshoe」，六台機器**一台都按不動**；WS-3 的舊列靠人工量出的繞路走位與轉角
+  才勉強避開地標（manifest 註解自己記著這件事）。本輪加 `AT_ARM = 300`：走到的東西壓過地標，
+  徒手之外的地標順位不變（`best = (near && nearD <= AT_ARM ? near : mark) || near`）。
+  實測：stop 6 往西 4.8 s，身體到 `midway-a` 152 cm，橫桿「A midway booth」。
+- **每件物件自己說多近**（`data-reach`，`gen/render.py` 的 extra_attr ＋ `gen/districts.py`）：
+  看物的 8000 cm 是一把給店面、ride、水面的尺，104 cm 的攤位不該用它——它會從廣場對面回答，
+  並且把 SkyWheel 從自己的站搶走（`node --test` 的 idle-pulse 實測：stop 8 朝 100 期望
+  `skywheel`，得到 `stall-games`；加了 `reach: 340` 後回綠）。攤位 340、噴泉 460，其餘照舊。
+- **兩條新迴路**（demo 57→59）：`midway-stall`（stop 6 走過去，stall 分支 openK 6.5 s＋
+  `DEMOS.midway` hold 7.0）、`stall-games`（stop 7 走過去）。兩列皆 `ambient: true`（攤位永遠冒
+  蒸氣，位元相同的停格不是該問的問題；已清的 record 行才是）。
+- **量測工具**：`verify-experience-demos` 加 `stand: [lo, hi]`。信箱 74 cm，走法的 135..190 帶是為它
+  量的；攤位 110 cm 而帆布外挑，1.5 m 停下來拍到的就是帆布底面（第一版全綠的證據照正是那張）。
+  攤位 255..295（仍在 `AT_ARM` 內，這也是西側攤位能被按到的唯一理由）。
+- Goat T2 地形：`goat_world()` 美國側 plunge basin 水面＋churn（−19.26 m 落點，至美國岸），
+  與 Horseshoe foot 同色同帶；boulders-e1/e2 立於其中。
+- WS-4 細節：`turnstile-strip`（box，gate 東柱）、`mapboard-plaza`（board，plaza 西緣），皆無字、
+  皆 scenery（`is_target` 假，不可按）；氣球/獎品已由 darts/rings 遊戲的 playfield 承擔，不重畫。
+
+**驗收（已跑完的部分）**：
+- `python3 _gen_html.py` ×2 冪等；`git diff --check` 乾淨。
+- `node --test` 196 支：195 綠、1 skip、**0 fail**（含修好的 idle-pulse「stop 8 朝 100 是輪」）。
+- `verify-play` 12 頁全 ≥3：niagara **13**、goat 3、journey 3。
+- `verify-shapes` 311 props 全解析（niagara 102）；`verify-geometry` OK；`verify-clash` 0；
+  `verify-games` 35/35；`verify-wheel` PASS（27 cabins）；`verify-three` PASS（14,930 世界三角；
+  goat 水面 184 三角）；`verify-gen` 7/7；`verify-sources` 11/11；`verify-csslive` OK。
+- `verify-experience-demos ONLY=midway-stall,stall-games` 2/2 GREEN（reach／press／animate／
+  settle／replay），niagara 全 demo 集 5/5 GREEN；`verify-demo` 20/20；`verify-ux` 72/72。
+- Goat stop 1 192 條射線普查（yaw −9 pitch 32）：192/192 有命中、**0 天空**、78 格落在 −18 m 以下的
+  盆面（yaw −90 沿河 0 格盆面、62 格在 −3 m 以下，河道水面）。
+- 三頁 stopsheet 全尺寸（`?render=full`，日＋夜，reduced-motion）：niagara 10 站、goat 4 站、
+  journey 4 站全部 `ok`，逐站看過。
+- `audit-all ROOMS=rooms-niagara.html STRICT=1`：102 props 全量測、**0 flat**（5 筆 flat-by-nature
+  豁免；新加的 `turnstile-strip`／`mapboard-plaza` 都不在平坦名單裡）。
+- `verify-walk` 213/213、`verify-body` 99/99（最窄 377 cm、0 侵入）、`verify-overlay` 96/96、
+  `verify-exit` 93/93、`verify-story` 27/27。
+
+**本輪建了又撤回（有量測的拒絕）**：廣場噴泉的 `demo: ripple`。分支本身可用（3.9 s 三圈漣漪，
+`verify-experience-demos` 過關），但噴泉盆心離東側步道 2.8–12.0 m，SkyWheel 的盒心在 15.7–25.2 m，
+「最近者勝」會把整條東向的橫桿都給水池——**ride 從步道上不了輪**（`verify-demo` 實測：
+走到步道東緣，in reach「fountain」283 cm，期望「skywheel」）。一個會讓 ride 失去自己站位的池子
+是佈景：撤回 demo 與 `reach: 460`，池面 sheen 照舊；理由寫在 `gen/districts.py` 的註解裡。
+
+**未收（下一輪）**：
+- 噴泉仍站在廣場臨崖處：`plaza-rail`（z9628）橫過它南側盆緣，兩把 parasol 立在它與 stop 7 之間
+  ——取景與佈局是下一輪的工（T0 A8「站上主體錯」家族）。
+- fun row 入夜仍是一片鈷藍加兩盞燈（T0 A6）；美國側 brinks 下的岩壁仍是一面牆（T2 餘項）。
+- Journey 無第四迴路：真實空間不提供，不編造。
+- NPC 永久拒絕（`SKILLS.md` §5）：無人物、無招牌、無到訪宣稱。
 
 ### T4 — 自行車模式的全場景驗收（walkable-gameplay）
 

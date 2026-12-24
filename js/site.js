@@ -2368,6 +2368,7 @@
   const CAROUSEL_ROUND = 10;
   const DEMOS = {
     ripple: { hold: 4.5, say: "A stone skipped across the model's basin: the rings widen and are gone." },
+    midway: { hold: 7.0, say: "The midway stall opens: the canvas lifts, the lamp over the counter comes up, and the steam goes off the griddle — the booth's own hour, played once." },
     /* WS-2: the fun row's two turns are rides now, so their pressed sentence is the boarding line
        and `hold` is the ride's own window plus half a second — the rule below, measured from the
        ride instead of the demonstration envelope. The press is exclusive (boardRide returns before
@@ -8176,6 +8177,18 @@
      reach that stopped at eighty metres would put a mark on the screen that the lane never
      mentions -- and a visitor would learn that the mark does not mean anything. */
   const LANDMARK_REACH = 60000;
+  /* Round 83 -- the mark outranks the view, not the thing at your feet.
+     `best = mark || near` was measured on the fun row: the Horseshoe's mark stands at bearing -71
+     degrees from the strip, and every west booth -- the two stalls (x -1001), midway-a and -b --
+     sits within 20 degrees of that bearing, so a visitor who walked up to a counter and faced it
+     was handed the falls instead, and the six machines on that row could not be pressed at all
+     (`.verify/verify-experience-demos.mjs`: "walk never reached (pool=falls-horseshoe ...)" on
+     midway-stall). The WS-3 rows had worked around it with hand-measured approach walks and
+     turned headings; a booth you are standing at is not a thing to dodge. So the landmark keeps
+     its rank over the look pool -- a shopfront, a ride, a marquee across the pavement -- and loses
+     it to anything inside a pace and a half (AT_ARM), where the visitor's own body has already
+     said what they mean. The mark is still one press away the moment they step back. */
+  const AT_ARM = 300;
   const checkReach = () => {
     const fx = Math.sin(a()), fd = Math.cos(a());
     // Which frame you are standing at is asked on every frame, not only when the reach changes. Three
@@ -8202,7 +8215,17 @@
       const isMark = m.landmark === true;
       const isLook = isMark || LOOK_KINDS.has(m.kind);
       const isExit = m.el.dataset.verb === "leave";
-      const limit = isMark ? LANDMARK_REACH : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH));
+      /* Round 83: a prop may declare its own reach (`data-reach`, gen/render.py). The look reach is
+         one number for everything you stand back from -- a shopfront, a ride, the water -- and it
+         is 80 m, which a metre-wide booth in the middle of a plaza does not deserve: measured on
+         the fun row, the game booth answered from the far side of the square and took the
+         SkyWheel's own stop away from it (idle-pulse: "the wheel is the thing in reach at stop 8
+         facing 100" failed with `stall-games`). A booth says 340, the plaza fountain 460; a prop
+         that says nothing keeps the kind's own rule. */
+      const own = Number(m.el.dataset.reach);
+      const limit = isMark ? LANDMARK_REACH
+        : (Number.isFinite(own) && own > 0 ? own
+          : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH)));
       if (dist > limit) return;
       const facing = dist < 4 ? 1 : (dx * fx + dd * fd) / dist;
       /* P7-2: a look-only thing answers when its own footprint stands inside the frame the
@@ -8227,7 +8250,8 @@
       if (isMark) { if (dist <= markD) { mark = m; markD = dist; } return; }
       if (dist <= nearD) { near = m; nearD = dist; }
     });
-    const best = mark || near;
+    /* Round 83: a press inside AT_ARM outranks the mark; outside it the mark still wins. */
+    const best = (near && nearD <= AT_ARM ? near : mark) || near;
     if (best && best.el === (reach && reach.el)) { reach = best; return; }
     if (reach) reach.el.classList.remove("is-reach");
     reach = best;
