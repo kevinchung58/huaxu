@@ -1828,7 +1828,7 @@ DISTRICTS = [
              "hint": "From its door the SkyWheel fills the end of the street — the one view the "
                      "strip's own postcards use, and the reason the wheel stands exactly behind it."},
             {"id": "midway-stall", "kind": "foodstall", "x": -1001, "z": 2440, "y": 0, "ry": 90,
-             "w": 110, "h": 58, "d": 70, "awn": "#8a3f3a", "leaf": "#6e4f38",
+             "w": 110, "h": 58, "d": 70, "awn": "#8a3f3a", "leaf": "#6e4f38", "demo": "midway", "reach": 340,
              "title": "A midway stall under an awning",
              "hint": "The strip keeps one food stall because a strip without one is not a strip. "
                      "Nothing here claims its menu."},
@@ -1850,7 +1850,7 @@ DISTRICTS = [
              "hint": "Blank, like its pair. What a marquee says is a lease; what it does is throw "
                      "light on the pavement, and that is the part a drawing can keep."},
             {"id": "stall-games", "kind": "foodstall", "x": 1001, "z": 3120, "y": 0, "ry": -90,
-             "w": 104, "h": 56, "d": 66, "awn": "#3f5a7a", "leaf": "#5c4632",
+             "w": 104, "h": 56, "d": 66, "awn": "#3f5a7a", "leaf": "#5c4632", "demo": "midway", "reach": 340,
              "title": "A game booth by the wheel",
              "hint": "A counter under a canvas, the way the strip's booths stand: a lit box, a prize "
                      "shelf, and nothing to win here. Drawn, not surveyed."},
@@ -2037,6 +2037,20 @@ DISTRICTS = [
              "w": 1630, "h": 30, "d": 34, "leaf": "#43362b", "solid": False,
              "title": "The beam over the street", "hint": "At 3.56 m: above a hat, below the signs. "
                      "The strip's own arch, in timber."},
+            # WS-4: the strip's entry furniture, drawn and blank. A turnstile at the gate's
+            # east post and a directory board at the plaza's west edge: both are the fun row's
+            # own kit (queue, ticket, map), both carry no word, and both are scenery -- they
+            # answer nothing, so they are not pressable (is_target). Placed at the kerb line
+            # where the lamps stand, clear of the walk bands and of every stop's glide line.
+            {"id": "turnstile-strip", "kind": "box", "x": 700, "z": 2200, "y": 0, "ry": 0,
+             "w": 70, "h": 110, "d": 70, "leaf": "#5c6a80", "solid": True,
+             "title": "The turnstile at the gate", "hint": "A waist-high box at the gate post: "
+                     "the strip's own entry furniture, drawn and empty. It turns for nobody here."},
+            {"id": "mapboard-plaza", "kind": "board", "x": -700, "z": 3020, "y": 0, "ry": 90,
+             "w": 120, "h": 160, "d": 12, "leaf": "#8b9ab0", "tile": "galv", "solid": True,
+             "title": "The directory board, blank", "hint": "A board on a post at the plaza's "
+                     "edge where a map would stand. It carries no map and no word: the drawing "
+                     "keeps the board, not the directory."},
             # Round 63: a festoon wire hangs from something. These three spans were authored
             # 15–24 m wide with nothing at either end, so from the plaza they read as coloured bars
             # floating across the sky. Each span now has its own pole at the kerb line, at the wire's
@@ -2097,6 +2111,13 @@ DISTRICTS = [
              "solid": True, "title": "The lamp opposite", "hint": "A pair, one to each side of the apron."},
             {"id": "fountain", "kind": "pool", "x": 1512, "z": 3300, "y": 0, "ry": 0,
              "w": 340, "h": 16, "d": 340, "solid": False,
+             # Round 83, a measured refusal: the basin is water in the plaza and nothing more.
+             # `demo: ripple` was built and pressed (3.9 s of rings, verified), and then withdrawn:
+             # the SkyWheel's own box centre stands 15.7-25.2 m out, the basin 2.8-12.0 m, and
+             # nearest-wins handed the pool every eastern heading on the strip -- the ride could not
+             # be boarded from the lane at all (`verify-demo`: "after the authored walk to the
+             # lane's east edge the wheel is the thing in reach", measured "fountain" at 283 cm).
+             # A pool that costs a ride its own stop is scenery; its sheen already moves.
              "title": "The fountain in the plaza",
              "hint": "A shallow round basin: water in a fun district is the one thing nobody has to "
                      "queue for. Drawn at the strip's measure, three and a half metres across."},

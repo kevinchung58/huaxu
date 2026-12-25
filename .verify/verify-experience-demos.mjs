@@ -19,10 +19,15 @@
    The whole run is under `prefers-reduced-motion: reduce` (FR-007). Off-screen Goat water targets
    keep a static changed marker in that mode; ongoing world motion is separately accounted for.
 
+   `stand: [lo, hi]` widens the walking approach for a prop wider than a mailbox: a booth's
+   awning overhangs its own counter, so a 1.5 m stop photographs the underside of the canvas
+   (measured on midway-stall, round 83). The band defaults to the mailbox's 135..190 cm.
+
    Reach headings come from a plan (authored yaw where it answers, a turned heading where the
    nearest-wins pool needs the face turned) and, as a fallback, an in-page replica of
-   checkReach's own rule (quiet skip, landmark outranks, LOOK 8000 / leave 350 / else 190,
-   facing 0.2/0.35, `dist <= nearD` ties to the later prop) evaluated against the live DOM.
+   checkReach's own rule (quiet skip, landmark outranks everything outside AT_ARM 300 cm,
+   LOOK 8000 / leave 350 / else 190, facing 0.2/0.35, `dist <= nearD` ties to the later prop)
+   evaluated against the live DOM.
 
    Run: sh bin/gate node .verify/verify-experience-demos.mjs                (server on 8080)
         ONLY=vending-s sh bin/gate node .verify/verify-experience-demos.mjs (one target)
@@ -137,7 +142,8 @@ const modelYaws = (page, id) => page.evaluate(({ id, LOOK }) => {
       if (isMark) { if (dist <= markD) { mark = p; markD = dist; } continue; }
       if (dist <= nearD) { near = p; nearD = dist; }
     }
-    return (mark || near || {}).id || null;
+    /* Round 83: the lane's own order -- a press inside AT_ARM outranks the mark. */
+    return ((near && nearD <= 300 ? near : mark) || near || {}).id || null;
   };
   const yaws = [];
   for (let y = -180; y < 180; y += 5) if (bestAt(y) === id) yaws.push(y);
@@ -165,7 +171,7 @@ async function tryHeading(page, id, yaw, pitch = null) {
    Two measured details: aim-then-walk reaches in ~4 s (aiming while walking curved the
    path), and the walk must stop AT the reach — at arm's length the 74 cm box sits below a
    −2° eye's frame, so the head then tips down (pitch −16) for the mouth to be on screen. ---- */
-async function walkToReach(page, id) {
+async function walkToReach(page, id, stand = [135, 190]) {
   const bearingOf = () => page.evaluate((id) => {
     const el = document.querySelector(`[data-obj="${id}"]`);
     const x = parseFloat(el.style.getPropertyValue("--x"));
@@ -182,6 +188,7 @@ async function walkToReach(page, id) {
     const w = document.querySelector("[data-walk]").__walk;
     return Math.hypot(x - w.x, z - w.depth);
   }, id);
+  const [standLo, standHi] = stand;
   const t0 = Date.now();
   await page.keyboard.down("ArrowUp");
   let ok = false;
@@ -195,7 +202,7 @@ async function walkToReach(page, id) {
   while (Date.now() - t0 < 25000) {
     const s = await reachState(page, id);
     const d = await distOf();
-    if (s.reach.includes(id) && d <= 190) { ok = true; break; }
+    if (s.reach.includes(id) && d <= standHi) { ok = true; break; }
     const b = await bearingOf();
     const st = await state(page);
     const off = ((b - st.yaw + 540) % 360) - 180;
@@ -218,8 +225,8 @@ async function walkToReach(page, id) {
      hand reach), then TIP THE HEAD DOWN — pitch is positive down (_aim.mjs), so +24. */
   for (let g = 0; g < 24; g++) {
     const d = await distOf();
-    if (d >= 135 && d <= 190) break;
-    const key = d < 135 ? "ArrowDown" : "ArrowUp";
+    if (d >= standLo && d <= standHi) break;
+    const key = d < standLo ? "ArrowDown" : "ArrowUp";
     await page.keyboard.down(key);
     await sleep(300);
     await page.keyboard.up(key);
@@ -359,7 +366,7 @@ for (const t of targets) {
       const lastYaw = t.walkPlan[t.walkPlan.length - 1].yaw;
       reachRes = await tryHeading(page, t.id, lastYaw, t.pitch ?? null);
     } else if (t.walkTo) {
-      reachRes = await walkToReach(page, t.id);
+      reachRes = await walkToReach(page, t.id, t.stand || undefined);
     } else {
       reachRes = await tryHeading(page, t.id, t.yaw, t.pitch ?? null);
 

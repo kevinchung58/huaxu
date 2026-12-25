@@ -1702,6 +1702,25 @@ def goat_world():
     amr = [(-30.0, 21.0), (-30.0, 121.0)]
     amn = normals(amr, -1)        # its sheet falls to -x, away from the island
     curtain(amr, amn, U(0.4), -19.26, U(4.0), ("#7fb9ae", "#b6d8d1", "#dfecea", "#e9f2f1"), 300)
+    # The American plunge basin (T2): the sheet lands at -19.26 m on its talus, and until now
+    # there was no surface under it -- looking down from the rail the rays met sky, because the
+    # gorge bottom west of the island was never drawn. This is that surface: from the foot of
+    # the American curtain west to the American bank, at the sourced landing height, with the
+    # same churn bands the Horseshoe foot carries. The boulders (boulders-e1/e2) stand in it.
+    P.append(_hprim("f", fr, [(-34.0, 21.0), (-240.0, 21.0), (-240.0, 121.0), (-34.0, 121.0)], -19.26,
+                    c="#1b4341", cn="#0e1a1e", dg=0.92))
+    for k, (d0, d1, al) in enumerate(((0.0, 9.0, None), (9.0, 26.0, 0.26))):
+        for i in range(len(amr) - 1):
+            j = i + 1
+            q = [(amr[i][0] + amn[i][0] * (4.0 + d0), amr[i][1] + amn[i][1] * (4.0 + d0)),
+                 (amr[j][0] + amn[j][0] * (4.0 + d0), amr[j][1] + amn[j][1] * (4.0 + d0)),
+                 (amr[j][0] + amn[j][0] * (4.0 + d1), amr[j][1] + amn[j][1] * (4.0 + d1)),
+                 (amr[i][0] + amn[i][0] * (4.0 + d1), amr[i][1] + amn[i][1] * (4.0 + d1))]
+            if al is None:
+                P.append(_hprim("x", fr, q, -19.26 + 0.35, pat="foam", u=1800, c="#cfdfda", cn="#5f6c74",
+                                dg=0.4, s=9.5))
+            else:
+                P.append(_hprim("f", fr, q, -19.26 + 0.33, c="rgba(226,238,236,%s)" % al, d0=1, s=9.5))
 
     # The water the sheet lands in, from the foot of the curtain out to the Canadian bank.
     foot = [(e + nx * throw, n + ny * throw) for (e, n), (nx, ny) in zip(cr, nrm)]

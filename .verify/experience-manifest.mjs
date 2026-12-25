@@ -71,6 +71,27 @@ export const DEMO_TARGETS = [
   { page: "rooms-shibuya.html", id: "screen-sx-b", stop: 1, yaw: null, walkTo: true },
   { page: "rooms-tokyo-tower.html", id: "front-tt", stop: 1, yaw: null, walkTo: true },
   { page: "rooms-yufuin.html", id: "postbox-yf", stop: 1, yaw: null, walkTo: true },
+  /* Canadian Niagara completion: the two stalls that stood idle in the document.
+     `midway` is a demo on a branch that already existed (the stall's openK 6.5 s), so hold is
+     branch window + 0.5 by the DEMOS rule, and both rows are `ambient`: the stall throws its own
+     steam whatever is pressed, so a byte-identical frame is not the right question -- the cleared
+     record line is (the wheel and the port's boat are marked the same way).
+     Both walk the last segment the way the T8 screens and postbox do: they stand on the kerb line,
+     beyond the 190 cm hand reach from any stop. Both were unreachable outright until round 83:
+     the Horseshoe's mark stands at bearing -71 on this strip and every west booth sits inside its
+     78 degree cone, so `best = mark || near` handed the visitor the falls from the counter itself.
+     AT_ARM (300 cm) makes the thing you walked up to win, and each booth declares `reach: 340`
+     (`data-reach`) so a metre-wide counter answers from the counter, not from across the plaza --
+     without that, `stall-games` took the SkyWheel's own stop (node --test, idle-pulse).
+     `stand` is why the walks stop where they do: a mailbox is 74 cm and wants the 135..190 band;
+     a booth is 110 cm under an awning that overhangs its own counter, so at 1.5 m the photograph
+     is the underside of the canvas (measured: the first passing run saved exactly that).
+     The plaza fountain was built, measured, and withdrawn -- see gen/districts.py's note: a pool
+     that answers from 2.8 m takes the wheel's stops away from it, so the basin stays scenery. */
+  { page: "rooms-niagara.html", id: "midway-stall", stop: 6, yaw: null, walkTo: true,
+    stand: [255, 295], ambient: true },
+  { page: "rooms-niagara.html", id: "stall-games", stop: 7, yaw: null, walkTo: true,
+    stand: [255, 295], ambient: true },
 ];
 
 export const GAME_TARGETS = [
