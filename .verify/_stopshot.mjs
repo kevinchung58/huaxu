@@ -11,7 +11,10 @@ const STOPS = String(process.env.STOP || 3).split(",").map(Number);
 const OUT = process.env.OUT || "/tmp/stop.png";
 const HOUR = process.env.HOUR || "day";
 const browser = await launch({ width: 1024, height: 768 });
+/* A4 (TODO T0): a frame taken as evidence carries ?render=full -- the governor's ~0.84 scale
+   made every sheet a blown-up frame and cost a round of "糊" diagnoses. FULL=0 opts out. */
 const page = await openPage(browser, { rooms: FILE, hour: HOUR, reduce: true,
+                                       full: process.env.FULL !== "0",
                                        ...(process.env.BASE ? { base: process.env.BASE } : {}) });
 for (const STOP of STOPS) {
   const out = STOPS.length > 1 ? OUT.replace(/(\.\w+)$/, `-${STOP}$1`) : OUT;

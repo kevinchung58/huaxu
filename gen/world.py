@@ -89,6 +89,11 @@ WALK_SOLID_KINDS = frozenset({
     "hydrant", "ladder", "mailbox", "meter", "pipe", "planter", "plinth", "pole",
     "rack", "recycle", "shrine", "sign", "signA", "signal", "stall", "tree", "utility", "vending", "shopbay",
     "parapet", "deckwall", "lamp",
+    # Round 87: the Tokyo characters that stand on the floor -- the guardian pair and the
+    # station's bronze dog -- block the body the way any stone on a pavement does. The cat
+    # and the crow perch above the floor (y > 0) and their records say solid: False; what
+    # they sit on already holds the footprint.
+    "komainu", "dog",
 })
 EYE = 168                    # the eye is 1.68 m above the floor; 1 px = 1 cm throughout
 Z_SCALE = 2.9                # records are authored in the old 4.3 m lane; the space is 12.4 m

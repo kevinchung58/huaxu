@@ -175,6 +175,44 @@ room. Author it on the prop:
   mid-lane; and anything the frame computes must be asked before `checkReach()`'s early returns, or
   the highlight goes stale behind an object in front of you.
 
+## 4b. A character prop — the three-layer NPC (owner ruling, 2026-12-24)
+
+A prop can be a *character*. The owner asked for 「NPC功能」 and, grilled against this site's
+no-people rule (`SKILLS.md` §5, `japan-place` §5), took option A: **non-human roles** — the
+guardian pair and street cat on Nakamise, the station's bronze dog at Shibuya, the park's crow at
+Tokyo Tower, the signal's pigeons. Four shape branches and one branch-local flock shipped; the
+pattern is three layers on one branch:
+
+1. **Idle** — breath, tail, head-scan on the frame clock `T`, gated by `ease` (`= !reduce()`),
+   the same gate a lantern's `swayOf` uses. Without it the settle checks and any
+   reduced-motion stillness probe go red; with it the idle pulse repaints it for free at rest.
+2. **Notice** — while the prop is the pool's reach answer, `m.el.classList.contains("is-reach")`
+   turns its head (or perks it) toward the visitor. That is the whole "it sees you" vocabulary:
+   no surface, no words, `verify-ux` never learns about it.
+3. **Press** — the demo envelope from `m.el.__demoAt`, the clock every shape branch already
+   reads. It runs under `prefers-reduced-motion` **on purpose** — `verify-experience-demos`
+   presses there and requires the quad digest to change at hold·0.4 — and with no press every
+   term is the still character.
+
+Rules the build earned:
+
+- **The sentence is the `DEMOS` row** — one row per authored `demo` value, first line unique
+  (`tests/demo-words`), hold = envelope + 0.5 s. The line is the character's voice: write what
+  the drawn model actually shows; put history in it only when the record's comment carries the
+  source (Hachikō's 1934 unveiling, with its URLs).
+- **Quads drawn for another prop's envelope stay out of `drawn`.** `drawn` is the press box:
+  the pigeons ride the signal's branch but are not pushed, so `verify-box`'s magenta tint —
+  which tints exactly that array — still measures the signal alone.
+- **A perch above the floor ships `solid: False`.** `pushAt` does not look at height, and what
+  the character sits on already holds the footprint (the crates, the bin).
+- **Sizes are screen presence** (§1), placement is art direction unless a source says otherwise,
+  and the room's caveat names its new characters in the same commit (`scene-system` §7).
+
+Acceptance is `verify-experience-demos`: the bar reads `Try · <title>`, the record line shows the
+row's sentence verbatim, the digest differs at hold·0.4, the settle is byte-identical (idle frozen
+under reduce), and the second press repeats the sentence. The four characters plus the pigeons
+ran 5/5 by target and 43/43 across the list (2026-12-24).
+
 ## 5. Siting: a stop stands in front of what it names, and a door must be walkable
 
 - **Stops are viewpoints.** Every stop is a place the visitor stands and a thing they should be
