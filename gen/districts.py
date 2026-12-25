@@ -885,51 +885,41 @@ DISTRICTS = [
             # band. Scenery — the hull itself is not a floor-plane collider (see ferry-mj), so
             # nothing here blocks; the deck floor's band does the boarding. No verb, so the
             # renderer quieties it — scenery, not a press.
-            {"id": "quay-ferry-w", "kind": "board", "x": -30, "z": round(2890 / Z_SCALE, 2),
+            {"id": "quay-ferry-w", "kind": "box", "tile": "stonewall", "x": -30, "z": round(2890 / Z_SCALE, 2),
              "y": 0, "ry": 0, "w": 180, "h": 6, "d": 40,
              "top": "#5a6572", "leaf": "#4a4238",
              "title": "The ferry berth",
              "hint": "Stone at the waterline, the boat's south side. The gangway out there is the deck."},
             # The east lip stops short of the gangway: the reach sightline from the harbour mouth
             # rides x87..105 through this band, and a 2-D ray stops at the first solid it meets.
-            {"id": "quay-ferry-e", "kind": "board", "x": 190, "z": round(2890 / Z_SCALE, 2),
+            {"id": "quay-ferry-e", "kind": "box", "tile": "stonewall", "x": 190, "z": round(2890 / Z_SCALE, 2),
              "y": 0, "ry": 0, "w": 100, "h": 6, "d": 40,
              "top": "#5a6572", "leaf": "#4a4238",
              "title": "The ferry berth",
              "hint": "Stone at the waterline, the boat's south side. The gangway out there is the deck."},
             # The wordless ticket booth by the Moji berth (WS-1's plan: a booth with no words
             # on it — the timetable lives in the ferry's own narrate).
-            {"id": "booth-ferry", "kind": "booth", "x": 210, "z": round(3010 / Z_SCALE, 2),
+            {"id": "booth-ferry", "kind": "booth", "demo": "booth", "x": 210, "z": round(3010 / Z_SCALE, 2),
              "y": 0, "ry": -20, "w": 70, "h": 90, "d": 50,
              "title": "A ticket window",
              "hint": "A small booth at the berth's edge: a window, a counter, nothing written "
-                     "on it. The ferry's times are spoken by the boat itself."},
+                     "on it. The ferry's times are spoken by the boat itself. Press it and the "
+                     "window slides up on its counter, warm inside, then slides shut."},
             # Round 51: the bridge gets a door of its own to show its opening — the walk ends at a
             # service door on the quay and pressing it plays the whole lift, leaves up and down on
             # the timetable's own 20-minute crossing, narrated (site.js's demo protocol; the model
             # keeps the table's motion, not a real-traffic claim). The stand's two lamps follow it
             # down to the quay, and the High Mart's base gets the twin blocks a model's plinth is.
-            {"id": "slot-wing", "kind": "board", "x": -340, "z": round(2870 / Z_SCALE, 2),
+            {"id": "slot-wing", "kind": "box", "tile": "stonewall", "x": -340, "z": round(2870 / Z_SCALE, 2),
              "y": 0, "ry": 90, "w": 170, "h": 156, "d": 240, "top": "#5a6572", "leaf": "#4a4238",
              "title": "The basin's edge",
              "hint": "The quay the table's strait keeps along the water: the Blue Wing's pylons stand "
                      "on it, and the ripple the demo leaves runs out from here."},
-            {"id": "slot-wing-post", "kind": "board", "x": -340, "z": round(2950 / Z_SCALE, 2),
+            {"id": "slot-wing-post", "kind": "box", "tile": "galv", "x": -340, "z": round(2950 / Z_SCALE, 2),
              "y": 0, "ry": 90, "w": 20, "h": 352, "d": 60, "top": "#4c6d7e", "leaf": "#3c4a58",
              "title": "The south pylon",
              "hint": "The pylon the lift wire runs over: 35.2 m of painted steel at the bridge's "
                      "south end, kept at the table's scale here on the quay's edge."},
-            {"id": "mart-base", "kind": "board", "x": 330, "z": round(3030 / Z_SCALE, 2),
-             "y": 0, "ry": 0, "w": 200, "h": 360, "d": 420, "top": "#7f7a72", "leaf": "#6a655e",
-             "title": "The High Mart's base",
-             "hint": "The podium the tower stands on — retail floors, a lobby, the grey plinth every "
-                     "Kurokawa photograph crops out at the bottom."},
-            {"id": "mart-crown", "kind": "board", "x": 330, "z": round(3040 / Z_SCALE, 2),
-             "y": 360, "ry": 0, "w": 200, "h": 120, "d": 300,
-             "top": "#8b857c", "leaf": "#746f68",
-             "title": "The open crown",
-             "hint": "The tower's steel crown frame and curved cap at the top of the 1:25 model — "
-                     "the part the observation deck photographs show from below."},
             # Round 36/39: the owner asked for the models to come apart ("門司港那邊模型要拆開") --
             # on the one table every building was a block a few centimetres high. The four historic
             # buildings have stands of their own down the hall at 1:25; the Retro High Mart joins them
@@ -946,7 +936,7 @@ DISTRICTS = [
              "hint": "Moji Port Station at 1:25, on a lit stand of its own. The other four port models "
                      "stand down this hall at the same scale, so their sizes compare as they do on the "
                      "quay."},
-            {"id": "stationfront-mj", "kind": "stationfront", "x": -305, "z": round(830 / Z_SCALE, 2),
+            {"id": "stationfront-mj", "kind": "stationfront", "demo": "dusk", "x": -305, "z": round(830 / Z_SCALE, 2),
              "y": 100, "ry": 40, "liton": 0.76, "w": 240, "h": 72, "d": 62.4,
              "title": "Moji Port Station",
              "hint": "Opened in 1914 and still the station it was: timber rendered to look like stone, "
@@ -956,13 +946,13 @@ DISTRICTS = [
                      "and slate caps; the clock sits over the pediment. In 1988 the first station building "
                      "in Japan named an Important Cultural Property; restored 2012 to 2019, when the front "
                      "canopy it never had was taken off. At 1:25, about 60 m long; the parts' sizes are "
-                     "read from photographs and approximate."},
+                     "read from photographs and approximate. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
             {"id": "plinth-customhouse", "kind": "plinth", "x": 339, "z": round(1180 / Z_SCALE, 2), "y": 0,
              "ry": 0, "w": 178, "h": 100, "d": 172, "top": "#8d8a82",
              "glow": [{"r": 140, "k": 0.36, "dy": 116, "tint": "rgba(255,214,170,0.34)"}],
              "title": "The customhouse's stand",
              "hint": "The former Moji Customs house at 1:25, on a lit stand of its own."},
-            {"id": "customhouse-mj", "kind": "customhouse", "x": 339, "z": round(1180 / Z_SCALE, 2), "y": 100,
+            {"id": "customhouse-mj", "kind": "customhouse", "demo": "dusk", "x": 339, "z": round(1180 / Z_SCALE, 2), "y": 100,
              "ry": -40, "liton": 0.80, "w": 135.2, "h": 56.4, "d": 86,
              "title": "The former Moji Customhouse",
              "hint": "Built in 1912 after the first customs house burned, red brick in the Renaissance "
@@ -970,13 +960,13 @@ DISTRICTS = [
                      "room is upstairs, behind ordinary windows -- three arched doors between corner "
                      "pavilions, white stone courses, a hipped slate roof. It stands at the basin's "
                      "mouth, at the north end of the Blue Wing. At 1:25, 33.8 m long as the map draws it; "
-                     "its heights are approximate."},
+                     "its heights are approximate. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
             {"id": "plinth-osakashosen", "kind": "plinth", "x": -340, "z": round(1480 / Z_SCALE, 2), "y": 0,
              "ry": 0, "w": 176, "h": 100, "d": 172, "top": "#8d8a82",
              "glow": [{"r": 140, "k": 0.36, "dy": 116, "tint": "rgba(255,214,170,0.34)"}],
              "title": "The Osaka Shosen building's stand",
              "hint": "The former Osaka Shosen building at 1:25, on a lit stand of its own."},
-            {"id": "osakashosen-mj", "kind": "osakashosen", "x": -340, "z": round(1480 / Z_SCALE, 2),
+            {"id": "osakashosen-mj", "kind": "osakashosen", "demo": "dusk", "x": -340, "z": round(1480 / Z_SCALE, 2),
              "y": 100, "ry": 40, "liton": 0.84, "w": 128.4, "h": 87.6, "d": 89.6,
              "title": "The former Osaka Shosen building",
              "hint": "The shipping line's Moji branch, 1917: two storeys of orange facing brick banded "
@@ -984,20 +974,20 @@ DISTRICTS = [
                      "octagonal tower over it -- a balcony, a lantern of windows, a green dome. When it was "
                      "built its north side met the sea and passengers boarded from its own pier. It "
                      "stands between the station and the basin. At 1:25, 32.1 m long as the map draws "
-                     "it; its heights are approximate."},
+                     "it; its heights are approximate. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
             {"id": "plinth-dalianhall", "kind": "plinth", "x": 344, "z": round(1780 / Z_SCALE, 2), "y": 0,
              "ry": 0, "w": 168, "h": 100, "d": 164, "top": "#8d8a82",
              "glow": [{"r": 140, "k": 0.36, "dy": 116, "tint": "rgba(255,214,170,0.34)"}],
              "title": "The Dalian hall's stand",
              "hint": "The Dalian Friendship Memorial Hall at 1:25, on a lit stand of its own."},
-            {"id": "dalianhall-mj", "kind": "dalianhall", "x": 344, "z": round(1780 / Z_SCALE, 2), "y": 100,
+            {"id": "dalianhall-mj", "kind": "dalianhall", "demo": "dusk", "x": 344, "z": round(1780 / Z_SCALE, 2), "y": 100,
              "ry": -40, "liton": 0.88, "w": 123.6, "h": 98, "d": 81.4,
              "title": "The Dalian Friendship Memorial Hall",
              "hint": "Built in 1995, for fifteen years of Kitakyushu's friendship with Dalian, as a copy "
                      "of the steamship office the Russian Empire put up there in 1902: red brick striped "
                      "with white stone, a half-timbered gable, and a polygonal tower under a tall dark "
                      "spire. It stands beside the old customhouse on the basin's north side. At 1:25, "
-                     "30.9 m long as the map draws it; its heights are approximate."},
+                     "30.9 m long as the map draws it; its heights are approximate. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
             # A separate 1:25 tower model. Its mapped six-node footprint is reused from the table
             # plate; height 127 m is CTBUH's total including the helipad, while 103 m is the public
             # observation viewpoint in City/MLIT material. The low display stand is intentional: the
@@ -1010,7 +1000,7 @@ DISTRICTS = [
              "title": "The Retro High-Mart tower's low stand",
              "hint": "A 30 cm presentation stand, lower than the other models so the full-height 1:25 "
                      "tower model has 82 cm of headroom below the hall ceiling."},
-            {"id": "retrohighmart-mj", "kind": "retrohighmart", "x": -300, "z": round(2050 / Z_SCALE, 2),
+            {"id": "retrohighmart-mj", "kind": "retrohighmart", "demo": "dusk", "x": -300, "z": round(2050 / Z_SCALE, 2),
              "y": 30, "ry": 21, "liton": 0.82,
              "w": round(MOJI_TOWER_WIDTH_M * MOJI_TOWER_SCALE, 1),
              "h": round(MOJI_TOWER_HEIGHT_M * MOJI_TOWER_SCALE),
@@ -1028,7 +1018,7 @@ DISTRICTS = [
                      "window grid, dark X-braced façade band, open crown frame and curved cap follow a sourced "
                      "photograph; floor spacing and roof details remain approximate. At 1:25, the tower "
                      "itself is 508 cm tall; on its 30 cm stand it reaches 538 cm beneath the 620 cm "
-                     "ceiling. Its night window lights are representative, not surveyed."},
+                     "ceiling. Its night window lights are representative, not surveyed. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
             {"id": "front-mj", "kind": "front", "x": 40, "z": round(2252 / Z_SCALE, 2), "y": 80, "ry": 0,
              "liton": 0.74, "w": 5, "h": 4, "d": 4,
              "glow": [{"r": 36, "k": 0.5, "dy": 4, "tint": "rgba(255,180,110,0.5)"}],
@@ -1258,46 +1248,50 @@ DISTRICTS = [
             # framed its 508 cm tower from this stop.
             {"z": round(1660 / Z_SCALE, 2), "x": 200, "yaw": -52, "pitch": -9,
              "label": "the Retro High Mart, on its stand to your left"},
-            # Measured: at the table's south edge the basin and the strait lie due ahead; the
-            # walk's own heading (-4) is the bearing over the basin toward the strait.
-            {"z": round(2100 / Z_SCALE, 2), "x": 0, "yaw": -4, "pitch": -2,
+            # Measured: the Blue Wing's centre (120, 2498) bears +16.8 from here at 416 cm, and
+            # the tabletop lies 88 cm below the eye -- yaw +17 puts the bridge broadside across
+            # the frame (the only broadside view of it; the aisle stops see it end-on), pitch
+            # +1 centres the basin, the boat under the leaves and the strait beyond.
+            {"z": round(2100 / Z_SCALE, 2), "x": 0, "yaw": 17, "pitch": 1,
              "label": "at the port table, over the basin toward the strait"},
-            # Measured: from the right aisle the table's flank edges the left frame and the
-            # strait fills the north view; -62 (the table's centre) trades the strait for the
-            # model's middle and reads worse, so the walk's heading holds.
-            {"z": round(2200 / Z_SCALE, 2), "x": 405, "yaw": -4, "pitch": -2,
+            # Measured: the basin centre (115, 2378) bears -58.5 from here at 347 cm; the
+            # table's flank is the frame's left half and the basin water its middle -- pitch
+            # +16 drops the eye onto the tabletop the aisle stands beside.
+            {"z": round(2200 / Z_SCALE, 2), "x": 405, "yaw": -58, "pitch": 16,
              "label": "the right aisle, beside the table's flank"},
             # Measured (kept, re-verified this round): the Blue Wing (120, 2498) bears -80.0
-            # from here; +13 centred its berth on the model (drag-verified -78.3/+11.7).
-            {"z": round(2450 / Z_SCALE, 2), "x": 405, "yaw": -80, "pitch": 13,
+            # from here; +16 centres its berth on the model (drag-verified -78.3/+11.7).
+            {"z": round(2450 / Z_SCALE, 2), "x": 405, "yaw": -80, "pitch": 16,
              "label": "the Blue Wing on its berth"},
             # WS-1: the ferry's own stop, on the quay route between the turn and the mouth so
             # the approach never crosses the table: from (300, 2750) the hull bears -39 at
             # ~290 cm and its 360 cm length spans ~43 degrees — pitch +8 holds the whole boat,
             # and that look is the one the crossing keeps.
-            {"z": round(2750 / Z_SCALE, 2), "x": 300, "yaw": -39, "pitch": 8,
+            {"z": round(2750 / Z_SCALE, 2), "x": 300, "yaw": -39, "pitch": 10,
              "label": "the Kanmon ferry at its berth"},
             # Measured: past the table's corner the view that carries the turn looks back at
             # it -- the corner (-159.6 bearing) with the model city and the mart model across
             # the table; -160 rendered the frame the label describes (drag-verified -153).
             {"z": round(2700 / Z_SCALE, 2), "x": 405, "yaw": -160, "pitch": 2,
              "label": "the quay's turn, past the table's corner"},
-            # Measured: the basin's edge board (-340, 2750-2990) spans bearings -75..-46;
-            # -58 centres it, +8 lifts its waterline off the frame's bottom edge.
-            {"z": round(2660 / Z_SCALE, 2), "x": 0, "yaw": -58, "pitch": 8,
+            # Measured: the quay stone (-340, 2870) bears -58.3 from here at 400 cm and the
+            # pylon over it -49.5; -58 centres the stone, +12 drops its waterline to the
+            # frame's lower middle with the pylon rising behind it.
+            {"z": round(2660 / Z_SCALE, 2), "x": 0, "yaw": -58, "pitch": 12,
              "label": "the canal's stone"},
-            # Measured: the mouth's centre (0, 3190) bears -19.7; +6 centres the quay's
-            # coping and puts the boat on the harbour water in the upper frame.
-            {"z": round(2800 / Z_SCALE, 2), "x": 140, "yaw": -20, "pitch": 6,
+            # Measured: looking back south, the Blue Wing's centre bears -176.2 at 303 cm and
+            # the basin it crosses spans -162..+170 across the frame's middle -- the mouth seen
+            # from the sea side, broadside; pitch +12 centres the deck line and the boat's berth.
+            {"z": round(2800 / Z_SCALE, 2), "x": 140, "yaw": -168, "pitch": 12,
              "label": "the harbour mouth"},
-            # Measured: the strait runs on beyond the north wall (the caveat's own scale
-            # note), so the walk's heading (-4) looks through at its ship lights; +180 would
-            # repeat stop 13's look back at the mart model.
-            {"z": round(2950 / Z_SCALE, 2), "x": 0, "yaw": -4, "pitch": -2,
+            # Measured: the Kanmon Bridge's midspan bears about +41 from here (its far tower
+            # +26.6, its Moji tower +63.5), and the strait traffic crosses the whole cone;
+            # yaw +32 puts the deck diagonal across the frame with the ships in front of it.
+            {"z": round(2950 / Z_SCALE, 2), "x": 0, "yaw": 32, "pitch": 4,
              "label": "ship lights across the strait"},
             # Measured (kept, re-verified this round): the mart model (-300, 2050) bears
             # -163.6 from here; +5 framed its doors and tower (drag-verified -164/+5).
-            {"z": round(3080 / Z_SCALE, 2), "x": 0, "yaw": -164, "pitch": 5,
+            {"z": round(3080 / Z_SCALE, 2), "x": 0, "yaw": -164, "pitch": -4,
              "label": "the High Mart's doors"},
         ],
         "exit": {"id": "curtain-back", "kind": "noren", "x": 0, "z": -46, "y": 172, "ry": 0,
@@ -1877,7 +1871,7 @@ DISTRICTS = [
              "hint": "From its door the SkyWheel fills the end of the street — the one view the "
                      "strip's own postcards use, and the reason the wheel stands exactly behind it."},
             {"id": "midway-stall", "kind": "foodstall", "x": -1001, "z": 2440, "y": 0, "ry": 90,
-             "w": 110, "h": 58, "d": 70, "awn": "#8a3f3a", "leaf": "#6e4f38",
+             "w": 110, "h": 58, "d": 70, "awn": "#8a3f3a", "leaf": "#6e4f38", "demo": "midway", "reach": 340,
              "title": "A midway stall under an awning",
              "hint": "The strip keeps one food stall because a strip without one is not a strip. "
                      "Nothing here claims its menu."},
@@ -1899,7 +1893,7 @@ DISTRICTS = [
              "hint": "Blank, like its pair. What a marquee says is a lease; what it does is throw "
                      "light on the pavement, and that is the part a drawing can keep."},
             {"id": "stall-games", "kind": "foodstall", "x": 1001, "z": 3120, "y": 0, "ry": -90,
-             "w": 104, "h": 56, "d": 66, "awn": "#3f5a7a", "leaf": "#5c4632",
+             "w": 104, "h": 56, "d": 66, "awn": "#3f5a7a", "leaf": "#5c4632", "demo": "midway", "reach": 340,
              "title": "A game booth by the wheel",
              "hint": "A counter under a canvas, the way the strip's booths stand: a lit box, a prize "
                      "shelf, and nothing to win here. Drawn, not surveyed."},
@@ -2086,6 +2080,20 @@ DISTRICTS = [
              "w": 1630, "h": 30, "d": 34, "leaf": "#43362b", "solid": False,
              "title": "The beam over the street", "hint": "At 3.56 m: above a hat, below the signs. "
                      "The strip's own arch, in timber."},
+            # WS-4: the strip's entry furniture, drawn and blank. A turnstile at the gate's
+            # east post and a directory board at the plaza's west edge: both are the fun row's
+            # own kit (queue, ticket, map), both carry no word, and both are scenery -- they
+            # answer nothing, so they are not pressable (is_target). Placed at the kerb line
+            # where the lamps stand, clear of the walk bands and of every stop's glide line.
+            {"id": "turnstile-strip", "kind": "box", "x": 700, "z": 2200, "y": 0, "ry": 0,
+             "w": 70, "h": 110, "d": 70, "leaf": "#5c6a80", "solid": True,
+             "title": "The turnstile at the gate", "hint": "A waist-high box at the gate post: "
+                     "the strip's own entry furniture, drawn and empty. It turns for nobody here."},
+            {"id": "mapboard-plaza", "kind": "board", "x": -700, "z": 3020, "y": 0, "ry": 90,
+             "w": 120, "h": 160, "d": 12, "leaf": "#8b9ab0", "tile": "galv", "solid": True,
+             "title": "The directory board, blank", "hint": "A board on a post at the plaza's "
+                     "edge where a map would stand. It carries no map and no word: the drawing "
+                     "keeps the board, not the directory."},
             # Round 63: a festoon wire hangs from something. These three spans were authored
             # 15–24 m wide with nothing at either end, so from the plaza they read as coloured bars
             # floating across the sky. Each span now has its own pole at the kerb line, at the wire's
@@ -2146,6 +2154,13 @@ DISTRICTS = [
              "solid": True, "title": "The lamp opposite", "hint": "A pair, one to each side of the apron."},
             {"id": "fountain", "kind": "pool", "x": 1512, "z": 3300, "y": 0, "ry": 0,
              "w": 340, "h": 16, "d": 340, "solid": False,
+             # Round 83, a measured refusal: the basin is water in the plaza and nothing more.
+             # `demo: ripple` was built and pressed (3.9 s of rings, verified), and then withdrawn:
+             # the SkyWheel's own box centre stands 15.7-25.2 m out, the basin 2.8-12.0 m, and
+             # nearest-wins handed the pool every eastern heading on the strip -- the ride could not
+             # be boarded from the lane at all (`verify-demo`: "after the authored walk to the
+             # lane's east edge the wheel is the thing in reach", measured "fountain" at 283 cm).
+             # A pool that costs a ride its own stop is scenery; its sheen already moves.
              "title": "The fountain in the plaza",
              "hint": "A shallow round basin: water in a fun district is the one thing nobody has to "
                      "queue for. Drawn at the strip's measure, three and a half metres across."},

@@ -1002,17 +1002,17 @@
     c.fillStyle = "#77573a"; c.fillRect(0, 0, 128, 128);
     const seam = [], glaze = [], grain = [];
     for (let y = 0; y < 128; y += 21) {
-      seam.push([0, y, 128, 3]); glaze.push([0, y + 4, 128, 2]);
+      seam.push([0, y, 128, 4]); glaze.push([0, y + 5, 128, 2]);
       for (let x = 0; x < 128; x += 8) grain.push([x, y + 7, 4, 9]);
     }
     // Planks, not a wash: a crate seen head-on is one flat face, and the only thing that makes it
     // a crate rather than a brown rectangle is the boards it is made of.
     for (let y = 0; y < 128; y += 21) {
-      c.fillStyle = (y / 21) % 2 ? "rgba(255,226,170,0.10)" : "rgba(30,18,8,0.16)";
-      c.fillRect(0, y + 3, 128, 18);
+      c.fillStyle = (y / 21) % 2 ? "rgba(255,226,170,0.18)" : "rgba(30,18,8,0.27)";
+      c.fillRect(0, y + 4, 128, 17);
     }
     blob(c, "rgba(20,10,4,0.85)", seam);
-    blob(c, "rgba(255,226,164,0.16)", glaze);
+    blob(c, "rgba(255,226,164,0.22)", glaze);
     blob(c, "rgba(70,46,24,0.6)", grain);
   };
   /* Foliage for a billboard crown: clumps of flock, transparent between them, soft at the edge.
@@ -2039,6 +2039,22 @@
     const ease01 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     const np = ((((ph - 0.7) % 1) + 1) % 1) / 0.6;
     const NL = m.liton ? NIGHT() * ease01((np - (m.liton - 0.7) / 0.6) / 0.05) : NIGHT();
+    /* The pressed-model demonstration (Moji's five stands, `demo: "dusk"`): the model's own
+       windows replay the hall's dusk -- each floor takes its light at a delay from its height,
+       so the tower lights bottom-to-top the way its liton reads -- then the level settles back
+       to NL, which is the room's own state at either hour. Reduced motion holds the lit state
+       for the whole envelope instead of travelling through it. No demo stamp, no change. */
+    const demoDt = m.el && m.el.__demoAt !== undefined
+      ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
+    const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+    const lampLevel = (y0) => {
+      if (demoDt < 0 || demoDt > 3.6) return NL;
+      if (reduce()) return 1;
+      const delay = Math.min(1.2, Math.max(0, y0 || 0) * 0.012);
+      const rise = clamp01((demoDt - delay) / 0.5);
+      const gate = clamp01((3.6 - demoDt) / 0.7);
+      return NL + (rise - NL) * gate;
+    };
     let parent = null, seq = 0;
     const put = (pts, col, l, glow) => {
       const q = add(C, pts, Z64, "flat", col);
@@ -2160,8 +2176,9 @@
       if (o.frame && seen(s)) put(opening(f, tc, hw + s, y0 - s, y0 + h + s, rise ? rise + s : 0), mix(o.frame, f.shade), lit);
       const g = opening(f, tc, hw, y0, y0 + h, rise);
       put(g, o.glass ? mix(o.glass, f.shade) : GLASS, lit * 0.9);
-      if (NL > 0.02 && o.lamp !== 0) {
-        put(g, `rgba(255,210,146,${(0.82 * NL * (o.lamp ?? 1)).toFixed(3)})`, 1.1 + 0.35 * NL, true);
+      const lv = lampLevel(y0);
+      if (lv > 0.02 && o.lamp !== 0) {
+        put(g, `rgba(255,210,146,${(0.82 * lv * (o.lamp ?? 1)).toFixed(3)})`, 1.1 + 0.35 * lv, true);
       }
       if (o.bars && seen(Math.max(0.07, w * 0.06), 0.7)) {
         const b = Math.max(0.07, w * 0.06), c = mix(o.bars, f.shade), cols = o.cols || 2, top = y0 + h - rise * 0.4;
@@ -2377,6 +2394,7 @@
   const CAROUSEL_ROUND = 10;
   const DEMOS = {
     ripple: { hold: 4.5, say: "A stone skipped across the model's basin: the rings widen and are gone." },
+    midway: { hold: 7.0, say: "The midway stall opens: the canvas lifts, the lamp over the counter comes up, and the steam goes off the griddle — the booth's own hour, played once." },
     /* WS-2: the fun row's two turns are rides now, so their pressed sentence is the boarding line
        and `hold` is the ride's own window plus half a second — the rule below, measured from the
        ride instead of the demonstration envelope. The press is exclusive (boardRide returns before
@@ -2402,6 +2420,8 @@
       + "the timetable's own run, played once by hand." },
     lamps: { hold: 5.5, say: "Down the branch the caged lamps come up one by one, "
       + "to the daylight at the Cataract Portal, 61 m along." },
+    dusk: { hold: 4.1, say: "The model lights up: its windows come on floor by floor, the way dusk takes this hall, then settle back." },
+    booth: { hold: 4.5, say: "The ticket window slides up on its counter, warm inside, and slides shut — the booth keeps its times to itself." },
     spray: { hold: 4.5, say: "Spray runs down the parapet from the rim overhead — the deck's own weather, "
       + "38 m under the brink — and the concrete takes it." },
     descent: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down the 38 m through "
@@ -5034,6 +5054,47 @@
                             [m.x + m.w / 2, m.y + m.h, m.z + m.d / 2], [m.x - m.w / 2, m.y + m.h, m.z + m.d / 2]],
                         ZERO8, "flat", mix("#5f6c80", 0.1));
         if (top) { top.lit = lit * 1.2; drawn.push(top); }
+        /* The pressed-booth demonstration (Fukuoka's ticket window, `demo: "booth"`): the glass
+           shell lifts on its frame over 0.7 s, a warm interior shows behind it, and the shell
+           comes back down at 4 s. The lift is a separate glass page on each face plus the warm
+           quad behind it -- all four sides, because the berth approach sees whichever face the
+           visitor walked up to, and the box itself is unchanged, so with no demo the branch
+           draws exactly what it always drew. Reduced motion holds the lifted, lit state across
+           the window instead of travelling through it. */
+        const _bd = m.el && m.el.__demoAt !== undefined ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
+        const _bl = _bd < 0 ? 0 : reduce() ? (_bd > 4 ? 0 : 1)
+          : Math.min(1, _bd / 0.7) * Math.min(1, Math.max(0, (4 - _bd) / 0.7));
+        if (_bl > 0.02) {
+          const lift = _bl * m.h * 0.42, yLo = m.y + m.h * 0.55, yHi = m.y + m.h;
+          const wLo = m.y + m.h * 0.08, wHi = m.y + m.h * 0.95;
+          const pageCol = "rgba(150,186,218,0.5)";
+          const warmCol = `rgba(255,214,168,${(0.95 * _bl).toFixed(3)})`;
+          const faces = [
+            // [page points (lifted), warm points (in place, 2 cm inside the page plane)]
+            [[[m.x - m.w / 2 - 1, yLo + lift, m.z - m.d / 2], [m.x - m.w / 2 - 1, yLo + lift, m.z + m.d / 2],
+              [m.x - m.w / 2 - 1, yHi + lift, m.z + m.d / 2], [m.x - m.w / 2 - 1, yHi + lift, m.z - m.d / 2]],
+             [[m.x - m.w / 2 + 1, wLo, m.z - m.d * 0.4], [m.x - m.w / 2 + 1, wLo, m.z + m.d * 0.4],
+              [m.x - m.w / 2 + 1, wHi, m.z + m.d * 0.4], [m.x - m.w / 2 + 1, wHi, m.z - m.d * 0.4]]],
+            [[[m.x + m.w / 2 + 1, yLo + lift, m.z + m.d / 2], [m.x + m.w / 2 + 1, yLo + lift, m.z - m.d / 2],
+              [m.x + m.w / 2 + 1, yHi + lift, m.z - m.d / 2], [m.x + m.w / 2 + 1, yHi + lift, m.z + m.d / 2]],
+             [[m.x + m.w / 2 - 1, wLo, m.z + m.d * 0.4], [m.x + m.w / 2 - 1, wLo, m.z - m.d * 0.4],
+              [m.x + m.w / 2 - 1, wHi, m.z - m.d * 0.4], [m.x + m.w / 2 - 1, wHi, m.z + m.d * 0.4]]],
+            [[[m.x - m.w / 2, yLo + lift, m.z - m.d / 2 - 1], [m.x + m.w / 2, yLo + lift, m.z - m.d / 2 - 1],
+              [m.x + m.w / 2, yHi + lift, m.z - m.d / 2 - 1], [m.x - m.w / 2, yHi + lift, m.z - m.d / 2 - 1]],
+             [[m.x - m.w * 0.4, wLo, m.z - m.d / 2 + 1], [m.x + m.w * 0.4, wLo, m.z - m.d / 2 + 1],
+              [m.x + m.w * 0.4, wHi, m.z - m.d / 2 + 1], [m.x - m.w * 0.4, wHi, m.z - m.d / 2 + 1]]],
+            [[[m.x + m.w / 2, yLo + lift, m.z + m.d / 2 + 1], [m.x - m.w / 2, yLo + lift, m.z + m.d / 2 + 1],
+              [m.x - m.w / 2, yHi + lift, m.z + m.d / 2 + 1], [m.x + m.w / 2, yHi + lift, m.z + m.d / 2 + 1]],
+             [[m.x + m.w * 0.4, wLo, m.z + m.d / 2 - 1], [m.x - m.w * 0.4, wLo, m.z + m.d / 2 - 1],
+              [m.x - m.w * 0.4, wHi, m.z + m.d / 2 - 1], [m.x + m.w * 0.4, wHi, m.z + m.d / 2 - 1]]],
+          ];
+          faces.forEach(([pp, wp]) => {
+            const page = add(C, pp, ZERO8, "flat", pageCol);
+            if (page) { page.lit = lit * 1.25; drawn.push(page); }
+            const warm = add(C, wp, ZERO8, "flat", warmCol);
+            if (warm) { warm.lit = 1.2; warm.nolite = true; drawn.push(warm); }
+          });
+        }
         // The door slides across its own opening rather than swinging: a hinge needs a second axis to
         // look right, and a painter engine with one depth sort gives a wrong answer the moment a
         // rectangle turns. Slid, it still reads as a door, and it never has to be occlusion-tested.
@@ -8701,6 +8762,18 @@
      reach that stopped at eighty metres would put a mark on the screen that the lane never
      mentions -- and a visitor would learn that the mark does not mean anything. */
   const LANDMARK_REACH = 60000;
+  /* Round 83 -- the mark outranks the view, not the thing at your feet.
+     `best = mark || near` was measured on the fun row: the Horseshoe's mark stands at bearing -71
+     degrees from the strip, and every west booth -- the two stalls (x -1001), midway-a and -b --
+     sits within 20 degrees of that bearing, so a visitor who walked up to a counter and faced it
+     was handed the falls instead, and the six machines on that row could not be pressed at all
+     (`.verify/verify-experience-demos.mjs`: "walk never reached (pool=falls-horseshoe ...)" on
+     midway-stall). The WS-3 rows had worked around it with hand-measured approach walks and
+     turned headings; a booth you are standing at is not a thing to dodge. So the landmark keeps
+     its rank over the look pool -- a shopfront, a ride, a marquee across the pavement -- and loses
+     it to anything inside a pace and a half (AT_ARM), where the visitor's own body has already
+     said what they mean. The mark is still one press away the moment they step back. */
+  const AT_ARM = 300;
   const checkReach = () => {
     const fx = Math.sin(a()), fd = Math.cos(a());
     // Which frame you are standing at is asked on every frame, not only when the reach changes. Three
@@ -8727,7 +8800,17 @@
       const isMark = m.landmark === true;
       const isLook = isMark || LOOK_KINDS.has(m.kind);
       const isExit = m.el.dataset.verb === "leave";
-      const limit = isMark ? LANDMARK_REACH : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH));
+      /* Round 83: a prop may declare its own reach (`data-reach`, gen/render.py). The look reach is
+         one number for everything you stand back from -- a shopfront, a ride, the water -- and it
+         is 80 m, which a metre-wide booth in the middle of a plaza does not deserve: measured on
+         the fun row, the game booth answered from the far side of the square and took the
+         SkyWheel's own stop away from it (idle-pulse: "the wheel is the thing in reach at stop 8
+         facing 100" failed with `stall-games`). A booth says 340, the plaza fountain 460; a prop
+         that says nothing keeps the kind's own rule. */
+      const own = Number(m.el.dataset.reach);
+      const limit = isMark ? LANDMARK_REACH
+        : (Number.isFinite(own) && own > 0 ? own
+          : (isLook ? FAR_REACH : (isExit ? EXIT_REACH : REACH)));
       if (dist > limit) return;
       const facing = dist < 4 ? 1 : (dx * fx + dd * fd) / dist;
       /* P7-2: a look-only thing answers when its own footprint stands inside the frame the
@@ -8752,7 +8835,8 @@
       if (isMark) { if (dist <= markD) { mark = m; markD = dist; } return; }
       if (dist <= nearD) { near = m; nearD = dist; }
     });
-    const best = mark || near;
+    /* Round 83: a press inside AT_ARM outranks the mark; outside it the mark still wins. */
+    const best = (near && nearD <= AT_ARM ? near : mark) || near;
     if (best && best.el === (reach && reach.el)) { reach = best; return; }
     if (reach) reach.el.classList.remove("is-reach");
     reach = best;

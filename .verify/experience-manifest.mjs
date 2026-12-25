@@ -32,6 +32,22 @@ export const DEMO_TARGETS = [
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
   { page: "rooms-fukuoka.html", id: "pool-strait", stop: 11, yaw: -150, ambient: true },
   { page: "rooms-fukuoka.html", id: "drawbridge-mj", stop: 8, yaw: -80, walkTo: true, ambient: true },
+  // The turn's five model stands light floor by floor when pressed (`demo: "dusk"`), and the
+  // ferry berth's ticket window slides up warm inside (`demo: "booth"`). Each heading is the
+  // authored stop's bearing to its model, so the lit windows are inside the frame when they come
+  // on; the window's settle is judged against the same room's night level, so no byte-identity
+  // is claimed (night: true). Bearings measured from the stops (stop z/x are in walk cm):
+  // station -47.1 from stop 1 (-100, 640); customhouse +50.2 from stop 2 (110, 990);
+  // Osaka Shosen -50.3 from stop 3 (-110, 1290); Dalian +50.2 from stop 4 (115, 1590);
+  // Retro High Mart -52.0 from stop 5 (200, 1660). The booth is a hand-reach press (kind
+  // `booth` is not a look kind): 366 cm from stop 10 (405, 2700) to (210, 3010), so its row
+  // walks the quay to the window the way a visitor does (walkTo), bearing -32.2.
+  { page: "rooms-fukuoka.html", id: "stationfront-mj", stop: 1, yaw: -47, night: true },
+  { page: "rooms-fukuoka.html", id: "customhouse-mj", stop: 2, yaw: 50, night: true },
+  { page: "rooms-fukuoka.html", id: "osakashosen-mj", stop: 3, yaw: -50, night: true },
+  { page: "rooms-fukuoka.html", id: "dalianhall-mj", stop: 4, yaw: 50, night: true },
+  { page: "rooms-fukuoka.html", id: "retrohighmart-mj", stop: 5, yaw: -52, night: true },
+  { page: "rooms-fukuoka.html", id: "booth-ferry", stop: 10, yaw: -32, walkTo: true, night: true },
   // Niagara's fun row moved to RIDE_TARGETS in WS-2: the wheel and the carousel are rides now
   // (their press boards), and the demos gate follows them there — see the note on RIDE_TARGETS.
   // The four child rooms (round 79). Each heading is the bearing from the authored stop the
@@ -69,6 +85,27 @@ export const DEMO_TARGETS = [
   { page: "rooms.html", id: "cat-nakamise", stop: 1, yaw: -92.3, walkTo: true },
   { page: "rooms-shibuya.html", id: "dog-sx", stop: 1, yaw: 85.6, walkTo: true },
   { page: "rooms-tokyo-tower.html", id: "crow-tt", stop: 3, yaw: -85, walkTo: true },
+  /* Canadian Niagara completion: the two stalls that stood idle in the document.
+     `midway` is a demo on a branch that already existed (the stall's openK 6.5 s), so hold is
+     branch window + 0.5 by the DEMOS rule, and both rows are `ambient`: the stall throws its own
+     steam whatever is pressed, so a byte-identical frame is not the right question -- the cleared
+     record line is (the wheel and the port's boat are marked the same way).
+     Both walk the last segment the way the T8 screens and postbox do: they stand on the kerb line,
+     beyond the 190 cm hand reach from any stop. Both were unreachable outright until round 83:
+     the Horseshoe's mark stands at bearing -71 on this strip and every west booth sits inside its
+     78 degree cone, so `best = mark || near` handed the visitor the falls from the counter itself.
+     AT_ARM (300 cm) makes the thing you walked up to win, and each booth declares `reach: 340`
+     (`data-reach`) so a metre-wide counter answers from the counter, not from across the plaza --
+     without that, `stall-games` took the SkyWheel's own stop (node --test, idle-pulse).
+     `stand` is why the walks stop where they do: a mailbox is 74 cm and wants the 135..190 band;
+     a booth is 110 cm under an awning that overhangs its own counter, so at 1.5 m the photograph
+     is the underside of the canvas (measured: the first passing run saved exactly that).
+     The plaza fountain was built, measured, and withdrawn -- see gen/districts.py's note: a pool
+     that answers from 2.8 m takes the wheel's stops away from it, so the basin stays scenery. */
+  { page: "rooms-niagara.html", id: "midway-stall", stop: 6, yaw: null, walkTo: true,
+    stand: [255, 295], ambient: true },
+  { page: "rooms-niagara.html", id: "stall-games", stop: 7, yaw: null, walkTo: true,
+    stand: [255, 295], ambient: true },
 ];
 
 export const GAME_TARGETS = [

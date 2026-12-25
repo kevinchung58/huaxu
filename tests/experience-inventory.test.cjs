@@ -28,7 +28,7 @@ test("experience manifest covers every generated playable target exactly once", 
     return playableTags(fs.readFileSync(page, "utf8"));
   });
   const key = ({ id, type }) => `${type}:${id}`;
-  assert.equal(planned.length, 62, "the expected experience inventory is explicit");
+  assert.equal(planned.length, 70, "the expected experience inventory is explicit");
   assert.equal(new Set(planned.map(key)).size, planned.length, "manifest has no duplicate target");
   assert.deepEqual(generated.map(key).sort(), planned.map(key).sort(),
     "every generated experience has a route and the manifest has no stale route");

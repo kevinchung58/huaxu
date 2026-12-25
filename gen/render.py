@@ -485,6 +485,12 @@ def walk_object(o, lane_half=10 ** 6):
         for k, v in ((k, round(o[k] * Z_SCALE, 2) if k == "rideZ" else o[k])
                      for k in ("mural", "posts", "towers", "leaves", "run", "lift", "blocks",
                                          "footprint", "floors", "observation", "game", "demo",
+                                         # Round 83: how close a visitor must stand to press it. A
+                                         # metre-wide booth on the fun row declared the look reach
+                                         # (8000 cm) and answered from the far side of the plaza --
+                                         # where it was neither visible nor pressable, and where the
+                                         # SkyWheel lost its own stop to it (idle-pulse, measured).
+                                         "reach",
                                          "ride", "rideX", "rideTop", "rideYawTop", "ridePitchTop",
                                          "rideYawBottom", "ridePitchBottom",
                                          # WS-1: the flat crossing's per-ride contract (see boardRide)

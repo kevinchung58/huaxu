@@ -1,6 +1,8 @@
 /* _demowalk -- real-browser closed-loop audit of every registered data-demo target.
 
-   The 24 rows cover the eight shop shutters, other Tokyo/Toronto/Niagara/Journey/Goat/Fukuoka demos, and the walking mailbox/Blue Wing approaches:
+   The rows cover the eight shop shutters, other Tokyo/Toronto/Niagara/Journey/Goat/Fukuoka demos
+   (Moji's five model stands light floor by floor at night, the ferry ticket window slides up), the
+   walking mailbox/Blue Wing approaches:
      1. reach   -- from an authored stop, with a heading where the prop is the pool's best answer
                    (or, for mailbox-nakamise, after the short walk FR-005's "find it" allows):
                    the reach bar shows `Try · <title>` and the prop carries `.is-reach`.
@@ -17,10 +19,15 @@
    The whole run is under `prefers-reduced-motion: reduce` (FR-007). Off-screen Goat water targets
    keep a static changed marker in that mode; ongoing world motion is separately accounted for.
 
+   `stand: [lo, hi]` widens the walking approach for a prop wider than a mailbox: a booth's
+   awning overhangs its own counter, so a 1.5 m stop photographs the underside of the canvas
+   (measured on midway-stall, round 83). The band defaults to the mailbox's 135..190 cm.
+
    Reach headings come from a plan (authored yaw where it answers, a turned heading where the
    nearest-wins pool needs the face turned) and, as a fallback, an in-page replica of
-   checkReach's own rule (quiet skip, landmark outranks, LOOK 8000 / leave 350 / else 190,
-   facing 0.2/0.35, `dist <= nearD` ties to the later prop) evaluated against the live DOM.
+   checkReach's own rule (quiet skip, landmark outranks everything outside AT_ARM 300 cm,
+   LOOK 8000 / leave 350 / else 190, facing 0.2/0.35, `dist <= nearD` ties to the later prop)
+   evaluated against the live DOM.
 
    Run: sh bin/gate node .verify/verify-experience-demos.mjs                (server on 8080)
         ONLY=vending-s sh bin/gate node .verify/verify-experience-demos.mjs (one target)
@@ -135,7 +142,8 @@ const modelYaws = (page, id) => page.evaluate(({ id, LOOK }) => {
       if (isMark) { if (dist <= markD) { mark = p; markD = dist; } continue; }
       if (dist <= nearD) { near = p; nearD = dist; }
     }
-    return (mark || near || {}).id || null;
+    /* Round 83: the lane's own order -- a press inside AT_ARM outranks the mark. */
+    return ((near && nearD <= 300 ? near : mark) || near || {}).id || null;
   };
   const yaws = [];
   for (let y = -180; y < 180; y += 5) if (bestAt(y) === id) yaws.push(y);
@@ -163,7 +171,7 @@ async function tryHeading(page, id, yaw, pitch = null) {
    Two measured details: aim-then-walk reaches in ~4 s (aiming while walking curved the
    path), and the walk must stop AT the reach — at arm's length the 74 cm box sits below a
    −2° eye's frame, so the head then tips down (pitch −16) for the mouth to be on screen. ---- */
-async function walkToReach(page, id) {
+async function walkToReach(page, id, stand = [135, 190]) {
   const bearingOf = () => page.evaluate((id) => {
     const el = document.querySelector(`[data-obj="${id}"]`);
     const x = parseFloat(el.style.getPropertyValue("--x"));
@@ -180,6 +188,7 @@ async function walkToReach(page, id) {
     const w = document.querySelector("[data-walk]").__walk;
     return Math.hypot(x - w.x, z - w.depth);
   }, id);
+  const [standLo, standHi] = stand;
   const t0 = Date.now();
   await page.keyboard.down("ArrowUp");
   let ok = false;
@@ -193,7 +202,7 @@ async function walkToReach(page, id) {
   while (Date.now() - t0 < 25000) {
     const s = await reachState(page, id);
     const d = await distOf();
-    if (s.reach.includes(id) && d <= 190) { ok = true; break; }
+    if (s.reach.includes(id) && d <= standHi) { ok = true; break; }
     const b = await bearingOf();
     const st = await state(page);
     const off = ((b - st.yaw + 540) % 360) - 180;
@@ -216,8 +225,8 @@ async function walkToReach(page, id) {
      hand reach), then TIP THE HEAD DOWN — pitch is positive down (_aim.mjs), so +24. */
   for (let g = 0; g < 24; g++) {
     const d = await distOf();
-    if (d >= 135 && d <= 190) break;
-    const key = d < 135 ? "ArrowDown" : "ArrowUp";
+    if (d >= standLo && d <= standHi) break;
+    const key = d < standLo ? "ArrowDown" : "ArrowUp";
     await page.keyboard.down(key);
     await sleep(300);
     await page.keyboard.up(key);
@@ -260,6 +269,9 @@ const skipGuide = async (page) => {
 };
 const reload = async (page) => {
   await page.reload({ waitUntil: "networkidle0", timeout: 120000 });
+  /* A night row's reload reboots at the stored hour (openPage set it before first boot and the
+     lane kept it), so the row below re-presses the moon button after every reload -- the button
+     toggles, and re-pressing at night would open the day in front of the press. */
   await page.waitForFunction(() => document.querySelector("[data-walk]")?.__walk?.renderer, { timeout: 60000 });
   await sleep(700);
   await skipGuide(page);
@@ -267,6 +279,24 @@ const reload = async (page) => {
 
 /* ============================== the run ============================== */
 const TOUCH = process.env.TOUCH === "1";
+/* The lane keeps the visitor's hour in storage across reloads (huaxu.walk-hour.v1), so a night
+   row's slider-set leaks into the next row on the same page. Tracked here: a night row sets the
+   hour and marks it dirty; the next day row on that page restores the day before its pre-press
+   digest. A page change opens a fresh tab whose storage openPage resets, so the flag clears. */
+let hourDirty = false;
+const setHour = async (page, night) => {
+  const got = await page.evaluate((wantNight) => {
+    const layer = document.querySelector("[data-walk]");
+    const input = layer && layer.querySelector("[data-walk-time]");
+    if (!input) return layer ? layer.dataset.walkClock || null : null;
+    input.value = String(wantNight ? 0.92 : 0.5);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return layer.dataset.walkClock || null;
+  }, night);
+  await sleep(600);
+  return got;
+};
 const browser = await launch({ width: 1024, height: 768 });
 const report = [];
 let failed = 0;
@@ -281,12 +311,32 @@ for (const t of targets) {
       page = await openPage(browser, { rooms: t.page, hour: "day", reduce: REDUCE });
       await skipGuide(page);
       currentPage = t.page;
+      hourDirty = false;
     } else if (report.length && report[report.length - 1].page === t.page) {
       await reload(page);             // a clean lane: no live pump from the previous press
     }
 
     const a = await arrive(page, t.stop);
     if (!a.arrived) throw new Error(`arrive blocked short=${a.short}`);
+
+    /* A night row (`night: true` in the manifest) runs its press with the hall shut to night --
+       its windows already lit, so the demonstration's change is the floor-by-floor rise above
+       them, and the settle is judged against that same night level (`night level holds` below).
+       The slider is set, not the toggle button: setting a value is idempotent where the button
+       toggles, and the lane's own `walkClock` stamp confirms it took. A day row after a night row
+       on the same page restores the day first (storage would otherwise keep the night). */
+    if (t.night) {
+      const got = await setHour(page, true);
+      row.hour = { want: "night", got };
+      if (got !== "night") throw new Error(`hour set failed: want night, got ${got}`);
+      row.night = true;
+      hourDirty = true;
+    } else if (hourDirty) {
+      const got = await setHour(page, false);
+      row.hourRestored = got;
+      if (got !== "day") throw new Error(`hour restore failed: want day, got ${got}`);
+      hourDirty = false;
+    }
 
     /* --- reach --- */
     let reachRes;
@@ -316,7 +366,7 @@ for (const t of targets) {
       const lastYaw = t.walkPlan[t.walkPlan.length - 1].yaw;
       reachRes = await tryHeading(page, t.id, lastYaw, t.pitch ?? null);
     } else if (t.walkTo) {
-      reachRes = await walkToReach(page, t.id);
+      reachRes = await walkToReach(page, t.id, t.stand || undefined);
     } else {
       reachRes = await tryHeading(page, t.id, t.yaw, t.pitch ?? null);
 
@@ -434,8 +484,10 @@ for (const t of targets) {
     // carousel turn at their ordinary pace; the port's boat keeps crossing). For those targets the
     // world digest cannot return to a byte-identical frame. Idle is the cleared action envelope and
     // record line; the second press below must still replay the same demo.
-    row.checks.staticRestored = t.ambient ? "ambient scene continues" : post.hash === pre.hash;
-    if (!row.checks.still || !row.checks.staticRestored) {
+    row.checks.staticRestored = t.ambient ? "ambient scene continues"
+      : t.night ? (post.hash === pre.hash ? "night level holds" : "night scene continues")
+      : post.hash === pre.hash;
+    if (!row.checks.still || !row.checks.staticRestored || (t.night && row.checks.staticRestored !== "night level holds" && !t.ambient)) {
       row.gotText = s.record && s.record.text;
       throw new Error(`still: clear=${row.checks.still} statics=${row.checks.staticRestored} `
         + `(post ${post.hash} vs pre ${pre.hash}, text=${JSON.stringify(row.gotText)})`);
