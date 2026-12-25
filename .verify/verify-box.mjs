@@ -275,9 +275,17 @@ for (const { rooms, stop, yaws } of PAGES) {
            is behind the world (measured at Fukuoka stop 2: the crates and the ladder stand 70 cm
            behind the Retro High Mart's plinth, which is nearer and covers them), or it drew no face
            at all (a landmark draws none by design). For scenery that is an occlusion and is reported.
-           For a TARGET it is a defect: the lane is showing a press box on something nobody can see. */
+           For a TARGET it is a defect: the lane is showing a press box on something nobody can see.
+           One more world looks like this and is not that defect: the box itself lies wholly outside
+           the viewport (measured at the same stop: the customhouse, made pressable by its `dusk`
+           demonstration, stands 50 degrees off the walk heading and its rectangle begins 29 px past
+           the right edge). The lane is not showing that box either -- no finger can reach it and no
+           eye can see it -- so it takes the occlusion verdict, counted and reported, while a box
+           that intersects the viewport and paints nothing still fails below. */
         rows++;
-        if (rect.quiet) { hidden++; console.log(`    ${id.padEnd(20)} ok    ${where}  hidden behind the world at this heading (scenery)`); }
+        const offScreen = rect.x + rect.w < 0 || rect.x > W || rect.y + rect.h < 0 || rect.y > H;
+        if (offScreen) { hidden++; console.log(`    ${id.padEnd(20)} ok    ${where}  wholly outside the viewport at this heading`); }
+        else if (rect.quiet) { hidden++; console.log(`    ${id.padEnd(20)} ok    ${where}  hidden behind the world at this heading (scenery)`); }
         else {
           fails++;
           failures.push(`${rooms} stop ${stop} yaw ${Math.round(heading)} ${id}: pressable box, nothing painted`);
