@@ -7,15 +7,15 @@
 
 ## 1. 現況
 
-> 數字全部是 **2026-12-13 重量**的；引用前再量一次（`wc`／`ls | wc -l`／閘門自己印的那一行）。
+> 數字是 **2026-12-13 重量**，2026-12-24 那輪把現況與閘門 tally 局部更新過；引用前再量一次
+> （`wc`／`ls | wc -l`／閘門自己印的那一行）。
 
 - **站台**：靜態學術網站（Hua-Xu Zhong）。零依賴、零 build step；所有 `*.html` 只由 `python3 _gen_html.py`
-  產生（入口 721 行＋`gen/` 六個模組，共 8,926 行）；runtime 只有 vendored 的 Three.js 0.186.1。
+  產生（入口 721 行＋`gen/` 六個模組，共 9,051 行）；runtime 只有 vendored 的 Three.js 0.186.1。
 - **可走的頁面（12）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
   `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`、
   `rooms-nakasu.html`、`rooms-shibuya.html`、`rooms-tokyo-tower.html`、`rooms-yufuin.html`；另有 11 個學術頁。
-- **分支／PR**：PR **#30** 已合入 `master`（6625e3f）；目前工作在 Arena 的 session 分支
-  `arena/e9106ef6-huaxu` 上做；
+- **分支／PR**：工作在 Arena 的 session 分支 `arena/adad9560-huaxu` 上做，本分支的 PR 進 `master`；
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
@@ -23,10 +23,10 @@
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
-- **規模**：頁面程式 4 支共 10,562 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,096 行仍是
+- **規模**：頁面程式 4 支共 11,171 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,645 行仍是
   一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
-  `css/site.css` 104 KB／3,126 行、`.verify` 127 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
-  tracked 419 支、23 頁共 883 KB。
+  `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
+  tracked 420 支、23 頁共 936 KB。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
   `tests/` 的 env 測試 對 `node_modules` 逐一核對。升版是一個有意的動作：改那一行、跑整段、把結果一起 commit。
@@ -80,7 +80,7 @@ sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:808
 # ── 不開瀏覽器（秒級）──
 node --test                                    # `# tests 196`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
 node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄
-node .verify/verify-shapes.mjs                 # 307 個 prop 都有形
+node .verify/verify-shapes.mjs                 # 314 個 prop 都有形（2026-12-24 合併後：307+2 Niagara 攤+5 東京 NPC）
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
 node .verify/verify-tables.mjs
@@ -91,7 +91,7 @@ node .verify/verify-walk.mjs                   # 213/213
 node .verify/verify-sources.mjs                # 11/11（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字、串接可 parse、每個頂層名字全程式單義=0/350 深層重用）
 node .verify/verify-csslive.mjs                # 546 條選擇器：LIVE 400／RUNTIME 123／DORMANT 5／DEAD 0
 node .verify/verify-ux.mjs                     # 72/72（按壓的動詞表、文字只給 read）
-node .verify/verify-overlay.mjs                # 97/97（什麼可以蓋在走頁上、由哪個手勢）
+node .verify/verify-overlay.mjs                # 97/97（什麼可以蓋在走頁上、由哪個手勢；2026-12-24 合併後重測，合併前96）
 node .verify/verify-exit.mjs                   # 93/93（每一種進去都有訪客認得的出口；收合後焦點落在畫得出來的東西上）
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
 node .verify/verify-body.mjs                   # 99/99
@@ -106,9 +106,9 @@ md5sum *.html > /tmp/a && python3 _gen_html.py && md5sum *.html > /tmp/b && diff
 sh bin/gate node .verify/verify-feel.mjs          # 15/15（獨佔；轉速讀 `__walk.turnRate`，帳本兩條）
 sh bin/gate node .verify/verify-look.mjs          # 5 張桌子都量到
 sh bin/gate node .verify/verify-nowebgl.mjs       # 35/35
-sh bin/gate node .verify/verify-island.cjs        # 57 站都看得到東西（門檻：empty ≤ 60 %；約 8 分鐘）
+sh bin/gate node .verify/verify-island.cjs        # 75 站都看得到東西（門檻：empty ≤ 60 %；約 8 分鐘；2026-12-24 重測，57 是舊站數）
 sh bin/gate node .verify/verify-mirror.mjs        # 看到的就是按到的（框與鏡像框各自碰到的暖色塊，整塊算）
-sh bin/gate node .verify/verify-box.mjs           # 76/76 框坐在自己畫素上、17/17 按壓（5 頁，約 3 分鐘；`SHIFT=40` 是反測）
+sh bin/gate node .verify/verify-box.mjs           # 76/76 框坐在自己畫素上、23/23 按壓（5 頁；2026-12-24 合併後重測；`SHIFT=40` 是反測）
 sh bin/gate node .verify/verify-motion.mjs
 sh bin/gate node .verify/verify-wheel.cjs         # 三張取最大（15 車廂）
 sh bin/gate node .verify/verify-hotel.cjs
@@ -117,14 +117,14 @@ sh bin/gate node .verify/verify-objects.mjs
 sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile = 64 × period，且畫出來的石頭數與公分＝`FLOOR_STONE`（14/14）
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
-sh bin/gate node .verify/verify-experience-demos.mjs # 44/44 targets 到達、可見 bar、場景回應、閉環與重播；支持 TOUCH=1
-sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
-node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 65 個目標 exact inventory
+sh bin/gate node .verify/verify-experience-demos.mjs # 51/51 targets 到達、可見 bar、場景回應、閉環與重播（2026-12-24 合併後重測：東京五 NPC 與 Niagara 攤位併）；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # 20/21 games／rides／stateful-use（2026-12-24 合併後）；**既有紅 `midway-a`**：authored 路線尾端 pool 被 midway-stall 搶走（origin/master 0e676f5 同座標同錯，非本分支回歸；Niagara 輪待修）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 70 個目標 exact inventory（65+5 東京 NPC）
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
 sh bin/gate node bin/verify-three.mjs             # 14,924 world + 1,048 water
-sh bin/gate node .verify/verify-collision.cjs     # 32/32（8 頁，實測 12.8 分鐘；動到移動／碰撞碼才必跑）
+sh bin/gate node .verify/verify-collision.cjs     # 48/48（2026-12-24 重測；動到移動／碰撞碼才必跑）
 STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call）
 ```
 
@@ -172,7 +172,11 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 - **一站一張影格**：`_stopshot.mjs`（按某一站、不瞄準，直接拍——驗收「訪客按了會看到什麼」用它，
   不要用 `_aim` 把鏡頭調到好看為止；`HOUR=night` 拍夜、`STOP=0,3,6` 一次開瀏覽器拍多站、
   `BASE=http://127.0.0.1:8081` 拍另一棵樹——`git worktree add /tmp/base <commit>` 另開一個埠，
-  就是不用 stash 的「改前」）、`_sheet.mjs`（`node .verify/_sheet.mjs OUT.png A.png B.png …`，把影格排成
+  就是不用 stash 的「改前」）、`_npcframe.mjs`（**一個 character prop 的按壓全程四格**：
+  before/active/settled/replay 全尺寸；走位到 reach → 退後到 ~165 cm（仍在 REACH=190，bar 不掉）
+  → yaw 對 bearing、pitch 迭代到道具自己的 walk-hit rect 居中 → freeze `performance.now` 於
+  at+2000 並強制 `__walk.draw()`×3 再拍（frame-evidence §9c）；bar 座標每次點擊前重取——
+  8-12 s 的全尺寸截圖足以讓 HUD 位移，舊座標會按空。`ONLY=<id>,<id>` 選目標）、`_sheet.mjs`（`node .verify/_sheet.mjs OUT.png A.png B.png …`，把影格排成
   一張有檔名的總表；`COLS=2` 排前後對照）、`_tilemean.mjs`（一張 tile 把 author 色乘掉幾成，§5.5；不用伺服器）、`_lampsee.mjs`（**夜裡沒有燈先問它**：每一顆光暈印
   「關著／不在框內／被誰擋住、擋在幾公分／看得到」四種之一，四種的修法都不一樣）、`_goatcheck.mjs`（抵達後量 `blockedAt`、標記是否在框內、
   按標記中央打到誰）、`_flowcheck.mjs`（同一個站兩張相隔 1.2 s 的影格，比對帶狀 mean 與變動像素佔比；
@@ -230,7 +234,7 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | A1 | 天空一團有硬邊的亮斑；grain 橫掃上半（goat-01/02、toronto-01） | `surveyed spray billboards`：22 層 × 5 朵 = 110 張同剖面徑向貼圖疊在同一點，`al × 2.3` 讓 4 朵就到 0.99 → 徑向漸層變硬階。`_what.mjs` 亮斑 9/9 射線＝它，`_hide.mjs` 關掉即乾淨天空 | ✅ 已修（`scene3d.js` `updateClouds`：每朵權重改由 authore 的整片密度反推 `1-(1-al*.85)^(1/np)`） |
 | A2 | 瀑布是「條紋遮雨棚」（goat-01/02、niagara-02） | `buildWaterGeometry` 的結構正弦在 tile 座標（`vUv.x*3.1/11/29`），而 `u` 從 goat 的 150 cm 到 American 的 1400 cm；goat 上第一根週期落在 ~70 px → 等距緞帶。三條正弦本身是梳子 | ✅ 已修（改 5 個不可通約頻率＋沿 crest 調幅的通道，`densityDark` 0.74→0.62；帶對比 sd 4→20–23、mean 185→170，不再是 185/4 的平白板） |
 | A3 | 整面「斜看就糊」的乳白牆（street-01/03） | 兩個原因：(i) `3D lamp halo 18@3m`（door-toronto 的門燈 `r:130`）在 3 m 處是 260 cm 加法洗面；`_what.mjs` 420,140 9/9 射線＝halo，關掉後牆縫可見。(ii) `makeTexture` 各向異性上限寫死 4（lane 8），這台回報 16 | ✅ 已修（halo 半徑隨距離平滑縮到 28 %、alpha 同縮，10 m 外不變；`_haloprobe` 量到 3 m 處 scale 97 cm；世界 8／lane 16） |
-| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ⏳ 待做（`_stopsheet`／`_aim` 加 render=full） |
+| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full（2026-12-24 起）；`_stopsheet` 仍待做 |
 | A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | 尚未釘物件；`GRID=1` 普查 goat-00 有 93/192 射線是天空 | ⏳ 待做 |
 | A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框） | ⏳ 待做 |
 | A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 尚未釘物件 | ⏳ 待做 |

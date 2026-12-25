@@ -123,6 +123,12 @@ fs.writeFileSync(`${OUT}/presses.txt`, "");
 let page = null, atPage = "";
 const openPage = async (rooms, si) => {
   if (page) await page.close().catch(() => {});
+  /* No `full` here, and that is measured, not lazy: on this box a full-scale screenshot of a
+     *moving* lane takes ~102 s (full+reduced: 0.9 s; governor scale+moving: 7.9 s), so the
+     pass's three frames per press blew every protocol timeout and a row took three to nine
+     minutes. The A4 full-render rule belongs to the still-frame instruments (_stopsheet,
+     _stopshot), which shoot the lane under prefers-reduced-motion; this pass measures pixel
+     *differences* between its own frames, and every frame in one pair is at the same scale. */
   page = await openPageRaw(browser, { rooms, hour: HOUR });
   atPage = rooms;
   if (si !== null) await arrive(page, si);

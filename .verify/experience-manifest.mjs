@@ -71,6 +71,20 @@ export const DEMO_TARGETS = [
   { page: "rooms-shibuya.html", id: "screen-sx-b", stop: 1, yaw: null, walkTo: true },
   { page: "rooms-tokyo-tower.html", id: "front-tt", stop: 1, yaw: null, walkTo: true },
   { page: "rooms-yufuin.html", id: "postbox-yf", stop: 1, yaw: null, walkTo: true },
+  /* Round 87: the Tokyo characters (站主 2026-12-24). Every one is a touch-reach prop
+     (not a LOOK kind), so each row walks the last segment the way mailbox-nakamise does;
+     the yaw is the bearing the walk aims at, documented here for the reader — walkToReach
+     re-aims from the live body itself. Bearings are atan2(dx, dz walked): the guardians
+     from stop 5 (z 3199) sit at +-15.6 deg, 894 cm out across the open plaza; the cat
+     from stop 1 bears -92.3 into the crates, stopped by them 58 cm short; the bronze dog
+     from stop 1 bears 85.6 and stops at its own plinth 61 cm out; the crow row walks from
+     stop 3 due west — the heading that passes tree-tt-b's 340 cm footprint to the bin's
+     east face, 65 cm from the lid. */
+  { page: "rooms.html", id: "komainu-a", stop: 5, yaw: -15.6, walkTo: true },
+  { page: "rooms.html", id: "komainu-b", stop: 5, yaw: 15.6, walkTo: true },
+  { page: "rooms.html", id: "cat-nakamise", stop: 1, yaw: -92.3, walkTo: true },
+  { page: "rooms-shibuya.html", id: "dog-sx", stop: 1, yaw: 85.6, walkTo: true },
+  { page: "rooms-tokyo-tower.html", id: "crow-tt", stop: 3, yaw: -85, walkTo: true },
   /* Canadian Niagara completion: the two stalls that stood idle in the document.
      `midway` is a demo on a branch that already existed (the stall's openK 6.5 s), so hold is
      branch window + 0.5 by the DEMOS rule, and both rows are `ambient`: the stall throws its own

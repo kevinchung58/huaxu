@@ -1805,7 +1805,12 @@
                   // Retro High Mart's light-grid-over-dark-glass facade (round 41: re-read against
                   // the sourced photograph; the gray of the flat colour is the concrete, not the glass).
                   stationfront: "#c4b68e", customhouse: "#a5492f", osakashosen: "#c46d38", dalianhall: "#a24b36",
-                  retrohighmart: "#7d8583", massing: "#dedbd2" };
+                  retrohighmart: "#7d8583", massing: "#dedbd2",
+                  // Round 87: the Tokyo characters (站主 2026-12-24, option A — non-human roles).
+                  // Granite for the guardian pair, a dark street tabby, bronze for the station's
+                  // dog, crow-black for the park's bird; each branch below paints its own shade
+                  // variety over these, because a one-tone animal reads as a card.
+                  komainu: "#9a958a", cat: "#4a4238", dog: "#6f6046", crow: "#1e2027" };
   /* Props are named `kind`, `kind-2`, `kind-left`, `kind-s1`… and the shape/tint tables were keyed
      by the *whole* id — so `front-a` was a flat plane while `front` was a painted recess, and whole
      families of props (banners, crates, snow banks, stall curtains) lost their bodies to a fallback.
@@ -1877,6 +1882,10 @@
                   // Round 79: Shibuya's crossing signal — a pole, a head of vehicle lamps and the
                   // crossing's own panel — is a shape of its own, not a box with lights on it.
                   signal: "signal",
+                  // Round 87: the Tokyo characters — a temple's guardian pair, a street cat,
+                  // the station's bronze dog and the park's crow. Behaviour outranks material
+                  // (walk-input §3): these are props by body and verbs by press.
+                  komainu: "komainu", cat: "cat", dog: "dog", crow: "crow",
                   // Round 33: posts and parapets are boxes of their own material; a tunnel's
                   // mouth is its reveal round an opening the wall's `open` band leaves.
                   parapet: "box", deckwall: "box", portal: "portal",
@@ -2443,6 +2452,21 @@
     landmark: { hold: 6.5, say: "The tower's own light runs its cycle: the bands leave the "
       + "landmark's orange for the summer's cool white, the decks come up with them, and the "
       + "orange takes the tower back." },
+    /* Round 87: the Tokyo characters (站主 2026-12-24, option A — non-human roles). One row per
+       authored `demo` value, same rule as above; hold is the branch's envelope plus half a
+       second. Each press wakes one animal-or-stone for its window and says what it did — the
+       sentence is the NPC's voice, so it is written in the character's own register and kept
+       to what the drawn model actually shows. */
+    komainu: { hold: 6.5, say: "The guardian wakes for you: its stone head comes round, the "
+      + "mane lifts once around the shoulders, the tail sweeps the plinth — and then it is "
+      + "stone again, facing the approach." },
+    cat: { hold: 4.5, say: "The cat on the crates wakes: a long stretch off the delivery, one "
+      + "look down the shuttered street, and it is a curled loaf again in the machine's hum." },
+    hachiko: { hold: 6.5, say: "The bronze dog's tail gives one slow wag and his head comes up "
+      + "to your hand — and then he is bronze again, seated at the entrance the way he has "
+      + "held this corner since 1934." },
+    crow: { hold: 5.0, say: "The crow hops up from the bin, takes one low circle over the "
+      + "park's edge with its wings loud in the dark, and lands on the lid where it was." },
   };
   let hourPref = "day";
   let hourPhaseSet = 0.5;
@@ -4911,6 +4935,54 @@
         // the cap over the head, so the box reads closed from a stop's higher eye
         Q([P(-hw, m.y + m.h, -dz), P(hw, m.y + m.h, -dz), P(hw, m.y + m.h, dz), P(-hw, m.y + m.h, dz)],
           mix(base, -0.2), lit * 0.84);
+        /* Round 87: the kerb's pigeons (站主 2026-12-24 「動畫」). The signal's demonstration
+           already plays the cycle; this is the behavioural half Little Canada's benchmark asks
+           for — when the light gives the crossing, the birds that were pecking at the waiting
+           line lift, wheel out over the stripes and come back to the kerb by the time the
+           lamps hold again. They belong to this branch because they belong to the signal's
+           envelope: `dt` is the press's own clock, so the flight runs under
+           prefers-reduced-motion too (the demos gate presses there), and with no press every
+           term is the perched bird. Their quads are deliberately NOT pushed to `drawn`:
+           `drawn` is the press box, and the box must stay on the signal -- verify-box tints
+           exactly that array and measures the paint against the rectangle. Idle pecking is
+           ease-gated like every NPC's idle, so a still picture stays still. */
+        const S = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; } };
+        [[190, 4, 0], [330, 16, 2.1], [460, 2, 4.2]].forEach(([bv, bu, ph]) => {
+          const restU = bu, restV = bv;
+          // Flight: crouch at 1.2, spring at 1.4, one out-and-back circle, landed by 5.6.
+          const fly = dt >= 1.4 && dt < 5.4;
+          const p = fly ? (dt - 1.4) / 4 : 0;
+          const crouch = dt >= 1.2 && dt < 1.4 ? 1 - (dt - 1.2) / 0.2 : 0;
+          const u = restU + (fly ? Math.sin(Math.PI * p) * 430 : 0);
+          const v = restV + (fly ? Math.sin(2 * Math.PI * p) * 90 : 0);
+          const yb = m.y + 2 + (fly ? Math.sin(Math.PI * p) * 150 : 0) - crouch * 2;
+          // Idle peck: the head dips at rest, and only when motion is allowed.
+          const peck = ease && !fly ? Math.max(0, Math.sin(T * 1.9 + ph)) ** 3 * 2.2 : 0;
+          const tilt = fly ? Math.sin(Math.PI * p) * 0.5 : 0;
+          const flapW = fly ? Math.sin(dt * 19 + ph) * 0.9 : 0;
+          const col = "#8a8f98", colD = "#6b7078";
+          // body: two sides and a back, facing +u (out toward the crossing).
+          S([P(u - 7, yb, v - 4), P(u - 7, yb + 6, v + 5), P(u + 6, yb + 6 - tilt * 3, v + 5),
+             P(u + 6, yb - tilt * 3, v - 4)], colD, lit * 0.76);
+          S([P(u + 7, yb, v - 4), P(u + 7, yb + 6, v + 5), P(u - 6, yb + 6 - tilt * 3, v + 5),
+             P(u - 6, yb - tilt * 3, v - 4)], col, lit * 0.96);
+          S([P(u - 7, yb + 6, v - 4), P(u + 7, yb + 6, v - 4), P(u + 6, yb + 6 - tilt * 3, v + 5),
+             P(u - 6, yb + 6 - tilt * 3, v + 5)], "#9aa0a8", lit * 1.1);
+          // one wing per bird, flapping only in the air.
+          const wy = yb + 4 + Math.abs(Math.sin(flapW)) * 6;
+          S([P(u - 5, yb + 5, v), P(u + 5, yb + 5 - tilt * 3, v),
+             P(u + 4, wy, v + 14), P(u - 4, wy, v + 14)], colD, lit * (0.84 + Math.abs(flapW) * 0.2));
+          // head and beak at the front, dipping into the peck.
+          const hy = yb + 6 - peck - tilt * 3;
+          S([P(u + 5, hy, v), P(u + 11, hy - peck * 0.6, v), P(u + 11, hy + 5 - peck * 0.6, v),
+             P(u + 5, hy + 5, v)], "#7d838c", lit * 1.0);
+          S([P(u + 11, hy + 2 - peck * 0.6, v), P(u + 15, hy + 2.6 - peck * 0.6, v),
+             P(u + 11, hy + 4 - peck * 0.6, v)], "#4a4a50", lit * 0.85);
+          // the tail behind, lifting as it leaves.
+          S([P(u - 6, yb + 4, v), P(u - 13, yb + 3 + (fly ? 5 : 0), v),
+             P(u - 13, yb + 5 + (fly ? 5 : 0), v), P(u - 6, yb + 6, v)], colD, lit * 0.78);
+        });
       } else if (shape === "gate") {
         /* Kaminarimon from inside the precinct (round 32): the gate the lane is entered through and
            left by, 11.7 m tall and 11.4 m wide (Sensō-ji; Wikipedia). Its passage carries the great
@@ -7997,6 +8069,459 @@
                         ZERO8, "flat", "#f2dc9e");
           if (q) { q.lit = 1.4; drawn.push(q); }
         });
+      } else if (shape === "komainu") {
+        /* Round 87: a temple's guardian lion-dog, seated on its plinth at the plaza's edge
+           (站主 2026-12-24 「NPC功能」, option A — non-human, the no-people rule intact).
+           The pair convention is public culture: the open mouth and the closed one of an 阿吽
+           pair, west and east here; the placement at this plaza's edge is drawn art direction
+           and the record's hint says so. The whole character runs on three layers, the pattern
+           every NPC below shares: (1) idle — a slow head scan and a tail-tip breath on the
+           frame clock, gated by `ease` so prefers-reduced-motion gets a still picture;
+           (2) notice — while this prop is the pool's reach answer its head turns to the
+           visitor, which is the only "it sees you" a silent scene needs; (3) press — the
+           DEMOS envelope wakes it fully: the head comes round and lifts, the mane bristles,
+           the tail sweeps the plinth, and at six seconds it is stone again. Geometry is
+           quads like everything in this lane: plinth, haunch, chest, a rotating head, the
+           mane's ring, and the curled tail — two tones per surface so the granite reads
+           as a body and not as a card. */
+        const P = (u, y, v) => [m.x + u, y, m.z - v];   // v forward: toward the lane's start
+        const Q = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; drawn.push(q); } };
+        const open = m.x < 0;                           // the pair: the west mouth is the open one
+        const dAt = m.el && m.el.__demoAt;
+        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const wake = dt >= 0 && dt < 6;                 // the row's envelope, half a second of hold
+        const k = wake ? (dt < 0.9 ? dt / 0.9 : dt < 5.1 ? 1 : Math.max(0, (6 - dt) / 0.9)) : 0;
+        const noticed = ease && m.el && m.el.classList.contains("is-reach");
+        // Head yaw: a small idle scan, a turn to whoever stands in reach, the demo's full turn.
+        const idleYaw = ease ? Math.sin(T * 0.55 + (m.x < 0 ? 0 : 1.7)) * 0.12 : 0;
+        let camYaw = 0;
+        if (noticed || wake) {
+          const du = C.z - m.z, dv = -(C.x - m.x);      // forward is -z: the camera's forward share
+          camYaw = Math.max(-1.25, Math.min(1.25, Math.atan2(du, -dv || 1e-6)));
+        }
+        const yaw = wake ? camYaw * (0.4 + 0.6 * k) + k * 0.25
+                  : noticed ? camYaw : idleYaw;
+        const rc = Math.cos(yaw), rs = Math.sin(yaw);
+        const rot = (u, v) => [u * rc + v * rs, -u * rs + v * rc];
+        const lift = k * 5;                             // the demo lifts the head off the shoulders
+        const flare = 1 + k * 0.35;                     // the mane bristles
+        const litTop = lit * 1.12, litSide = lit * 0.8;
+        // Plinth: a granite block, all faces, so the guardian stands on something.
+        facesOf({ ...m, y: m.y, h: 26, w: m.w, d: m.d }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, mix(base, f.k - 0.24), lit * (0.8 + f.k * 0.2));
+        });
+        // Haunch (the seated rear) and chest: the silhouette of a sitting guardian — the rear
+        // mass low and wide and darker, the chest rising narrow and pale at the front, so the
+        // two read as one animal rather than as two crates stacked on the plinth.
+        facesOf({ ...m, y: m.y + 26, h: 44, w: 62, d: 46, z: m.z - 10 }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, mix(base, f.k - 0.18), lit * (0.82 + f.k * 0.2));
+        });
+        facesOf({ ...m, y: m.y + 26, h: 52, w: 36, d: 32, z: m.z + 13 }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, f.n[2] === 1 ? mix(base, 0.2) : mix(base, f.k - 0.06), lit * (0.94 + f.k * 0.2));
+        });
+        // Front paws on the plinth: two stubs at the chest's foot — the sit, in one glance.
+        [[-11], [11]].forEach(([pu]) => {
+          facesOf({ ...m, x: m.x + pu, y: m.y + 26, h: 13, w: 15, d: 24, z: m.z + 20 }).forEach((f) => {
+            const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                         + f.n[2] * (C.z - f.p[0][2]);
+            if (toward <= 0) return;
+            Q(f.p, mix(base, f.k - 0.04), lit * (0.96 + f.k * 0.2));
+          });
+        });
+        // The spine: three bands sweeping from the head's rear base down to the haunch, so the
+        // back reads as a curve from the side instead of as the lid of a box.
+        for (let s = 0; s < 3; s++) {
+          const t0 = s / 3, t1 = (s + 1) / 3;
+          const y0 = m.y + 80 - t0 * 28, y1 = m.y + 80 - t1 * 28;
+          const v0 = 4 - t0 * 26, v1 = 4 - t1 * 26;
+          const w0 = 24 - t0 * 4, w1 = 24 - t1 * 4;
+          Q([P(-w0, y0, v0), P(w0, y0, v0), P(w1, y1, v1), P(-w1, y1, v1)],
+            mix(base, 0.06 - s * 0.05), lit * (1.08 - s * 0.12));
+        }
+        // The mane: tufts ringing the HEAD outside the skull's half-width, so the silhouette
+        // becomes a lion's ruff and not a cube's edge. Six around the sides and back, two over
+        // the crown; the demo flares every outward radius, which is the whole "it woke" read
+        // at ten metres. The front sector is left clear so the face stays a face.
+        const hy0 = m.y + 84 + lift, hy1 = hy0 + 30, hv = 14;
+        [[90, 0], [135, 1], [180, 0], [225, 1], [270, 0], [315, 1]].forEach(([deg, odd], i) => {
+          const ang = (deg * Math.PI) / 180;
+          const su = Math.cos(ang), sv = Math.sin(ang);
+          const r1 = (23 + (odd ? 3 : 0)) * flare;
+          const u0 = su * 13, v0 = hv * 0.45 + sv * 11;
+          const u1 = su * r1, v1 = hv * 0.45 + sv * r1 * 0.92;
+          const [ru0, rv0] = rot(u0, v0), [ru1, rv1] = rot(u1, v1);
+          const yc = (hy0 + hy1) / 2 - 3;
+          const tu = -sv * 7.5, tv = su * 7.5;
+          Q([P(ru0 - tu, yc - 13, rv0 - tv), P(ru0 + tu, yc - 13, rv0 + tv),
+             P(ru1 + tu * 0.3, yc + 13, rv1 + tv * 0.3), P(ru1 - tu * 0.3, yc + 13, rv1 - tv * 0.3)],
+            mix(base, odd ? 0.22 : 0.1), lit * (1.06 + odd * 0.14));
+        });
+        [[-11], [11]].forEach(([eu]) => {
+          const [ru, rv] = rot(eu, hv * 0.3);
+          Q([P(ru - 6, hy1 - 6, rv), P(ru + 6, hy1 - 6, rv),
+             P(ru + eu * 0.7, hy1 + 11 * flare, rv - 5), P(ru - eu * 0.2, hy1 + 11 * flare, rv - 5)],
+            mix(base, 0.16), lit * 1.14);
+        });
+        // The head: five faces built in the rotated frame — front, two sides, top — pivoting at
+        // the neck so a turn reads as a turn and not as a slide. The face is the lightest stone
+        // on the body; a brow band above the eyes gives it a stare.
+        const hw = 16, hd = 15;
+        const hp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, rv); };
+        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+          mix(base, 0.24), litTop);                     // the face, the lightest stone
+        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw, hy1, hd), hp(-hw, hy1, -hd)],
+          mix(base, -0.22), litSide);                   // the left cheek
+        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(hw, hy1, -hd)],
+          mix(base, -0.16), litSide);                   // the right cheek
+        Q([hp(-hw, hy1, -hd), hp(hw, hy1, -hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+          mix(base, 0.3), lit * 1.18);                  // the crown
+        Q([hp(-hw + 1, hy0 + 26, hd + 0.6), hp(hw - 1, hy0 + 26, hd + 0.6),
+           hp(hw - 1, hy0 + 30, hd + 0.6), hp(-hw + 1, hy0 + 30, hd + 0.6)],
+          mix(base, 0.06), lit * 1.0);                  // the brow band
+        // The mouth of the pair: a real gape on the west guardian — a tall dark O with a pale
+        // muzzle rim and two fangs — and a shut line on the east one. The 阿吽 convention,
+        // drawn as quads and nothing else.
+        if (open) {
+          Q([hp(-9, hy0 + 4, hd + 0.5), hp(9, hy0 + 4, hd + 0.5),
+             hp(9, hy0 + 18, hd + 0.5), hp(-9, hy0 + 18, hd + 0.5)],
+            mix(base, 0.3), lit * 1.1);                 // the muzzle rim
+          Q([hp(-6.5, hy0 + 6, hd + 0.8), hp(6.5, hy0 + 6, hd + 0.8),
+             hp(6.5, hy0 + 17, hd + 0.8), hp(-6.5, hy0 + 17, hd + 0.8)],
+            "#1c1615", 0.26);                           // the gape
+          [[-4.5], [4.5]].forEach(([fu]) => {
+            Q([hp(fu - 1.6, hy0 + 15, hd + 0.9), hp(fu + 1.6, hy0 + 15, hd + 0.9),
+               hp(fu, hy0 + 11, hd + 0.9)], "#e8e2d4", 1.15);   // a fang
+          });
+        } else {
+          Q([hp(-7, hy0 + 9, hd + 0.5), hp(7, hy0 + 9, hd + 0.5),
+             hp(7, hy0 + 10.6, hd + 0.5), hp(-7, hy0 + 10.6, hd + 0.5)],
+            "#241d1c", 0.42);                           // the shut mouth
+        }
+        // Eyes: two dark slots with a lit glint that only shows while it wakes.
+        [[-8], [8]].forEach(([eu]) => {
+          Q([hp(eu - 3, hy0 + 20, hd + 0.5), hp(eu + 3, hy0 + 20, hd + 0.5),
+             hp(eu + 3, hy0 + 24, hd + 0.5), hp(eu - 3, hy0 + 24, hd + 0.5)],
+            wake ? "#ffd9a0" : "#191b22", wake ? 1.5 * k + 0.3 : 0.3);
+        });
+        // Ears: two stones clipped to the crown, inside the mane's ring.
+        [[-11], [11]].forEach(([eu]) => {
+          const [ru, rv] = rot(eu, hv - 5);
+          Q([P(ru - 5, hy1 - 3, rv), P(ru + 5, hy1 - 3, rv),
+             P(ru + 1, hy1 + 9, rv - 3), P(ru - 1, hy1 + 9, rv - 3)],
+            mix(base, -0.02), lit * 1.04);
+        });
+        // The tail: a three-segment curl up the rear that sweeps during the demo and breathes
+        // at idle — the one part of a stone guardian that can afford to look alive.
+        const sweep = wake ? Math.sin(dt * 5.2) * 0.5 * k : (ease ? Math.sin(T * 0.8) * 0.1 : 0);
+        for (let s = 0; s < 3; s++) {
+          const t0 = s / 3, t1 = (s + 1) / 3;
+          const vv = -22 + Math.sin(t0 * 2.2) * 6;
+          const uu = Math.sin(sweep * (t0 + 0.4)) * 10 * (t0 + 0.3);
+          const y0 = m.y + 34 + t0 * 44, y1 = m.y + 34 + t1 * 44;
+          const uu1 = Math.sin(sweep * (t1 + 0.4)) * 10 * (t1 + 0.3);
+          Q([P(uu - 7, y0, vv), P(uu + 7, y0, vv),
+             P(uu1 + 6, y1, vv - 4 - t1 * 6), P(uu1 - 6, y1, vv - 4 - t1 * 6)],
+            mix(base, -0.16 + s * 0.1), lit * (0.8 + s * 0.12));
+        }
+      } else if (shape === "cat") {
+        /* Round 87: the street cat on the delivery crates (站主 2026-12-24, option A). Drawn
+           set dressing of the kind a shut Japanese shopping street is made of — the record's
+           hint and the room's caveat both say no particular cat is claimed, the same
+           authorisation the caveats give the stalls. Three layers like every NPC: idle tail
+           flick and breath on the frame clock (ease-gated), a head that turns to whoever is
+           in reach, and a press that stretches it awake for the DEMOS window. The cat sits at
+           y 92 — the top of the two stacked crates — so the emitter's y > 40 sort nudge
+           paints it after the crates it stands on. ry 90: u runs along the lane, v points
+           east, out from the wall, which is the way the cat faces. */
+        const dir = m.x < 0 ? 1 : -1;
+        const P = (u, y, v) => [m.x + dir * v, y, m.z + u];
+        const Q = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; drawn.push(q); } };
+        const dAt = m.el && m.el.__demoAt;
+        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const wake = dt >= 0 && dt < 4;
+        const k = wake ? (dt < 0.8 ? dt / 0.8 : dt < 3.1 ? 1 : Math.max(0, (4 - dt) / 0.9)) : 0;
+        const noticed = ease && m.el && m.el.classList.contains("is-reach");
+        const breath = ease ? Math.sin(T * 1.7) * 0.6 : 0;
+        const stretch = k;                              // forward and down, then curled again
+        const camYaw = (noticed || wake)
+          ? Math.max(-1.1, Math.min(1.1, Math.atan2(C.z - m.z, (C.x - m.x) * dir || 1e-6))) : 0;
+        const yaw = wake ? camYaw : noticed ? camYaw
+                  : ease ? Math.sin(T * 0.5 + 2) * 0.14 : 0;
+        const rc = Math.cos(yaw), rs = Math.sin(yaw);
+        const rot = (u, v) => [u * rc + v * rs, -u * rs + v * rc];
+        const fur = mix(base, -0.05), furLo = mix(base, -0.28), chest = mix(base, 0.24);
+        // The haunch: the curled rear mass, all faces.
+        facesOf({ ...m, y: m.y, h: 24 + breath * 0.4, w: 44, d: 24,
+                  x: m.x - dir * 5, z: m.z - stretch * 4 }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, mix(base, f.k - 0.14), lit * (0.84 + f.k * 0.2));
+        });
+        // The chest rising at the front, leaning into the stretch.
+        facesOf({ ...m, y: m.y, h: 34 + breath, w: 26, d: 22,
+                  x: m.x + dir * (7 + stretch * 7), z: m.z }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, f.n[1] === 1 ? chest : mix(base, f.k - 0.08), lit * (0.9 + f.k * 0.2));
+        });
+        // The extended front paws while it stretches — the one quad that says "stretch".
+        if (stretch > 0.04) {
+          const ex = stretch * 13;
+          Q([P(-7, m.y, 10), P(7, m.y, 10), P(7, m.y + 5, 10 + ex), P(-7, m.y + 5, 10 + ex)],
+            furLo, lit * 0.82);
+        }
+        // The head: rotating on the neck, ears on top, face to the front.
+        const hw = 11, hd = 10;
+        const hy0 = m.y + 30 + breath - stretch * 7, hy1 = hy0 + 15;
+        const hv = 9 + stretch * 6;
+        const hp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, rv); };
+        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)], chest, lit * 1.04);
+        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw, hy1, hd), hp(-hw, hy1, -hd)],
+          furLo, lit * 0.8);
+        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(hw, hy1, -hd)],
+          mix(base, -0.2), lit * 0.86);
+        Q([hp(-hw, hy1, -hd), hp(hw, hy1, -hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+          fur, lit * 1.1);
+        // Ears: two triangles that twitch at idle — the fastest read of "alive" a cat has.
+        const twitch = ease ? Math.max(0, Math.sin(T * 2.6 + (m.x < 0 ? 0 : 2))) * 0.3 : 0;
+        [[-7, 1], [7, -1]].forEach(([eu, s]) => {
+          const [ru, rv] = rot(eu, hd - 2);
+          Q([P(ru - 5, hy1 - 1, rv), P(ru + 5, hy1 - 1, rv),
+             P(ru + s * 2, hy1 + 9 + twitch * 4 * s, rv - 2)],
+            furLo, lit * 0.98);
+        });
+        // The face: two eye slits and a nose, all a cat's expression needs at this size.
+        [[-4.5], [4.5]].forEach(([eu]) => {
+          Q([hp(eu - 2, hy0 + 8, hd + 0.4), hp(eu + 2, hy0 + 8, hd + 0.4),
+             hp(eu + 2, hy0 + 11, hd + 0.4), hp(eu - 2, hy0 + 11, hd + 0.4)],
+            noticed || wake ? "#c8e8b0" : "#14161c", (noticed || wake) ? 1.35 : 0.34);
+        });
+        Q([hp(-1.6, hy0 + 4, hd + 0.4), hp(1.6, hy0 + 4, hd + 0.4),
+           hp(1.6, hy0 + 6.5, hd + 0.4), hp(-1.6, hy0 + 6.5, hd + 0.4)], "#2b1e20", 0.5);
+        // The tail: curled round the front paws, flicked at idle, raised through the stretch.
+        const flick = wake ? k * 0.9 : (ease ? Math.sin(T * 1.1 + 4) * 0.32 : 0);
+        for (let s = 0; s < 3; s++) {
+          const t0 = s / 3, t1 = (s + 1) / 3;
+          const uu = -14 + t0 * 6;
+          const vv = 12 - t0 * 20 + flick * (6 + t0 * 14);
+          const uu1 = -14 + t1 * 6;
+          const vv1 = 12 - t1 * 20 + flick * (6 + t1 * 14);
+          const y0 = m.y + 3 + t0 * 3, y1 = m.y + 3 + t1 * 3 + flick * t1 * 10;
+          Q([P(uu - 4, y0, vv), P(uu + 4, y0, vv), P(uu1 + 3.5, y1, vv1), P(uu1 - 3.5, y1, vv1)],
+            s === 2 ? chest : furLo, lit * (0.82 + s * 0.1));
+        }
+      } else if (shape === "dog") {
+        /* Round 87: the bronze dog at the station entrance — Hachikō (站主 2026-12-24,
+           option A). This character is history rather than dressing: the sitting bronze
+           outside Shibuya Station, sources in the record's comment (unveiled 1934-04-21;
+           the sitting pose was the one chosen; the corner became Tokyo's meeting place).
+           The body is an Akita's: broad chest, prick ears, the tail curled over the back —
+           the curl is the breed's own signature and it is what makes the silhouette a dog
+           and not a stone. Three layers as always: idle tail sway (ease-gated), a head that
+           turns to whoever is in reach with the tail starting to wag, and a press that
+           greets — head up, ears back, a four-second proper wag — then bronze again. */
+        const dir = m.x < 0 ? 1 : -1;                   // east pavement: forward is -x
+        const P = (u, y, v) => [m.x + dir * v, y, m.z + u];
+        const Q = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; drawn.push(q); } };
+        const dAt = m.el && m.el.__demoAt;
+        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const wake = dt >= 0 && dt < 6;
+        const k = wake ? (dt < 0.8 ? dt / 0.8 : dt < 5.1 ? 1 : Math.max(0, (6 - dt) / 0.9)) : 0;
+        const noticed = ease && m.el && m.el.classList.contains("is-reach");
+        const camYaw = (noticed || wake)
+          ? Math.max(-1.2, Math.min(1.2, Math.atan2(C.z - m.z, (C.x - m.x) * dir || 1e-6))) : 0;
+        const yaw = wake ? camYaw * (0.5 + 0.5 * k) : noticed ? camYaw
+                  : ease ? Math.sin(T * 0.5 + 1) * 0.12 : 0;
+        const rc = Math.cos(yaw), rs = Math.sin(yaw);
+        const rot = (u, v) => [u * rc + v * rs, -u * rs + v * rc];
+        const bronze = mix(base, 0.06), bronzeLo = mix(base, -0.3), bronzeHi = mix(base, 0.38);
+        const lift = k * 4;
+        // The stone plinth under him — the statue stands on something, or it floats. Each face
+        // gets its own tone (audit-all's sd >= 20 asks the silhouette for real contrast: a
+        // plinth painted one grey measured 19.1 and failed on both runs).
+        facesOf({ ...m, y: m.y, h: 36, w: m.w, d: m.d }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          const top = f.n[1] === 1;
+          Q(f.p, top ? "#9a968c" : f.n[1] === -1 ? "#4e4c47" : mix("#7d7a72", f.k - 0.5),
+            top ? lit * 1.12 : f.n[1] === -1 ? lit * 0.5 : lit * (0.62 + f.k * 0.5));
+        });
+        const py = m.y + 36;
+        // Haunch and chest: the seated body — the rear mass low and wide, the chest upright.
+        // The tone spread is deliberately wide: audit-all measures the silhouette's sd, and a
+        // body painted one bronze measured under 20 on both runs.
+        facesOf({ ...m, y: py, h: 34, w: 56, d: 44, z: m.z - 8 }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, f.n[1] === 1 ? mix(base, 0.3) : mix(base, f.k - 0.3),
+            f.n[1] === 1 ? lit * 1.1 : lit * (0.64 + f.k * 0.4));
+        });
+        facesOf({ ...m, y: py, h: 46 + lift, w: 34, d: 30, z: m.z + 10 }).forEach((f) => {
+          const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                       + f.n[2] * (C.z - f.p[0][2]);
+          if (toward <= 0) return;
+          Q(f.p, f.n[1] === 1 ? bronzeHi : f.n[2] === 1 ? mix(base, f.k + 0.14) : mix(base, f.k - 0.24),
+            f.n[1] === 1 ? lit * 1.14 : lit * (0.72 + f.k * 0.34));
+        });
+        // The two forelegs down the plinth's front edge, so the sit reads as a sit.
+        [[-11], [11]].forEach(([lu]) => {
+          Q([P(lu - 5, py, 24), P(lu + 5, py, 24), P(lu + 5, py + 40 + lift, 18), P(lu - 5, py + 40 + lift, 18)],
+            bronzeLo, lit * 0.88);
+          Q([P(lu - 5, py, 24), P(lu - 5, py, 16), P(lu - 5, py + 40 + lift, 12), P(lu - 5, py + 40 + lift, 18)],
+            bronzeLo, lit * 0.74);
+        });
+        // The head: broad Akita skull, muzzle forward, prick ears — rotating at the neck.
+        const hw = 15, hd = 14;
+        const hy0 = py + 44 + lift, hy1 = hy0 + 26;
+        const hv = 14;
+        const hp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, rv); };
+        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+          bronze, lit * 1.06);                          // the face
+        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw, hy1, hd), hp(-hw, hy1, -hd)],
+          bronzeLo, lit * 0.8);
+        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(hw, hy1, -hd)],
+          mix(base, -0.16), lit * 0.86);
+        Q([hp(-hw, hy1, -hd), hp(hw, hy1, -hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+          bronzeHi, lit * 1.14);
+        // The muzzle: a box off the face, with the mouth line under it.
+        Q([hp(-8, hy0 + 2, hd), hp(8, hy0 + 2, hd), hp(8, hy0 + 14, hd + 12), hp(-8, hy0 + 14, hd + 12)],
+          mix(base, 0.1), lit * 1.0);
+        Q([hp(-8, hy0 + 2, hd + 12), hp(8, hy0 + 2, hd + 12), hp(8, hy0 + 6, hd + 12), hp(-8, hy0 + 6, hd + 12)],
+          "#2a2118", 0.5);                              // the mouth
+        Q([hp(-3, hy0 + 9, hd + 12), hp(3, hy0 + 9, hd + 12), hp(3, hy0 + 13, hd + 12.5),
+           hp(-3, hy0 + 13, hd + 12.5)], "#17151a", 0.6); // the nose
+        // The eyes: dark slots that come up warm while he greets you.
+        [[-8], [8]].forEach(([eu]) => {
+          Q([hp(eu - 3, hy0 + 17, hd + 0.5), hp(eu + 3, hy0 + 17, hd + 0.5),
+             hp(eu + 3, hy0 + 21, hd + 0.5), hp(eu - 3, hy0 + 21, hd + 0.5)],
+            wake || noticed ? "#ffd9a0" : "#181410", (wake || noticed) ? 1.45 * (0.4 + 0.6 * k) : 0.32);
+        });
+        // The prick ears, tipping back a little while he greets.
+        const earBack = k * 4;
+        [[-10, -1], [10, 1]].forEach(([eu, s]) => {
+          const [ru, rv] = rot(eu, hd - 4);
+          Q([P(ru - 6, hy1 - 2, rv), P(ru + 6, hy1 - 2, rv),
+             P(ru + s * 2, hy1 + 13, rv - 3 - earBack), P(ru - s * 1, hy1 + 13, rv - 3 - earBack)],
+            bronzeLo, lit * 1.0);
+        });
+        // The tail: curled over the back — the Akita's signature — wagging at idle, properly
+        // wagging through the greeting. The curl is a four-segment arc whose end swings.
+        const wagRate = wake ? 9.5 : noticed ? 6 : 1.1;
+        const wagAmp = wake ? 0.55 * k : noticed ? 0.3 : (ease ? 0.12 : 0);
+        const wag = Math.sin(T * wagRate) * wagAmp + (wake ? k * 0.15 : 0);
+        for (let s = 0; s < 4; s++) {
+          const t0 = s / 4, t1 = (s + 1) / 4;
+          const uu0 = Math.sin(wag * (t0 + 0.3)) * 20 * (0.5 + t0);
+          const uu1 = Math.sin(wag * (t1 + 0.3)) * 20 * (0.5 + t1);
+          const vv0 = -20 + Math.sin(t0 * 2.4) * 9;
+          const vv1 = -20 + Math.sin(t1 * 2.4) * 9;
+          const y0 = py + 30 + t0 * 30, y1 = py + 30 + t1 * 30;
+          Q([P(uu0 - 7, y0, vv0), P(uu0 + 7, y0, vv0),
+             P(uu1 + 6, y1, vv1 - 3), P(uu1 - 6, y1, vv1 - 3)],
+            mix(base, -0.1 + s * 0.09), lit * (0.82 + s * 0.1));
+        }
+      } else if (shape === "crow") {
+        /* Round 87: the crow on the bin (站主 2026-12-24, option A). Art direction, labelled:
+           Tokyo's crows are common knowledge and the record's hint claims no particular bird.
+           A crow's whole language is in three moves — the head bob, the alert snap to whoever
+           came near, and the short loud flight — so that is the character: idle bobbing on the
+           frame clock (ease-gated), a head that snaps to the visitor in reach, and a press
+           that sends it one low circle over the park's edge with a caw, back on the lid by
+           the row's end. The wings are two quads whose outer edges rotate about the body's
+           long axis; the beak is two quads that part for the caw. ry 0: v is +x, east,
+           the way the crow faces — out from the park's edge over the pavement. */
+        const P = (u, y, v) => [m.x + v, y, m.z + u];
+        const Q = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
+          if (q) { q.lit = l; drawn.push(q); } };
+        const dAt = m.el && m.el.__demoAt;
+        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+        const wake = dt >= 0 && dt < 4.5;
+        // Flight: spring off at 0.4 s, one circle out and back, landed by 4.0 s.
+        const fly = wake && dt > 0.4 && dt < 4.0;
+        const p = fly ? (dt - 0.4) / 3.6 : 0;
+        const airY = fly ? Math.sin(Math.PI * p) * 74 : 0;
+        const airV = fly ? Math.sin(Math.PI * p) * 110 : 0;
+        const airU = fly ? Math.sin(2 * Math.PI * p) * 56 : 0;
+        const crouch = wake && dt <= 0.4 ? 1 - dt / 0.4 : 0;
+        const noted = ease && m.el && m.el.classList.contains("is-reach");
+        const bob = ease && !fly ? Math.max(0, Math.sin(T * 2.3)) ** 3 * 2.4 : 0;
+        const snap = (noted || wake) && !fly
+          ? Math.max(-1.0, Math.min(1.0, Math.atan2(C.z - m.z, C.x - m.x || 1e-6))) : 0;
+        const yaw = wake && fly ? 0 : snap || (ease ? Math.sin(T * 0.45) * 0.2 : 0);
+        const rc = Math.cos(yaw), rs = Math.sin(yaw);
+        const rot = (u, v) => [u * rc + v * rs, -u * rs + v * rc];
+        const y0 = m.y + airY - crouch * 3;
+        const feather = mix(base, 0.1), featherHi = "#2e3542", featherLo = "#14161c";
+        const caw = fly && p > 0.42 && p < 0.6 ? 1 : 0;
+        // Legs: two thin strokes down to the lid, stretching a little as it leaves.
+        [[-4], [4]].forEach(([lu]) => {
+          Q([P(lu - 1.2, m.y, 1), P(lu + 1.2, m.y, 1),
+             P(lu + 1.2, y0 + 9, airV * 0.4 + 1), P(lu - 1.2, y0 + 9, airV * 0.4 + 1)],
+            "#3a3a40", lit * 0.8);
+        });
+        // The body: side faces and the back's sheen — a perched crow is an oval with a rake.
+        const bw = 9, bl = 13;                          // half-width across, length fore-aft
+        const bodyY0 = y0 + 8, bodyY1 = bodyY0 + 13;
+        const bp = (u, y, v) => { const [ru, rv] = rot(u, v); return P(ru, y, airV + rv + bob * 0.2); };
+        Q([bp(-bw, bodyY0, -bl), bp(-bw, bodyY0, bl), bp(-bw, bodyY1, bl), bp(-bw, bodyY1, -bl)],
+          featherLo, lit * 0.72);                        // the far side
+        Q([bp(bw, bodyY0, -bl), bp(bw, bodyY0, bl), bp(bw, bodyY1, bl), bp(bw, bodyY1, -bl)],
+          feather, lit * 0.94);                          // the near side
+        Q([bp(-bw, bodyY1, -bl), bp(bw, bodyY1, -bl), bp(bw, bodyY1, bl), bp(-bw, bodyY1, bl)],
+          featherHi, lit * 1.12);                        // the back, blue in the lamplight
+        // The wings: outer edges that lift with the flight's flap and settle at rest.
+        const flap = fly ? Math.sin(dt * 17) * 0.85 : (noted && ease ? Math.sin(T * 3) * 0.1 : 0);
+        [[-1], [1]].forEach(([s]) => {
+          const out = bw + 10, liftW = Math.sin(flap) * (out - bw) * (s > 0 ? 1 : 1);
+          const tipY = bodyY1 - 2 + Math.abs(liftW) * 0.9;
+          Q([bp(s * bw, bodyY1 - 3, -bl + 3), bp(s * bw, bodyY1 - 3, bl - 2),
+             bp(s * out, tipY, bl - 6 + airU * 0.02), bp(s * out, tipY - 4, -bl + 1)],
+            s > 0 ? featherHi : feather, lit * (s > 0 ? 1.04 : 0.8));
+        });
+        // The tail: a rake behind, lifting a little off the lid.
+        Q([bp(-6, bodyY0 + 3, -bl), bp(6, bodyY0 + 3, -bl),
+           bp(5, bodyY0 + 1 + (fly ? 8 : 0), -bl - 15), bp(-5, bodyY0 + 1 + (fly ? 8 : 0), -bl - 15)],
+          featherLo, lit * 0.76);
+        // The head: bobbing at rest, snapping round to whoever is near, and the beak that
+        // parts for the caw — two quads opening on the flight's middle.
+        const hw2 = 6.5, hh = 8;
+        const headY = bodyY1 - 1 + bob;
+        const hv = bl - 2 + bob * 0.3;
+        const hpp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, airV + rv); };
+        Q([hpp(-hw2, headY, hw2), hpp(hw2, headY, hw2), hpp(hw2, headY + hh, hw2),
+           hpp(-hw2, headY + hh, hw2)], feather, lit * 1.0);            // the face
+        Q([hpp(-hw2, headY, -hw2), hpp(-hw2, headY, hw2), hpp(-hw2, headY + hh, hw2),
+           hpp(-hw2, headY + hh, -hw2)], featherLo, lit * 0.74);        // the cheek
+        Q([hpp(-hw2, headY + hh, -hw2), hpp(hw2, headY + hh, -hw2), hpp(hw2, headY + hh, hw2),
+           hpp(-hw2, headY + hh, hw2)], featherHi, lit * 1.1);          // the crown
+        // The eye: one lit dot on the near cheek.
+        Q([hpp(1.5, headY + 4.5, hw2 + 0.3), hpp(4.5, headY + 4.5, hw2 + 0.3),
+           hpp(4.5, headY + 7, hw2 + 0.3), hpp(1.5, headY + 7, hw2 + 0.3)],
+          (noted || wake) ? "#ffd9a0" : "#0c0d10", (noted || wake) ? 1.4 : 0.5);
+        // The beak: upper and lower mandibles that part for the caw.
+        const gape = caw ? 5 : 0;
+        Q([hpp(-3, headY + 5.5, hw2), hpp(3, headY + 5.5, hw2),
+           hpp(1.5, headY + 6.5, hw2 + 11), hpp(-1.5, headY + 6.5, hw2 + 11)],
+          "#3a3a40", lit * 0.9);
+        Q([hpp(-2.5, headY + 4 - gape, hw2), hpp(2.5, headY + 4 - gape, hw2),
+           hpp(1.2, headY + 5 - gape * 1.6, hw2 + 9), hpp(-1.2, headY + 5 - gape * 1.6, hw2 + 9)],
+          "#2c2c33", lit * 0.8);
       } else {
         /* A card can wear a tile. The bluff under the Fallsview deck is rock: as a flat card it was
            a featureless grey slab across half a frame, and the tile is the whole difference between

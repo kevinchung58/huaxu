@@ -526,7 +526,47 @@ DISTRICTS = [
         "sight_note": (" At its far end the street opens onto the plaza under Hozomon, its great lantern "
                        "lit, with the five-storey pagoda over the west row; behind you is Kaminarimon "
                        "and its lantern."),
-        "objects": NAKAMISE_BAYS + NAKAMISE_DRESSING,
+        # Round 87: the street's characters (站主 2026-12-24 「NPC功能」, grilled — option A,
+        # non-human roles, the no-people rule intact). Two registers, kept apart on purpose:
+        # the guardian pair is a cultural fact (a Japanese temple's hall is guarded by a pair of
+        # stone guardians, and the open/closed 阿吽 mouths are the pair's own convention) whose
+        # PLACEMENT at this plaza's edge is drawn art direction -- no particular statue at this
+        # address is claimed, and the hints say so; the cat is drawn set dressing of the kind a
+        # shut Japanese shopping street is made of (the same authorisation the caveats give the
+        # goldfish basin and the mask line), with no particular cat claimed. Sizes are screen
+        # presence, per lane-prop 1; record z goes through Z_SCALE like every other object.
+        # Each is a three-layer character: idle breath/tail on the frame clock (skipped under
+        # prefers-reduced-motion, so a still picture stays still), a head that turns to the
+        # visitor while it is the pool's reach answer, and a press that wakes it for the DEMOS
+        # envelope (the press's own clock, which the demos gate runs under reduced motion).
+        "objects": NAKAMISE_BAYS + NAKAMISE_DRESSING + [
+            # The pair at the plaza's edge, flanking the path out to Hozomon: x +-240 leaves a
+            # 404 cm passage between them and 153 cm to each wall -- verify-body's 60 cm rule
+            # with room to spare -- and from the plaza stop (z 1103, yaw -4) they sit at a
+            # bearing of +-15.6 deg, inside the 34.4 deg half-frame, framing the gate.
+            {"id": "komainu-a", "kind": "komainu", "x": -240, "z": 1400, "y": 0, "ry": 0,
+             "w": 76, "h": 118, "d": 62, "demo": "komainu",
+             "title": "The open-mouthed guardian",
+             "hint": "A guardian of the kind that stands before a Japanese temple's hall, "
+                     "drawn at the plaza's edge: the open-mouthed one of the pair, seated on "
+                     "its stone plinth. No particular statue is claimed for this address. "
+                     "Press to wake it."},
+            {"id": "komainu-b", "kind": "komainu", "x": 240, "z": 1400, "y": 0, "ry": 0,
+             "w": 76, "h": 118, "d": 62, "demo": "komainu",
+             "title": "The closed-mouth guardian",
+             "hint": "Its pair across the path: the closed mouth of the two, so the pair "
+                     "breathes one breath between them. Drawn as set dressing at the plaza's "
+                     "edge; no particular statue is claimed. Press to wake it."},
+            # The night cat: on the delivery stack (crate 1 + crate 2 put the top at y 92) at
+            # the west pier, inside the vending machine's own glow. solid: False on purpose --
+            # the crates already hold that footprint, and pushAt does not look at height.
+            {"id": "cat-nakamise", "kind": "cat", "x": -429, "z": 248.97, "y": 92, "ry": 90,
+             "w": 50, "h": 44, "d": 30, "demo": "cat", "solid": False,
+             "title": "A cat on the delivery",
+             "hint": "A street cat asleep on the evening's crates, in the light of the machine "
+                     "that never closes. Drawn as set dressing -- no particular cat is claimed "
+                     "for this street. Press to wake it."},
+        ],
         # Light: a strip light under every bay's eave, and the white globes that stand on the fascias
         # (the night photographs), at the ends of each run. Depths are record centimetres.
         "lamps": NAKAMISE_LAMPS,
@@ -698,7 +738,10 @@ DISTRICTS = [
                   "address. The street's furniture — the machine, the crates, the postbox, the mirror, "
                   "the benches and the rest — is dressing drawn at the sizes the object table "
                   "commits: it says what a Tokyo shopping street is made of, and nothing about a "
-                  "particular shop, a maker or a price.",
+                  "particular shop, a maker or a price. The two guardians at the plaza's edge and "
+                  "the cat on the crates are drawn characters, added at the owner's asking "
+                  "(2026-12-24): a temple's guardian pair and a street cat are the kind of thing "
+                  "these places are made of, and no particular statue, cat or address is claimed.",
     },
     {
         # Moji Port in a model hall (round 32: laid out from the map; round 36: the models taken
@@ -3141,6 +3184,26 @@ DISTRICTS = [
              "w": 104, "h": 50, "d": 46,
              "title": "The planter across the pavement",
              "hint": "Its pair on the east side, between the frontage and the kerb."},
+            # Round 87: the corner's own character (站主 2026-12-24 「NPC功能」, option A --
+            # non-human, the no-people rule intact). This one is history, not dressing: the
+            # sitting bronze dog outside Shibuya Station's entrance. Sources read 2026-12-24 --
+            # en.wikipedia.org/wiki/Hachikō (the sitting pose was the one chosen; the bronze
+            # was unveiled at the station on 1934-04-21; the original was recycled in 1944 and
+            # the statue that stands now was raised after the war; the exit beside it is
+            # Hachikō-guchi and the spot is Tokyo's meeting place) and nippon.com/jg00137
+            # (the dog waited for Professor Ueno from 1925; he died 1935-03-08). Sited at
+            # x 372 in front of the glazed frontage (415..455): from stop 1 (z 250, yaw 90) the
+            # bearing is 85.6 deg, 4.4 deg off the stop's own heading, so it is the frame's
+            # foreground subject at 373 cm -- inside the picture, past arm's length, so the
+            # manifest row walks the last segment. The west passage beside it stays 773 cm.
+            # Sizes are screen presence (lane-prop 1): a seated dog reads at w 70 x h 115
+            # with its plinth, not at the pedestal figures of the originals.
+            {"id": "dog-sx", "kind": "dog", "x": 372, "z": 260, "y": 0, "ry": -90,
+             "w": 70, "h": 115, "d": 60, "demo": "hachiko",
+             "title": "The bronze dog at the entrance",
+             "hint": "Hachikō, the Akita who came to this station every day and waited: cast "
+                     "as a sitting bronze at the station entrance in 1934, and the statue "
+                     "made this corner Tokyo's meeting place. Press and his tail answers."},
         ],
         # Light: the frontage and the machine carry their own; these two wash the wall and the
         # walk the way a corner's fittings do. Depths are record centimetres.
@@ -3236,7 +3299,9 @@ DISTRICTS = [
                   "the kerb and the tactile strip are drawn; so are the blocks beyond, at "
                   "window rhythms rather than at any surveyed facade. No screen, shutter, "
                   "fascia or signal carries lettering; no figure of a person stands on the "
-                  "crossing or in it; nothing here says the owner was in this place. What the "
+                  "crossing or in it; the bronze dog at the entrance is Hachikō's statue, "
+                  "drawn from its public history, and the pigeons that lift at the green are "
+                  "drawn birds; nothing here says the owner was in this place. What the "
                   "corner is made of -- the crossing, the station frontage, the signals that "
                   "hold it -- is public knowledge and is drawn from it; every particular shop, "
                   "maker, price or schedule is not claimed.",
@@ -3335,6 +3400,20 @@ DISTRICTS = [
             {"id": "bin-tt", "kind": "bin", "x": -330, "z": 570, "y": 0, "ry": 0,
              "title": "The bin at the corner",
              "hint": "68 cm of bin at the far corner, where the park path meets the pavement."},
+            # Round 87: the park's own character (站主 2026-12-24 「NPC功能」, option A --
+            # non-human, the no-people rule intact). Art direction, honestly labelled: Tokyo's
+            # crows are common knowledge and a crow on a park bin is the kind of thing Shiba's
+            # edge holds after dark -- no particular bird is claimed for this park, and the
+            # hint says so. Sited on the bin's lid (y 86) at x -330: from stop 2 (z 430, yaw
+            # -73) the bearing is -39.2 deg, 33.8 deg off the heading and inside the frame's
+            # right edge at 524 cm; from stop 0 it sits 12.6 deg left of centre, far but
+            # present. The bin already holds the footprint, so solid is False on the bird.
+            {"id": "crow-tt", "kind": "crow", "x": -330, "z": 570, "y": 86, "ry": 0,
+             "w": 36, "h": 34, "d": 26, "demo": "crow", "solid": False,
+             "title": "A crow on the bin",
+             "hint": "A crow on the lid at the park's edge -- Tokyo's own night shift, drawn "
+                     "as set dressing; no particular bird is claimed for this park. Press and "
+                     "it takes its turn over the plaza."},
             {"id": "bollard-tt-a", "kind": "bollard", "x": 100, "z": 570, "y": 0, "ry": 0,
              "title": "A bollard at the plaza edge",
              "hint": "One of two holding the pavement back from the park's own ground."},
@@ -3424,7 +3503,8 @@ DISTRICTS = [
                   "are the tower's own international orange and white; every height the record "
                   "does not name is drawn, and the plaza's ground and the blocks around it are "
                   "drawn rather than surveyed. No fascia, door, screen or machine carries "
-                  "lettering; no figure of a person stands on the pavement; nothing here says "
+                  "lettering; no figure of a person stands on the pavement; the crow on the "
+                  "bin at the park's edge is a drawn bird; nothing here says "
                   "the owner was in this place. What the tower is made of is public knowledge "
                   "and is drawn from it; no shop, maker, price or schedule at its foot is "
                   "claimed.",

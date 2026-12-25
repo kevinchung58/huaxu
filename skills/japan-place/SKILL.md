@@ -133,7 +133,13 @@ This is where the reference pack is most dangerous, and why it is a reference an
 - **No people, and no figures of people.** Not in the rooms, not in a poster, not on an ema, not
   as a silhouette in a window. What says the street is in use is what has been parked, hung out,
   stacked or left behind. A stone guardian animal is a place's object rather than a person, but the
-  line is the owner's to draw — when in doubt, leave it out and ask.
+  line is the owner's to draw — when in doubt, leave it out and ask. **The line is drawn**
+  (owner, 2026-12-24, 「NPC功能」 grilled to option A): non-human characters are welcome — a
+  temple's guardian pair, a street cat, the station's bronze dog, a park crow — built as pressable
+  props with the three-layer treatment in `lane-prop` §4b. Humans remain out, in every form. A
+  character claims no particular creature at a particular address unless its hint carries sourced
+  history (Hachikō's does: the record's comment carries the source URL), and the room's caveat
+  names the characters it gained, in the same commit.
 - **No venue, no date, no price, no claim of attendance** — including in a `hint`, a `say` line or
   a caption. Drawn set dressing is authorised art direction and says so in its own hint; a caption
   never does.
