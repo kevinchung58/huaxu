@@ -3123,7 +3123,7 @@ DISTRICTS = [
             # The station frontage on the east wall: hugging the wall (`awn` is the canvas over
             # the walk), glazed, lit behind the glass after dark. Its drawn door bay is part of
             # the unit; the entrance the visitor uses is the door prop in the gap beside it.
-            {"id": "front-sx", "kind": "front", "x": 455, "z": 150, "y": 0, "ry": -90,
+            {"id": "front-sx", "kind": "front", "x": 428, "z": 150, "y": 0, "ry": -90,
              "w": 460, "h": 440, "d": 40, "awn": "#39435a", "liton": 0.76,
              "glow": [{"out": 40, "r": 240, "k": 0.36, "dy": 300,
                        "tint": "rgba(214,230,244,0.30)", "spill": 1.3}],
@@ -3133,22 +3133,22 @@ DISTRICTS = [
                      "like after the shutters of the shops beside it are down."},
             # Two big screens over the frontage, dark. A screen that could show a word would show
             # a word: they are lit panels by night and blank by rule.
-            {"id": "screen-sx-a", "demo": "screens", "kind": "sign", "x": 432, "z": 110, "y": 250, "ry": -90,
-             "w": 260, "h": 170, "d": 16, "liton": 0.8,
+            {"id": "screen-sx-a", "demo": "screens", "kind": "sign", "x": 408, "z": 110, "y": 250, "ry": -90,
+             "w": 260, "h": 170, "d": 16, "liton": 0.96,
              "glow": [{"r": 150, "k": 0.2, "dy": 90, "out": 20,
                        "tint": "rgba(180,204,236,0.24)"}],
              "title": "A dark screen over the frontage",
              "hint": "One of the big panels over the station's front, switched off at this hour. "
                      "It carries no picture because a panel here may not carry a word, an "
                      "advertisement or a face."},
-            {"id": "screen-sx-b", "demo": "screens", "kind": "sign", "x": 432, "z": 320, "y": 250, "ry": -90,
-             "w": 180, "h": 150, "d": 16, "liton": 0.82,
+            {"id": "screen-sx-b", "demo": "screens", "kind": "sign", "x": 408, "z": 320, "y": 250, "ry": -90,
+             "w": 180, "h": 150, "d": 16, "liton": 0.97,
              "title": "The second screen, dark",
              "hint": "Its pair further along the fascia, also off. The rhythm of the panels is "
                      "what the frontage is known by; the content of them is not this room's to "
                      "invent."},
             # The entrance: a door with states, the room's `use` loop.
-            {"id": "door-sx", "kind": "door", "x": 455, "z": 478, "y": 0, "ry": -90,
+            {"id": "door-sx", "kind": "door", "x": 428, "z": 478, "y": 0, "ry": -90,
              "w": 180, "h": 230, "d": 16, "leaf": "#3d4a63", "liton": 0.74,
              "title": "The doors into the concourse",
              "hint": "The station's doors on the pavement side, shut at this hour with the "
@@ -3168,13 +3168,13 @@ DISTRICTS = [
              "hint": "The white machine at the end of the frontage, its own light the coldest on "
                      "the corner. It vends what any such machine vends; no brand stands on it."},
             # The west side: two shuttered bays, quiet scenery at the sizes the object table gives.
-            {"id": "shopbay-sx-a", "kind": "shopbay", "x": -380, "z": 150, "y": 0, "ry": 90,
+            {"id": "shopbay-sx-a", "kind": "shopbay", "x": -348, "z": 150, "y": 0, "ry": 90, "post": "#66738a",
              "w": 300, "h": 430, "d": 150,
              "title": "A shuttered bay",
              "hint": "The roll shutter down and painted, the way the shops beside a station keep "
                      "their fronts at this hour. 4.7 m of bay at the object table's depth, blank "
                      "by rule."},
-            {"id": "shopbay-sx-b", "kind": "shopbay", "x": -380, "z": 450, "y": 0, "ry": 90,
+            {"id": "shopbay-sx-b", "kind": "shopbay", "x": -348, "z": 450, "y": 0, "ry": 90, "post": "#66738a",
              "w": 260, "h": 430, "d": 150,
              "title": "The next shuttered bay",
              "hint": "Its pair down the pavement, the fascia over both running at one height so "
@@ -3232,6 +3232,8 @@ DISTRICTS = [
             # with its plinth, not at the pedestal figures of the originals.
             {"id": "dog-sx", "kind": "dog", "x": 372, "z": 260, "y": 0, "ry": -90,
              "w": 70, "h": 115, "d": 60, "demo": "hachiko",
+             "glow": [{"out": 30, "r": 170, "k": 0.32, "dy": 130,
+                       "tint": "rgba(224,232,246,0.28)", "spill": 1}],
              "title": "The bronze dog at the entrance",
              "hint": "Hachikō, the Akita who came to this station every day and waited: cast "
                      "as a sitting bronze at the station entrance in 1934, and the statue "
@@ -3282,8 +3284,8 @@ DISTRICTS = [
             # A nearer row of rooftops flanking the crossing's mouth: silhouette at the height a
             # lane sees roofs, so the aperture opens onto depth before it opens onto the blocks.
             "roofs": [
-                {"x": -760, "z": 3050, "w": 760, "h": 760, "tone": 0.5},
-                {"x": 780, "z": 3200, "w": 820, "h": 880, "tone": 0.36},
+                {"x": -760, "z": 3050, "w": 760, "h": 760, "tone": 0.5, "win": 0.18},
+                {"x": 780, "z": 3200, "w": 820, "h": 880, "tone": 0.36, "win": 0.14},
             ],
         },
         # No wall frames: the plates this space was opened from hang on Nakamise's wall, and a
@@ -3313,10 +3315,10 @@ DISTRICTS = [
             # Four stops: the corner itself, the frontage, the shutters opposite, and the kerb
             # where the signal stands. Each view is authored -- the crossing and the city fill
             # stops 0 and 3, the walls fill 1 and 2.
-            {"z": 60, "yaw": 0, "pitch": -3, "label": "the corner, the crossing past the kerb"},
-            {"z": 250, "yaw": 90, "pitch": -15, "label": "the station frontage and its dark screen"},
-            {"z": 470, "yaw": -90, "pitch": -2, "label": "the shuttered bays across the pavement"},
-            {"z": 640, "yaw": -85, "pitch": -4, "label": "the signal at the kerb, the crossing beyond"},
+            {"z": 60, "yaw": 0, "pitch": 4, "label": "the corner, the crossing past the kerb"},
+            {"z": 195, "yaw": 90, "pitch": -4, "label": "the station frontage and its dark screen"},
+            {"x": 200, "z": 415, "yaw": -90, "pitch": 3, "label": "a shuttered bay across the pavement"},
+            {"x": 150, "z": 560, "yaw": -54, "pitch": -7, "label": "the signal at the kerb, the crossing beyond"},
         ],
         # The way back: the same plate that opened this room, at Nakamise's west row.
         "exit": {"id": "door-back-sx", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,

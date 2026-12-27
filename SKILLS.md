@@ -109,6 +109,13 @@ three options generated from the current context — instead of declaring done s
 the loop decides the work inside a round; this skill hands the choice of the next round back at
 the seam, every time, without exception.
 
+`environment-loop` owns completeness: the census-and-fix loop that takes every environment
+from "gates green" to "every stop frames its named subject, every protagonist pressable or
+refused on the record, day and night read". It classifies defects into seven classes
+(wrong-subject stop, occluded subject, flat subject, idle protagonist, text-only loop,
+dead night, broken route), queues them in `TODO.md` §3 with pinned evidence, and repeats
+until the queue is empty or owner-blocked (owner ruling, 2026-12-27, Shibuya first).
+
 ---
 
 ## 1. Grill first, build second

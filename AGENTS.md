@@ -241,6 +241,9 @@ the skill in `skills/` wins over any third-party process skill (see "Process ski
    prioritized open work with observable acceptance (before/active/settled/replay frames at full
    size, mouse + touch, normal + reduced motion). If the real place offers no fourth loop, the
    honest task is to deepen the three that exist (readability, route, rhythm), not to fabricate one.
+   Completeness across pages is owned by `skills/environment-loop/SKILL.md`: its census
+   (GRID stop census + idle-protagonist scan) feeds this queue, and a page leaves the queue
+   only when every stop frames its labelled subject at day and at night.
 4. **Act — build in one pass, verify in one pass** (`SKILLS.md` §7). Author everything first
    (record in `gen/districts.py` / `gen/world.py`, renderer in `js/site.js` / `js/scene3d.js`,
    generator in `_gen_html.py` + `gen/`), then run one verification batch (syntax, regenerate +

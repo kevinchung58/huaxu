@@ -19,13 +19,13 @@
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
-  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 31 個（`verify-skills` 155/155）。
+  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 31 個（`verify-skills` 160/160）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
 - **規模**：頁面程式 4 支共 11,171 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,645 行仍是
   一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
-  `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
+  `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 32 個目錄（32 個註冊）、
   tracked 420 支、23 頁共 936 KB。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
@@ -96,7 +96,7 @@ node .verify/verify-exit.mjs                   # 93/93（每一種進去都有�
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
 node .verify/verify-body.mjs                   # 99/99
 node .verify/verify-story.mjs                  # 27/27
-node .verify/verify-skills.mjs                 # 155/155（31 個 skill 都註冊、都有路由）
+node .verify/verify-skills.mjs                 # 160/160（32 個 skill 都註冊、都有路由）
 node .verify/verify-gen.mjs                    # 7/7（無孤兒模組、名字不重複、閘門讀得到全部、
                                                #    每頁釘的 ?v= 等於磁碟上 assets 的 sha1、冪等）
 node_modules/.bin/impeccable detect --json .   # []
@@ -246,6 +246,25 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 **規則**：每條都要有「全尺寸影格（`?render=full`）＋ `_what.mjs` 釘到的物件名」才算完成；改完在下一輪所有 58 站重拍
 （`for p in ...; do FILE=$p.html OUT=.preview/sheet/$p sh bin/gate node .verify/_stopsheet.mjs; done`），並跑
 `verify-three`（14,924 世界三角形不變）、`shader-lits`、`node --test`、`verify-look`、`verify-water`、`audit-all STRICT`。
+
+### E — environment-loop 全環境普查（2026-12-27 起，站主：「澀谷根本沒有完整，很多都沒完整」）
+
+新 skill `skills/environment-loop/SKILL.md`：閘門全綠不等於環境完整——每停要框住標籤主體、主角要能按
+（或拒絕理由入檔附量測）、日夜都要讀得出來。普查法：`_stopsheet GRID=1` 全站停點 census（ray 分類：
+wall/prop/far/sky）＋全尺寸幀判讀＋物件釘選（`_what`——注意：merged lane mesh 以材質類命名，prop 針
+要靠距離＋幾何反推；`_ray` 的 YAW 預設 -90，須傳停點自己的 yaw）。E1 是第一個深水頁（澀谷，站主點名）；
+其餘頁先以 census 幀分類入隊，逐頁深挖（`verify-play` 主角閒置掃描未跑，屬 E8）。
+
+| # | 症狀（影格） | 病因（量具說的） | 狀態 |
+|---|---|---|---|
+| E1 | 澀谷四停：01「站前與暗屏」是牆＋米色亮板＋黑色遮陽條；02「對面捲簾」192/192 是牆；03 信號在畫面頂緣、斑馬線像白色木板；00 斑馬線只剩細帶（`.preview/sheet8/`） | ①shopbay 刃面在 x=-454，被巷牆面（-425）埋住 17 cm；②frontage 玻璃在 452，被東牆面（432）埋住 20 cm（牆面非 record 的 ±450，GRID 中心射線 447·cos15° 與 426·cos3° 實測）；③signboard 以 `NL·0.82` 混向暖米 `#ffe0a8`，與 record「暗屏／關閉」自相矛盾（`liton` 0.8 在持有夜 0.92 已全亮）；④停點 pitch 負值＝向上看，01 的 -15 把遮陽篷切成畫面中央黑條；⑤停點 z 為 record×2.9 的 walk 空間，兩 bay 間隙在視覺上是 5.9 m 寬的空牆；⑥roofs 是無窗死黑板（tone×#1d2740）、斜紋是孤立方塊 | ✅ 已收（sheet11/12：frontage 455→428、screens/door 跟進 408/428、shopbay -380→-348；screens `liton` 0.96/0.97 在持有夜維持暗 slate（demo 光帶由 `scrK` 驅動不受影響）；`post` 成為 record 欄位（render.py `extra_attr`＋site.js meta 映射）給澀谷 bay 鋼柱，取代中山的朱柱；停點重框（00 pitch 4、01 z195/pitch -4、02 x200/z415 單 bay 正面、03 x150/z560/yaw -54）；roofs 加 `win` 窗（builder 分支，舊 record 字節不變）；斜紋改沿對角線的虛線帶；信號燈 lit 1.55→1.9；犬加 frontage 色溫柔光 wash。GRID：01 nearProp 29→59、02 0→69（舊雙 bay 框）/單 bay 40、03 far 8→52。demos signal/screens/dog GREEN，shapes 314，tests 195/0/1） |
+| E2 | 澀谷 v2 毛邊：犬頭方盒＋錐耳，暗處讀成機器貓（sheet12-01 左下）；stop00 bay-a 上方懸空黑碎片；fascia 朱紅飾線仍是中山語彙；01 號北柱大塊黑面 | 犬 builder 頭部全是軸向盒（`hp()` 四面＋方 muzzle），無收分；黑碎片未釘（疑似 bay-a eave/roof edge quad 或 wire，待 `_hide`）；fascia 飾線 `#a8352a` 寫死在 shopbay builder（柱已有 `post` override，飾線可比照加 `trim`） | ⏳ 待做 |
+| E3 | journey-00「電梯停靠層」：lift 在畫面左緣被裁（bar 已是「TRY · The lift down」），主體是長隧道 | 停點 yaw -4 正對隧道；lift 門在左側（GRID centre=tunnelc@773 WALL、nearWall 184/192） | ⏳ 停點轉向把 lift 框入（`_aim` bearing 實測） |
+| E4 | toronto-01 湖桌：水面中央一張旋轉白紙片；小島樹是綠色糖豆（census1/rooms-toronto-01） | 白片未釘（疑似 lake gloss/spec 的亮面 quad 在此角度成不透明白——A8/A10 的 toronto-01 一直未量，併此） | ⏳ 待做（釘物件再修） |
+| E5 | street-01 Toronto door 葉面兩塊深色三角階梯汙跡；niagara-01 door 玻璃矩形下緣階梯鋸齒 | door builder 玻璃 quad 在掠射角的 painter 排序/抗鋸齒（`_what` 只能報 merged mesh 名，需以距離＋`_hide` 分段釘） | ⏳ 待做 |
+| E6 | cntower-01「東南窗牆」：玻璃外是近乎空的深藍（白天 census），只有一列遠處亮點；04 號上半天空全空（A7 家族） | 遠景城市在日間的 tone/win 與天空漸層——窗牆本身已框住 | ⏳ 待做（夜間幀併看） |
+| E7 | 所有巷牆的 plaster 橫帶在夜間讀成浪板（澀谷雙牆、street-01 磚/灰交界） | `PATS.plaster` 的橫向課程帶對比過強且全域共用；改法須全站幀評估（軟化帶對比 vs 逐頁牆 pattern） | ⏳ 待評估 |
+| E8 | 普查未完：goat/fukuoka/tokyo-tower/yufuin/nakasu 的 GRID census 在 commit 時仍在背景跑（幀在 `.preview/census1/`，log 在 process `all-page-grid-census-400dc0b5`）；夜間幀（day 頁）與主角閒置掃描（record scan）未做 | environment-loop step 1 剩餘部分 | ⏳ 續跑：讀完五頁幀分類入 E 表、補夜間幀、跑 protagonist scan |
 
 ### T1 — Moji Blue Wing 的 active frame ✅ 已收（2026-12-13）
 
@@ -739,7 +758,7 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 （2026-12-13 `wc`／`ls | wc -l`）tracked **392** 支：`js/vendor/three-0.186.1/` 釘住的 Three.js、
 產生器 7,828 行、`css/site.css` 106,619 B／3,123 行。頁面程式四支共 12,767 行
 （`js/site.js` 634,644 B／9,668 行，仍是一個 closure）、`js/scene3d.js` 2,173 行。
-`.verify` 115 支（閘門 37、量具 65）、`skills/` 31 個目錄（30 註冊）。
+`.verify` 115 支（閘門 37、量具 65）、`skills/` 32 個目錄（32 註冊）。
 `image-search/`（3 張 CN Tower 參考照，**來源未追溯 → 永不入庫**）只留在磁碟。
 
 ### 5.8 每一顆 prop 的形（`audit-all.mjs`，八頁）

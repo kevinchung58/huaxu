@@ -1519,7 +1519,7 @@
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
-    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null,
+    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null, post: el.dataset.post || null,
     towers: jsonData(el.dataset.towers), leaves: parseFloat(el.dataset.leaves) || 0,
     // Round 36/39: context-block outlines on the port table, and the tower's local metre footprint.
     blocks: jsonData(el.dataset.blocks), footprint: jsonData(el.dataset.footprint),
@@ -3465,15 +3465,20 @@
       }
       if (cross.diagonals) {
         // The scramble's own gesture: bands running along the crossing as well as across it, so the
-        // ground reads as somewhere people converge from every corner, not a single zebra.
+        // ground reads as somewhere people converge from every corner, not a single zebra. The
+        // diagonal bands are dashes along the corner-to-corner line, elongated and gapped the way
+        // worn paint is: square patches read as floating slabs at a grazing angle (sheet8 stop03).
+        const cdx = cross.x1 - cross.x0, cdz = cross.z1 - cross.z0;
+        const cdl = Math.hypot(cdx, cdz), ux = cdx / cdl, uz = cdz / cdl, px2 = -uz, pz2 = ux;
+        const hl = (cdl / n) * 0.31, hw2 = cross.width / 2;
         for (let i = 0; i < n; i++) {
           const t = (i + 0.5) / n;
-          const cx = cross.x0 + span * t;
-          const cz = cross.z0 + (cross.z1 - cross.z0) * t;
-          const q = add(C, [[cx - cross.width / 2, cross.y + 1, cz - cross.width / 2],
-                            [cx + cross.width / 2, cross.y + 1, cz - cross.width / 2],
-                            [cx + cross.width / 2, cross.y + 1, cz + cross.width / 2],
-                            [cx - cross.width / 2, cross.y + 1, cz + cross.width / 2]],
+          const cx = cross.x0 + cdx * t;
+          const cz = cross.z0 + cdz * t;
+          const q = add(C, [[cx - ux * hl - px2 * hw2, cross.y + 1, cz - uz * hl - pz2 * hw2],
+                            [cx + ux * hl - px2 * hw2, cross.y + 1, cz + uz * hl - pz2 * hw2],
+                            [cx + ux * hl + px2 * hw2, cross.y + 1, cz + uz * hl + pz2 * hw2],
+                            [cx - ux * hl + px2 * hw2, cross.y + 1, cz - uz * hl + pz2 * hw2]],
                         ZERO8, "flat", "#b9c7de", null);
           if (q) { q.air = 0.2; q.lit = 0.62; q.daygain = 0.5; }
         }
@@ -3508,10 +3513,17 @@
        They carry their own tone, so a low-rise row is not eight photocopies of one block. */
     (bd.roofs || []).forEach((r) => {
       const hw = r.w / 2, y0 = r.y || 0, tone = 0.34 + (r.tone === undefined ? 0.4 : r.tone * 0.6);
-      const face = add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
-                           [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
-          ZERO8, "flat", "#1d2740");
-      if (face) { face.air = 0.1; face.lit = tone; face.daygain = 0.55; }
+      /* A roof row with a `win` share carries sparse lit windows, dimmer than the blocks behind
+         it: a flat silhouette reads as a black void where a low-rise row should stand. */
+      const face = r.win !== undefined
+        ? add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
+                  [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
+            [(r.x - hw) * WINU, 0, (r.x + hw) * WINU, 0, (r.x + hw) * WINU, -r.h * WINU, (r.x - hw) * WINU, -r.h * WINU],
+            "pat", winPat, null)
+        : add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
+                  [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
+            ZERO8, "flat", "#1d2740");
+      if (face) { face.air = 0.1; face.lit = r.win !== undefined ? (0.22 + r.win * 0.3) * tone + 0.12 : tone; face.daygain = 0.55; }
       const eave = add(C, [[r.x - hw, y0 + r.h, r.z], [r.x + hw, y0 + r.h, r.z],
                            [r.x + hw, y0 + r.h, r.z - 140], [r.x - hw, y0 + r.h, r.z - 140]],
           ZERO8, "flat", "#2b3752");
@@ -4959,11 +4971,12 @@
         caps.forEach((u) => Q([P(u, 0, 0), P(u, D, 0), P(u, D, yR * 0.86), P(u, 0, yR)], "#5a2620", lit * 0.7));
         // The posts: square, vermilion, standing on the strip at the bay's edge.
         const posts = m.posts === "2" ? [-half, half] : m.posts === "end" ? [-half, half] : [-half];
+        const postCol = m.post || "#b8392b";
         posts.forEach((u) => {
           const pw = 11, v0 = D - 30, v1 = D - 8;
           [-1, 1].forEach((s) => Q([P(u + s * pw, v0, ySt), P(u + s * pw, v1, ySt), P(u + s * pw, v1, yE),
-                                    P(u + s * pw, v0, yE)], "#922c22", lit * 0.85));
-          Q([P(u - pw, v1, ySt), P(u + pw, v1, ySt), P(u + pw, v1, yE), P(u - pw, v1, yE)], "#b8392b", lit);
+                                    P(u + s * pw, v0, yE)], m.post ? mix(m.post, -0.18) : "#922c22", lit * 0.85));
+          Q([P(u - pw, v1, ySt), P(u + pw, v1, ySt), P(u + pw, v1, yE), P(u - pw, v1, yE)], postCol, lit);
         });
       } else if (shape === "signal") {
         /* Shibuya's crossing signal (round 79, the child room's own shape): a pole, a head with
@@ -4985,7 +4998,7 @@
         const cyc = dt >= 0 && dt < 6;                 // 6 s of the row's 6.5, then held again
         const veh = cyc ? (dt < 0.8 ? "g" : dt < 1.2 ? "a" : "r") : "r";   // held: red up
         const ped = cyc && dt >= 1.2 && dt < 5.4;      // the crossing's own minute
-        const LAMP = { r: ["#ff5346", 1.55], a: ["#ffb347", 1.45], g: ["#4ade80", 1.55],
+        const LAMP = { r: ["#ff5346", 1.9], a: ["#ffb347", 1.75], g: ["#4ade80", 1.9],
                        off: ["#241d22", 0.18] };
         const poleH = m.h * 0.64, headH = m.h - poleH;
         // The pole: two faces of steel standing on the pavement's own line.
@@ -5012,7 +5025,7 @@
           // the crossing's own panel under the lamps: dark held, green for its minute
           const py = m.y + poleH + headH * 0.15;
           Q([P(-11, py - 8, face), P(11, py - 8, face), P(11, py + 8, face), P(-11, py + 8, face)],
-            ped ? "#3ddc84" : "#1b2430", ped ? 1.55 : 0.22);
+            ped ? "#3ddc84" : "#1b2430", ped ? 1.9 : 0.22);
         });
         // the cap over the head, so the box reads closed from a stop's higher eye
         Q([P(-hw, m.y + m.h, -dz), P(hw, m.y + m.h, -dz), P(hw, m.y + m.h, dz), P(-hw, m.y + m.h, dz)],
