@@ -118,7 +118,7 @@ sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
 sh bin/gate node .verify/verify-experience-demos.mjs # 51/51 targets 到達、可見 bar、場景回應、閉環與重播（2026-12-24 合併後重測：東京五 NPC 與 Niagara 攤位併）；支持 TOUCH=1
-sh bin/gate node .verify/verify-experience.mjs      # 20/21 games／rides／stateful-use（2026-12-24 合併後）；**既有紅 `midway-a`**：authored 路線尾端 pool 被 midway-stall 搶走（origin/master 0e676f5 同座標同錯，非本分支回歸；Niagara 輪待修）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；`midway-a` 的舊紅已修（走位改道＋harness 的 `untilZAtLeast`，見 T10 未收的已收項）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
 node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 70 個目標 exact inventory（65+5 東京 NPC）
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
@@ -234,12 +234,12 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | A1 | 天空一團有硬邊的亮斑；grain 橫掃上半（goat-01/02、toronto-01） | `surveyed spray billboards`：22 層 × 5 朵 = 110 張同剖面徑向貼圖疊在同一點，`al × 2.3` 讓 4 朵就到 0.99 → 徑向漸層變硬階。`_what.mjs` 亮斑 9/9 射線＝它，`_hide.mjs` 關掉即乾淨天空 | ✅ 已修（`scene3d.js` `updateClouds`：每朵權重改由 authore 的整片密度反推 `1-(1-al*.85)^(1/np)`） |
 | A2 | 瀑布是「條紋遮雨棚」（goat-01/02、niagara-02） | `buildWaterGeometry` 的結構正弦在 tile 座標（`vUv.x*3.1/11/29`），而 `u` 從 goat 的 150 cm 到 American 的 1400 cm；goat 上第一根週期落在 ~70 px → 等距緞帶。三條正弦本身是梳子 | ✅ 已修（改 5 個不可通約頻率＋沿 crest 調幅的通道，`densityDark` 0.74→0.62；帶對比 sd 4→20–23、mean 185→170，不再是 185/4 的平白板） |
 | A3 | 整面「斜看就糊」的乳白牆（street-01/03） | 兩個原因：(i) `3D lamp halo 18@3m`（door-toronto 的門燈 `r:130`）在 3 m 處是 260 cm 加法洗面；`_what.mjs` 420,140 9/9 射線＝halo，關掉後牆縫可見。(ii) `makeTexture` 各向異性上限寫死 4（lane 8），這台回報 16 | ✅ 已修（halo 半徑隨距離平滑縮到 28 %、alpha 同縮，10 m 外不變；`_haloprobe` 量到 3 m 處 scale 97 cm；世界 8／lane 16） |
-| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full（2026-12-24 起）；`_stopsheet` 仍待做 |
-| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | 尚未釘物件；`GRID=1` 普查 goat-00 有 93/192 射線是天空 | ⏳ 待做 |
+| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 與 `_stopsheet` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full |
+| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | goat-00 已改取景（yaw −30/pitch 4：左緣入畫美國瀑布、步道斜向引路，`.preview/sheet3/goat-00`）；niagara-00 起點地面仍是無接縫平灰（`_what` 射到 lane floor，但石縫在該緯度不畫——待釘是哪一段 floor tier）、street-00 未量 | ⏳ niagara-00、street-00 待做；懸空發光標記（goat-00 的金環）未釘到物件 |
 | A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框） | ⏳ 待做 |
 | A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 尚未釘物件 | ⏳ 待做 |
-| A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | 站位／朝向與站名承諾不符（T3 的範圍） | ⏳ 待做 |
-| A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | 尚未釘物件 | ⏳ 待做 |
+| A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | niagara-07 已改：pitch 8→−16（A 框腿＋輪弧＋頭頂過的車廂入畫，傘退到畫面下緣），車廂玻璃帶的共面 bug 一併修（`band()` 的 inset 改徑向外推、裙部深色化、底板補上，`js/site.js` wheel 分支；`.preview/sheet5/niagara-07`）；toronto-01 未量 | ⏳ toronto-01 待做（T3 的範圍） |
+| A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | goat-02 磚柱：`_what` 9/9 射線＝`surveyed world: stonewall@6m`——它是世界石牆系統的柱、立在深色欄牆之前讀成孤柱（改法在 `goat_world` 的牆柱關係，T2 家族）；niagara-00/02 的暗板：`_what` 在板心像素射到 sky（非 raycast 幾何——疑似 sprite/overlay，待 `_hide` 逐名關閉釘選） | ⏳ 待做 |
 | A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | 尚未釘物件 | ⏳ 待做 |
 | A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 尚未釘物件 | ⏳ 待做 |
 
@@ -463,7 +463,8 @@ wheel/carousel/tower ride、midway×4＋sweets game；goat 3 demo；journey 3 de
 
 **未收（下一輪）**：
 - 噴泉仍站在廣場臨崖處：`plaza-rail`（z9628）橫過它南側盆緣，兩把 parasol 立在它與 stop 7 之間
-  ——取景與佈局是下一輪的工（T0 A8「站上主體錯」家族）。
+  ——取景與佈局是下一輪的工（T0 A8「站上主體錯」家族）。同區已收：鋪面 `wsp` 從 record 2300 起
+  （原 2600 讓 stop 6 東望時攤位下是 sky 空洞）、stop 7 改仰角看輪、車廂玻璃帶/裙部/底板修復。
 - fun row 入夜仍是一片鈷藍加兩盞燈（T0 A6）；美國側 brinks 下的岩壁仍是一面牆（T2 餘項）。
 - Journey 無第四迴路：真實空間不提供，不編造。
 - NPC 永久拒絕（`SKILLS.md` §5）：無人物、無招牌、無到訪宣稱。

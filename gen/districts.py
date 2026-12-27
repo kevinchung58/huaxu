@@ -1686,7 +1686,10 @@ DISTRICTS = [
                  # paving runs out to 33 m across the square only — the strip's own 15 m is the
                  # tight corridor it always was, and 33 m of it is still 19 m less than the 64 m
                  # field round 58 pulled back from.
-                 "wsp": [[2600, 3300, 3300]],
+                 # From record 2300, not 2600: at 2600 the strip's own booths (midway-c at
+                 # 2340) stood past the paving's start, and from stop 6 the ground east of the
+                 # lane fell away to sky inside the frame (T0: a white void under the booths).
+                 "wsp": [[2300, 3300, 3300]],
                  "floors": [[1500, 2200, 553, 340, 660]]},
         "floor": "pavers",
         "day": {"start": 0.5, "gain": 1},
@@ -2449,7 +2452,12 @@ DISTRICTS = [
             # read by its own legs and the queue it stands over. `yaw 78` frames that: the
             # A-frame leg dead ahead, the ticket kiosk and the two shades along the queue, the
             # fun row's roofline behind, and the plaza's paving running out to the horizon.
-            {"z": 2960, "x": 830, "yaw": 78, "pitch": 8, "label": "under the SkyWheel"},
+            # Re-measured (T0 A8): at pitch 8 (down) the shades and the ticket shutter filled the
+            # centre and the wheel was two cropped legs at the top edge — the stop named for the
+            # wheel did not show it. Pitch -16 (up; positive is down) puts the A-frame, the rim's
+            # arc and a cabin passing overhead in the frame, the shades along its bottom edge —
+            # under the wheel, as labelled. Probed at -10/-18/-22; -18 held the most wheel.
+            {"z": 2960, "x": 830, "yaw": 78, "pitch": -16, "label": "under the SkyWheel"},
             # Measured: the Rainbow's own span (0, 10324) bears 0 from (0, 10092), 232 cm out,
             # but the gate is 67.5 deg tall from here and cannot fit a 45-degree frame; -14 is
             # the tilt that holds the whole gate at once -- lintel at the top edge, glass panels
@@ -2996,7 +3004,11 @@ DISTRICTS = [
         "stations": [
             # Measured: the walk's own heading; the island's walk is the subject, the rail
             # stops below carry their own measured views.
-            {"z": 40, "x": 0, "yaw": -4, "pitch": -2, "label": "the foot of the Goat Island walk"},
+            # Re-measured (T0 A5): at yaw -4/pitch -2 the first frame was half sky over an empty
+            # 40 m of paving — nothing in it promised the falls. Yaw -30/pitch 4 turns the head
+            # to the walk's left edge, where the American sheet already shows over the parapet,
+            # with the walk still running away ahead. Probed at -20/4 and -35/2.
+            {"z": 40, "x": 0, "yaw": -30, "pitch": 4, "label": "the foot of the Goat Island walk"},
             # Round 58: the stop's own pitch stays at 9 — it already looked *down* at the brink and
             # the flat frame the owner saw came from the painter, not from where the camera pointed.
             # (The drag in the harness aims by the opposite sign, which is how a round was spent

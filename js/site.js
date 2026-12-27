@@ -6968,18 +6968,26 @@
             const mx = (oct[k][0] + oct[(k + 1) % 8][0]) / 2, mz2 = (oct[k][1] + oct[(k + 1) % 8][1]) / 2;
             const nl = Math.hypot(mx, mz2) || 1;
             if ((C.x - fx) * (mx / nl) + (C.z - fz) * (mz2 / nl) <= 0) continue;
-            // the wall, tapering in towards the roof
+            // the wall, tapering in towards the roof — in two bands: the skirt below the glass
+            // is darker, because from the plaza (and under the rim) the skirt and the floor are
+            // most of what a cabin shows, and an all-pale cabin read as a white slab overhead.
+            const mid = face(k, gy + gondola * 0.3, gy + gondola * 0.3, 0.94);
             Q([[wall[0][0], wall[0][1], wall[0][2]], [wall[1][0], wall[1][1], wall[1][2]],
+               [mid[1][0], mid[1][1], mid[1][2]], [mid[0][0], mid[0][1], mid[0][2]]],
+              "#77828b", lit * 0.92);
+            Q([[mid[0][0], mid[0][1], mid[0][2]], [mid[1][0], mid[1][1], mid[1][2]],
                [roof[1][0], roof[1][1], roof[1][2]], [roof[0][0], roof[0][1], roof[0][2]]],
               "#c3ccd2", lit * 1.02);
             // the glass: a band round the middle of the cabin, divided into panes
             const band = (y0, y1, shrink, col, l) => {
               const a0 = oct[k], a1 = oct[(k + 1) % 8];
               const s = shrink;
-              const inset = (p0, p1, y) => {
-                const cx = (p0[0] + p1[0]) / 2, cz = (p0[2] + p1[2]) / 2;
-                return [gx + (p0[0] - cx) * s, y, gz + (p0[2] - cz) * s];
-              };
+              /* Radial, not along the edge: this used to push each corner away from the edge's
+                 own centre (a vector along the face), leaving the glass coplanar with the wall —
+                 so the band lost the depth fight everywhere and the cabins were windowless
+                 pale shells up close (measured at stop 7). Push the corner out from the cabin
+                 centre instead, past the wall face. */
+              const inset = (p0, p1, y) => [gx + p0[0] * s, y, gz + p0[1] * s];
               const q = [inset(a0, a1, y0), inset(a1, a0, y0), inset(a1, a0, y1), inset(a0, a1, y1)];
               const out = Q(q, col, l);
               if (out && night > 0.15) { out.nolite = true; out.self = 1; }   // a cabin lit from inside
@@ -6987,12 +6995,12 @@
             };
             const glass = night > 0.15 ? "rgba(255,217,160,0.86)" : "#42525f";
             band(gy + gondola * 0.3, gy + gondola * 0.74, 1.03, glass, night > 0.15 ? 1.35 : lit * 0.9);
-            // the mullion between the panes
-            const mxq = (wall[0][0] + wall[1][0]) / 2, mzq = (wall[0][2] + wall[1][2]) / 2;
-            Q([[gx + (wall[0][0] - mxq) * 1.02, gy + gondola * 0.3, gz + (wall[0][2] - mzq) * 1.02],
-               [gx + (wall[1][0] - mxq) * 1.02, gy + gondola * 0.3, gz + (wall[1][2] - mzq) * 1.02],
-               [gx + (wall[1][0] - mxq) * 1.02, gy + gondola * 0.74, gz + (wall[1][2] - mzq) * 1.02],
-               [gx + (wall[0][0] - mxq) * 1.02, gy + gondola * 0.74, gz + (wall[0][2] - mzq) * 1.02]],
+            // the mullion between the panes: a narrow strip on the same radial push as the glass
+            const e0 = oct[k], e1 = oct[(k + 1) % 8];
+            const mp = (t, y) => [gx + (e0[0] + (e1[0] - e0[0]) * t) * 1.045, y,
+                                  gz + (e0[1] + (e1[1] - e0[1]) * t) * 1.045];
+            Q([mp(0.44, gy + gondola * 0.3), mp(0.56, gy + gondola * 0.3),
+               mp(0.56, gy + gondola * 0.74), mp(0.44, gy + gondola * 0.74)],
               "#9aa6ad", lit * 0.95);
             // the door: on the side the platform is on, with a handle
             if (mz2 < -hw * 0.5) {
@@ -7012,6 +7020,11 @@
           const cw = hw * 0.8 * 0.7071;
           Q([[gx - cw, gy + gondola, gz - cw], [gx + cw, gy + gondola, gz - cw],
              [gx + cw, gy + gondola, gz + cw], [gx - cw, gy + gondola, gz + cw]], "#d7dee2", lit * 1.04);
+          /* The floor: the plaza stands under the rim, so a cabin passes overhead and is seen
+             from below — with no underside it was a see-through shell of pale skirts (measured
+             at stop 7: a white slab, no cabin in it). A darker plate, wound to face down. */
+          Q([[gx - cw, gy, gz - cw], [gx - cw, gy, gz + cw],
+             [gx + cw, gy, gz + cw], [gx + cw, gy, gz - cw]], "#5f6a72", lit * 0.8);
           // the hanger: a short bar from the rim down to the roof of the cabin
           Q([[gx - 22, gy + gondola, gz - 22], [gx + 22, gy + gondola, gz - 22],
              [gx + 22, p[1] + 30, gz - 22], [gx - 22, p[1] + 30, gz - 22]], steel, lit);
