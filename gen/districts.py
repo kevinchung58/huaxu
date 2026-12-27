@@ -1414,11 +1414,16 @@ DISTRICTS = [
             # it stands on allows without overhanging the plinth.
             {"id": "falls-n", "kind": "falls", "x": 290, "z": 200, "y": 80, "ry": -90,
              "w": 228, "h": 52, "d": 62,
+             # The hall's one moving thing was the one table nobody could press: the floodlight
+             # colour cycle it already plays at night is its demonstration, run by hand on press
+             # (DEMOS.illum; the falls branch reads __demoAt, the pool branch's precedent).
+             "demo": "illum",
              "story": NIAGARA_STORY,
              "title": "The falls, small",
              "hint": "A sheet of water over a ledge into mist, small enough to step over and loud "
                      "enough to imagine. The one moving thing in the hall; it moves because you "
-                     "are here, not because a clock says so."},
+                     "are here, not because a clock says so. Press it and the floodlights run "
+                     "their colours round the curtain."},
             # Table three — the market. Three spaced stalls sit in the forecourt, clear of the hall.
             # Table three -- the market, east of the city as St. Lawrence Market stands 1.25 km east and
             # 0.69 km north of the tower (OpenStreetMap), so it is on your right, beside the city.
@@ -2714,7 +2719,11 @@ DISTRICTS = [
         ],
         "lamps": [
             # Recessed downlights, low at night so the glass is a view and not a mirror.
-            {"x": 0, "y": 320, "z": z, "r": 200, "k": 0.42} for z in (40, 200, 360, 520)
+            # `wet: False`: a wet-street reflection is the street's phenomenon, and at r 200 the
+            # renderer's additive plane (radius = r*3.6) laid a beige mat across the glass floor
+            # 4 m under stop 2 -- `_what` pinned the mat 9/9 to `3D wet reflection 4`. Carpet at
+            # 346 m is not rain-wet; the pool under each fitting already says the light is on.
+            {"x": 0, "y": 320, "z": z, "r": 200, "k": 0.42, "wet": False} for z in (40, 200, 360, 520)
         ],
         # The far end is glass too, looking north-east; the core continues on its left.
         "vista": {"x": 40, "y0": 0, "y1": 262, "w": 480, "pitch": 161},
@@ -2745,8 +2754,12 @@ DISTRICTS = [
             # (160, 580); rendered, it holds the lake's horizon line across the middle third.
             {"z": 200, "x": 160, "yaw": 135, "pitch": -2, "label": "the window wall, south-east"},
             # Measured: the glass floor (0, 1247) is underfoot, its far edge 250 cm ahead at
-            # 34 deg down; +24 is an authored tilt that puts the panel's far half and the city below in frame.
-            {"z": 430, "x": 40, "yaw": -4, "pitch": 24, "label": "on the glass floor"},
+            # 34 deg down; the tilt puts the panel's far half and the city below it in frame.
+            # At 24 the carpet beyond the panel filled the frame centre (batch7 cntower-02: the
+            # centre ray at pitch 24 lands on floor-carpet at z1643, past the panel's far edge);
+            # at 27 it still landed just past the rim (z~1577). 32 centres the far half of the
+            # glass, with the city through it in the middle third and the carpet a strip at top.
+            {"z": 430, "x": 40, "yaw": -4, "pitch": 32, "label": "on the glass floor"},
             # Measured: the SkyPod lift (-278, 1624) bears -53.8 from (-40, 1450), 295 cm out;
             # +8 as stop 0, the doors centred under their lintel.
             {"z": 500, "x": -40, "yaw": -54, "pitch": 8, "label": "the SkyPod lift"},
@@ -3008,7 +3021,14 @@ DISTRICTS = [
             # 40 m of paving — nothing in it promised the falls. Yaw -30/pitch 4 turns the head
             # to the walk's left edge, where the American sheet already shows over the parapet,
             # with the walk still running away ahead. Probed at -20/4 and -35/2.
-            {"z": 40, "x": 0, "yaw": -30, "pitch": 4, "label": "the foot of the Goat Island walk"},
+            # Ray-measured (batch7, `_ray` at three headings from (0,116)): the American curtain's
+            # world sheet runs x -3066..-3271, z 2100..12100 walk cm, but from the island's foot the
+            # west parapet (stonewall top y92 at x-820, 8 m away) occludes all but its top band --
+            # every heading from there framed paving and wall, with the sheet a sliver over the
+            # coping. The subject belongs at the rail, as stop 1 already knew: this stop stands on
+            # the west rail below Luna Island (-690, 1400), looking WNW across the plunge basin
+            # (T2's water at -19 m, ray-hit from the old position) to the curtain's far two-thirds.
+            {"z": 1500, "x": -620, "yaw": -48, "pitch": 12, "label": "the rail below Luna Island"},
             # Round 58: the stop's own pitch stays at 9 — it already looked *down* at the brink and
             # the flat frame the owner saw came from the painter, not from where the camera pointed.
             # (The drag in the harness aims by the opposite sign, which is how a round was spent

@@ -19,7 +19,7 @@
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
-  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 30 個（`verify-skills` 150/150）。
+  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 31 個（`verify-skills` 155/155）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
@@ -96,7 +96,7 @@ node .verify/verify-exit.mjs                   # 93/93（每一種進去都有�
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
 node .verify/verify-body.mjs                   # 99/99
 node .verify/verify-story.mjs                  # 27/27
-node .verify/verify-skills.mjs                 # 150/150（30 個 skill 都註冊、都有路由）
+node .verify/verify-skills.mjs                 # 155/155（31 個 skill 都註冊、都有路由）
 node .verify/verify-gen.mjs                    # 7/7（無孤兒模組、名字不重複、閘門讀得到全部、
                                                #    每頁釘的 ?v= 等於磁碟上 assets 的 sha1、冪等）
 node_modules/.bin/impeccable detect --json .   # []
@@ -235,13 +235,13 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | A2 | 瀑布是「條紋遮雨棚」（goat-01/02、niagara-02） | `buildWaterGeometry` 的結構正弦在 tile 座標（`vUv.x*3.1/11/29`），而 `u` 從 goat 的 150 cm 到 American 的 1400 cm；goat 上第一根週期落在 ~70 px → 等距緞帶。三條正弦本身是梳子 | ✅ 已修（改 5 個不可通約頻率＋沿 crest 調幅的通道，`densityDark` 0.74→0.62；帶對比 sd 4→20–23、mean 185→170，不再是 185/4 的平白板） |
 | A3 | 整面「斜看就糊」的乳白牆（street-01/03） | 兩個原因：(i) `3D lamp halo 18@3m`（door-toronto 的門燈 `r:130`）在 3 m 處是 260 cm 加法洗面；`_what.mjs` 420,140 9/9 射線＝halo，關掉後牆縫可見。(ii) `makeTexture` 各向異性上限寫死 4（lane 8），這台回報 16 | ✅ 已修（halo 半徑隨距離平滑縮到 28 %、alpha 同縮，10 m 外不變；`_haloprobe` 量到 3 m 處 scale 97 cm；世界 8／lane 16） |
 | A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 與 `_stopsheet` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full |
-| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | goat-00 已改取景（yaw −30/pitch 4：左緣入畫美國瀑布、步道斜向引路，`.preview/sheet3/goat-00`）；niagara-00 起點地面仍是無接縫平灰（`_what` 射到 lane floor，但石縫在該緯度不畫——待釘是哪一段 floor tier）、street-00 未量 | ⏳ niagara-00、street-00 待做；懸空發光標記（goat-00 的金環）未釘到物件 |
-| A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框） | ⏳ 待做 |
-| A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 尚未釘物件 | ⏳ 待做 |
+| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | goat-00 已移至西欄（z1500/x−620、yaw −48/pitch 12，Luna Island 下方欄杆：三個 heading 的射線量過欄牆遮擋，batch7 goat-00c 瀑布幕入畫）；niagara-00 起點地面仍是無接縫平灰（`_what` 射到 lane floor，但石縫在該緯度不畫——待釘是哪一段 floor tier）、street-00 未量 | ⏳ niagara-00、street-00 待做；懸空發光標記（goat-00 的金環）未釘到物件。goat-00 已收 |
+| A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框；本批已修：輪改環＋四輻條＋hub、橢圓壓縮 0.34→0.92、車架管加寬加深（street-04 batch7 可讀為自行車）。牆上白色 Λ 形（`_what`＝flat/flat@4m）與室內白板未釘 | ⏳ 室內與 Λ 形待做；自行車已收 |
+| A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 玻璃地板的米色墊已釘死：`_what` 9/9＝`3D wet reflection 4`（pod 燈 r200 的 14 m 加法平面蓋在玻璃上）；record 給 pod 燈加 `wet: False`、renderer 反射半徑上限 560、地毯圖案放淡、stop2 pitch 24→32（batch7 cntower-02c：玻璃下半透出城市）。遠景城市亮窗未動 | ⏳ 遠景城市亮窗待做；玻璃地板已收 |
 | A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | niagara-07 已改：pitch 8→−16（A 框腿＋輪弧＋頭頂過的車廂入畫，傘退到畫面下緣），車廂玻璃帶的共面 bug 一併修（`band()` 的 inset 改徑向外推、裙部深色化、底板補上，`js/site.js` wheel 分支；`.preview/sheet5/niagara-07`）；toronto-01 未量 | ⏳ toronto-01 待做（T3 的範圍） |
 | A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | goat-02 磚柱：`_what` 9/9 射線＝`surveyed world: stonewall@6m`——它是世界石牆系統的柱、立在深色欄牆之前讀成孤柱（改法在 `goat_world` 的牆柱關係，T2 家族）；niagara-00/02 的暗板：`_what` 在板心像素射到 sky（非 raycast 幾何——疑似 sprite/overlay，待 `_hide` 逐名關閉釘選） | ⏳ 待做 |
-| A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | 尚未釘物件 | ⏳ 待做 |
-| A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 尚未釘物件 | ⏳ 待做 |
+| A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | waterDay tile 改短促破折射線（hash 放置、邊緣環繞，深底＋深色 trough 筆觸，原整條橫紋在透視下成匯聚條紋）；日光柱 alpha 0.30→0.16；船加 boot-top 條紋、甲板室板縫、煙囪白帶與色階；吊車加 X 撐、駕駛艙、counter-jib 與晶格撐桿（street-08b）。toronto-01 湖桌未重畫 | ⏳ toronto-01 湖桌、船遠距剪影待打磨 |
+| A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 瀑布桌：三段硬接色帶改五段同 ramp＋每面板 hash 抖動、stream/streak 位置寬度透明度去規律化、crest 降亮加抖動（toronto-02 batch7）；並掛上 `demo: illum`（洪光色循環按壓播放，demos 閘門 GREEN）。journey 的世界瀑布 shader 未量 | ⏳ journey 部分待量；瀑布桌已收 |
 
 **規則**：每條都要有「全尺寸影格（`?render=full`）＋ `_what.mjs` 釘到的物件名」才算完成；改完在下一輪所有 58 站重拍
 （`for p in ...; do FILE=$p.html OUT=.preview/sheet/$p sh bin/gate node .verify/_stopsheet.mjs; done`），並跑

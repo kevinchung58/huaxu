@@ -19,6 +19,9 @@ export const DEMO_TARGETS = [
   // behind the camera, so the static digest is comparable
   { page: "rooms-toronto.html", id: "dome-rc", stop: 4, yaw: -15, ambient: true },
   { page: "rooms-toronto.html", id: "pool-lake", stop: 1, yaw: -90, ambient: true },
+  // falls-n (demo illum): the falls table's own floodlight cycle, pressed by hand. Stop 2 stands
+  // at the table's z (walk 580) facing east (+90) at it, the same bearing the stopsheet's pin used.
+  { page: "rooms-toronto.html", id: "falls-n", stop: 2, yaw: 90, ambient: true },
   { page: "rooms-toronto.html", id: "boat-lake", stop: 0, yaw: -55, ambient: true },
   // journey
   { page: "rooms-journey.html", id: "portal-jb", stop: 1, yaw: 39 },

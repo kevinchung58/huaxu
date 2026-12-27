@@ -401,17 +401,23 @@ def is_target(o):
 # this one verb and from nowhere else, and `.verify/verify-ux.mjs` fails the build if any other verb
 # so much as touches it.
 def press_verb(o):
-    """What a press on this prop will do, in the one word the visitor is shown beforehand."""
+    """What a press on this prop will do, in the one word the visitor is shown beforehand.
+
+    The order below mirrors `act()` in js/site.js exactly (leave -> ride -> game -> demo ->
+    story/frame -> states -> landmark): the verb is a promise about the press, so wherever the
+    two orders disagreed the bar lied. Measured on falls-n (story + demo `illum`): the bar said
+    "Photographs" while the press demonstrated, because story outranked demo here while `act()`
+    runs the demonstration first. """
     if o.get("leave"):
         return "leave"
-    if o.get("story") or o.get("frame") is not None:
-        return "photos"
     if o.get("ride"):
         return "ride"
     if o.get("game"):
         return "play"
     if "demo" in o:
         return "try"
+    if o.get("story") or o.get("frame") is not None:
+        return "photos"
     if o.get("states") and o.get("kind") in ("door", "glassfloor"):
         return "use"
     if o.get("landmark"):

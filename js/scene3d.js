@@ -1532,7 +1532,11 @@ export function createSceneEffects(THREE, scene, source, materials = [], texture
       pool.material.color.copy(poolTint.color); pool.material.opacity = poolTint.opacity;
       pool.visible = amount > 0.05 && !lamp.spill;
 
-      const reflectionRadius = Math.max(8, (lamp.r || 30) * 3.6);
+      // Capped: an r-200 downlight asked for a 14 m additive plane, which reads as a beige mat
+      // laid over whatever floor is under it (the CN Tower glass floor, cntower-02). The authored
+      // fix for interiors is `wet: false` on the lamp; the cap keeps any single authored radius
+      // from turning the wash into flooring.
+      const reflectionRadius = Math.min(560, Math.max(8, (lamp.r || 30) * 3.6));
       reflection.position.set(lamp.x + dx, 4, lamp.z);
       reflection.scale.set(reflectionRadius * 2, reflectionRadius * 0.62, 1);
       reflection.material.opacity = 0.15;

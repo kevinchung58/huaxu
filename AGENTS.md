@@ -247,7 +247,10 @@ the skill in `skills/` wins over any third-party process skill (see "Process ski
    idempotency, the gates the change touches, impeccable at 0 findings, full-size frames), then one
    fixing pass. Keep changes surgical (`karpathy-guidelines` §3): every changed line traces to the
    task. A change to a published constant (`SPEED` / `RUN` / `CYCLE_SPEED` / `TURN_RATE`) greps all
-   its consumers before anything runs (`walk-input` §4).
+   its consumers before anything runs (`walk-input` §4). The batch is scoped to the change
+   (owner, 2026-12-27): build features, scenes and interactions first; run end-to-end verification
+   once at the end over the affected gates and representative frames, not as an iterated loop
+   during the build — and name whatever did not run (step 5).
 5. **Verify — the artefact, not the code.** A scene is not done until its rendered objects and
    walkable stops have been inspected (`scene-quality-loop`, `frame-evidence`). Gates passing on
    an uncommitted tree protect nobody: commit the generator and its pages in the same round
@@ -270,6 +273,12 @@ the skill in `skills/` wins over any third-party process skill (see "Process ski
    source that does not exist), record it as open work with the experiment that would close it and
    move to the next unblocked task; do not spin on it (PUA §3: after two equivalent failures,
    change the hypothesis or the method).
+
+8. **Ask — end every round by asking the next action** (`skills/always-ask-next/SKILL.md`, owner
+   ruling 2026-12-27: 「每次記得都用」). After the commit and the honest report, call AskUserQuestion
+   (header "Next Action", question "What would you like to do next?") with three options generated
+   from the current context, and wait for the answer before the next round starts. Never declare
+   done silently; never offer filler options.
 
 **Decision-level questions still go to the owner.** The loop decides *what to do next* from the
 rooms; it does not decide *what the place is*. Which place, what time of day, what the one moving
