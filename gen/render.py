@@ -489,7 +489,7 @@ def walk_object(o, lane_half=10 ** 6):
         # rideZ is a z like the record's z: authored in the record's space, published in the
         # walk's runtime space (x Z_SCALE), the same conversion --z itself goes through.
         for k, v in ((k, round(o[k] * Z_SCALE, 2) if k == "rideZ" else o[k])
-                     for k in ("mural", "posts", "post", "towers", "leaves", "run", "lift", "blocks",
+                     for k in ("mural", "posts", "post", "trim", "towers", "leaves", "run", "lift", "blocks",
                                          "footprint", "floors", "observation", "game", "demo",
                                          # Round 83: how close a visitor must stand to press it. A
                                          # metre-wide booth on the fun row declared the look reach

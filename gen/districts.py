@@ -1250,9 +1250,10 @@ DISTRICTS = [
              "label": "the Retro High Mart, on its stand to your left"},
             # Measured: the Blue Wing's centre (120, 2498) bears +16.8 from here at 416 cm, and
             # the tabletop lies 88 cm below the eye -- yaw +17 puts the bridge broadside across
-            # the frame (the only broadside view of it; the aisle stops see it end-on), pitch
-            # +1 centres the basin, the boat under the leaves and the strait beyond.
-            {"z": round(2100 / Z_SCALE, 2), "x": 0, "yaw": 17, "pitch": 1,
+            # the frame (the only broadside view of it; the aisle stops see it end-on). Pitch
+            # was +1 (census E9: level across the tabletop, the leaves read as white shards on
+            # sand); +16 looks over the table: bridge broadside, basin, boat, strait beyond.
+            {"z": round(2100 / Z_SCALE, 2), "x": 0, "yaw": 17, "pitch": 16,
              "label": "at the port table, over the basin toward the strait"},
             # Measured: the basin centre (115, 2378) bears -58.5 from here at 347 cm; the
             # table's flank is the frame's left half and the basin water its middle -- pitch
@@ -1470,10 +1471,12 @@ DISTRICTS = [
             # 001-3-4-complete T025: the berth moves north, off pool-lake's own button. The two
             # records shared (x, z), and checkReach settles a tie to the later prop (`dist <=
             # nearD`), so pool-lake could never answer from any stop or heading — a placement
-            # failure, fixed by placement. z 70 -> walk 203: the sails (±62) stay on the sheet
-            # (116..696), south of the islands (269+), and the ferry answers from stop 0's own
-            # heading while pool-lake answers stop 1's (-90, due west at the water).
-            {"id": "boat-lake", "kind": "boat", "x": -290, "z": 70, "y": 83, "ry": 90,
+            # failure, fixed by placement. z 120 -> walk 348: on the sheet (306..506) just
+            # north of the island channel, sails (+/-62) 286..410 stay on the plinth top; the
+            # ferry answers stop 0's heading while pool-lake answers stop 1's (-90, due west
+            # at the water). (At z70 the ferry idled at walk 203, off the sheet's north end in
+            # walk space -- floating beside the table in toronto-01, census E4.)
+            {"id": "boat-lake", "kind": "boat", "x": -290, "z": 120, "y": 83, "ry": 90,
              "w": 36, "h": 12, "d": 12,
              # 001-3-4-complete: the ferry's own mechanism — it crosses. The timetable keeps
              # running underneath; the press plays one full crossing by hand (DEMOS.cross).
@@ -2611,8 +2614,10 @@ DISTRICTS = [
         # label's subject. The tunnel runs +z, so yaw -4 is the walk's own heading; the branch
         # portal and the deck wall are the two stops whose subject sits across the heading.
         "stations": [
-            # Measured: the walk's own heading into the tunnel; the lift is at your back.
-            {"z": 20, "x": 0, "yaw": -4, "pitch": -2, "label": "the elevator landing"},
+            # Measured: lift-jb (-118, 60) bears -45.5 deg from (0, 20); yaw -30 holds the
+            # lift doors left and the tunnel running right (census E3: at yaw -4 the lift was
+            # a sliver at the left edge while the bar already said "The lift down").
+            {"z": 20, "x": 0, "yaw": -30, "pitch": -2, "label": "the elevator landing"},
             # Measured: the portal (118, 1720) bears +39.1 from (40, 1624), 124 cm out; the
             # portal is 2 m tall and cannot fit a 45-degree frame at arm's length, so +8 fills
             # the frame with its passage -- the branch the stop is named for.
@@ -2752,7 +2757,7 @@ DISTRICTS = [
             {"z": 20, "x": -60, "yaw": -62, "pitch": 8, "label": "the lift doors"},
             # Measured: the label's own bearing -- the south-east glazing -- is +135 from
             # (160, 580); rendered, it holds the lake's horizon line across the middle third.
-            {"z": 200, "x": 160, "yaw": 135, "pitch": -2, "label": "the window wall, south-east"},
+            {"z": 200, "x": 160, "yaw": 135, "pitch": 6, "label": "the window wall, south-east"},
             # Measured: the glass floor (0, 1247) is underfoot, its far edge 250 cm ahead at
             # 34 deg down; the tilt puts the panel's far half and the city below it in frame.
             # At 24 the carpet beyond the panel filled the frame centre (batch7 cntower-02: the
@@ -3168,13 +3173,13 @@ DISTRICTS = [
              "hint": "The white machine at the end of the frontage, its own light the coldest on "
                      "the corner. It vends what any such machine vends; no brand stands on it."},
             # The west side: two shuttered bays, quiet scenery at the sizes the object table gives.
-            {"id": "shopbay-sx-a", "kind": "shopbay", "x": -348, "z": 150, "y": 0, "ry": 90, "post": "#66738a",
+            {"id": "shopbay-sx-a", "kind": "shopbay", "x": -348, "z": 150, "y": 0, "ry": 90, "post": "#66738a", "trim": "#4a5468",
              "w": 300, "h": 430, "d": 150,
              "title": "A shuttered bay",
              "hint": "The roll shutter down and painted, the way the shops beside a station keep "
                      "their fronts at this hour. 4.7 m of bay at the object table's depth, blank "
                      "by rule."},
-            {"id": "shopbay-sx-b", "kind": "shopbay", "x": -348, "z": 450, "y": 0, "ry": 90, "post": "#66738a",
+            {"id": "shopbay-sx-b", "kind": "shopbay", "x": -348, "z": 450, "y": 0, "ry": 90, "post": "#66738a", "trim": "#4a5468",
              "w": 260, "h": 430, "d": 150,
              "title": "The next shuttered bay",
              "hint": "Its pair down the pavement, the fascia over both running at one height so "
@@ -3521,7 +3526,7 @@ DISTRICTS = [
         "stations": [
             {"z": 60, "yaw": 0, "pitch": -10, "label": "the tower from the park edge, banded to the mast"},
             {"z": 260, "yaw": 55, "pitch": -4, "label": "the base building's doors and machines"},
-            {"z": 430, "yaw": -73, "pitch": -2, "label": "the park's tree by the wall"},
+            {"x": 120, "z": 360, "yaw": -55, "pitch": 2, "label": "the park's tree by the wall"},
             {"z": 560, "yaw": 15, "pitch": -6, "label": "the foot of the tower over the roofs"},
         ],
         "exit": {"id": "door-back-tt", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
@@ -3601,19 +3606,19 @@ DISTRICTS = [
                      "opens at the hour it does."},
             # The shops: one bay with its shutter halfway up -- the room's second `try`, the
             # town waking -- and its neighbour still down.
-            {"id": "shopbay-yf-a", "kind": "shopbay", "x": 225, "z": 150, "y": 0, "ry": -90,
+            {"id": "shopbay-yf-a", "kind": "shopbay", "x": 180, "z": 150, "y": 0, "ry": -90,
              "w": 300, "h": 380, "d": 150, "demo": "shopup", "liton": 0.66,
              "title": "A shutter halfway up",
              "hint": "The morning's own move: the rail goes up, the bay holds open, and it "
                      "comes down behind the light. What the shop sells is not this room's to "
                      "invent, so the fascia stays blank."},
-            {"id": "shopbay-yf-b", "kind": "shopbay", "x": 225, "z": 450, "y": 0, "ry": -90,
+            {"id": "shopbay-yf-b", "kind": "shopbay", "x": 180, "z": 450, "y": 0, "ry": -90,
              "w": 260, "h": 380, "d": 150,
              "title": "The shutter still down",
              "hint": "Its neighbour at the far end of the row, closed for the night that has "
                      "not finished yet. The two together are a street waking in order."},
             # The inn's door across the way: the room's `use`.
-            {"id": "door-yf", "kind": "door", "x": -300, "z": 120, "y": 0, "ry": 90,
+            {"id": "door-yf", "kind": "door", "x": -264, "z": 120, "y": 0, "ry": 90,
              "w": 180, "h": 230, "d": 16, "leaf": "#4a4238", "liton": 0.7,
              "title": "The inn's door",
              "hint": "The door by the water, shut at this hour with the lobby lit behind it. "
@@ -3624,7 +3629,7 @@ DISTRICTS = [
                  {"say": "The door meets again and the street keeps its dawn to itself.",
                   "door": 0},
              ]},
-            {"id": "sign-yf", "kind": "sign", "x": -297, "z": 300, "y": 210, "ry": 90,
+            {"id": "sign-yf", "kind": "sign", "x": -264, "z": 300, "y": 210, "ry": 90,
              "w": 160, "h": 60, "d": 10, "leaf": "#5b4a36", "liton": 0.64,
              "glow": [{"out": 14, "r": 110, "k": 0.4, "dy": 34,
                        "tint": "rgba(255,214,160,0.34)"}],
@@ -3696,9 +3701,9 @@ DISTRICTS = [
                          "base": -40, "snow": 0.16, "c": "#33415f"},
             # The town's roofs along the far shore: low, few, and each its own tone.
             "roofs": [
-                {"x": -650, "z": 3500, "w": 700, "h": 540, "tone": 0.5},
-                {"x": 620, "z": 3750, "w": 760, "h": 620, "tone": 0.36},
-                {"x": -100, "z": 4300, "w": 640, "h": 480, "tone": 0.44},
+                {"x": -650, "z": 3500, "w": 700, "h": 540, "tone": 0.5, "win": 0.3},
+                {"x": 620, "z": 3750, "w": 760, "h": 620, "tone": 0.36, "win": 0.26},
+                {"x": -100, "z": 4300, "w": 640, "h": 480, "tone": 0.44, "win": 0.3},
             ],
         },
         "frames": [],
@@ -3724,9 +3729,9 @@ DISTRICTS = [
         ],
         "stations": [
             {"z": 60, "yaw": 0, "pitch": -2, "label": "the street running to the lake"},
-            {"z": 240, "yaw": 135, "pitch": -2, "label": "a shop with its shutter half up"},
-            {"z": 430, "yaw": -90, "pitch": 14, "label": "the spring's water at the wall's foot"},
-            {"z": 540, "yaw": 0, "pitch": 7, "label": "the lake's edge and the mountain over it"},
+            {"x": -80, "z": 240, "yaw": 135, "pitch": 2, "label": "a shop with its shutter half up"},
+            {"x": -40, "z": 430, "yaw": -98, "pitch": 30, "label": "the spring's water at the wall's foot"},
+            {"x": 0, "z": 430, "yaw": 0, "pitch": 8, "label": "the lake's edge and the mountain over it"},
         ],
         "exit": {"id": "door-back-yf", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
                  "w": 180, "h": 230, "d": 16, "leaf": "#4a4238",
@@ -3891,8 +3896,8 @@ DISTRICTS = [
             ],
             # The nearer roofs on the far bank, between the quay and the blocks.
             "roofs": [
-                {"x": -700, "z": 2900, "w": 700, "h": 640, "tone": 0.42},
-                {"x": 650, "z": 3050, "w": 750, "h": 700, "tone": 0.3},
+                {"x": -700, "z": 2900, "w": 700, "h": 640, "tone": 0.42, "win": 0.4},
+                {"x": 650, "z": 3050, "w": 750, "h": 700, "tone": 0.3, "win": 0.34},
             ],
         },
         "frames": [],
@@ -3919,7 +3924,7 @@ DISTRICTS = [
             {"z": 70, "yaw": 0, "pitch": -4, "label": "the walk running to the river"},
             {"z": 140, "yaw": -37, "pitch": -8, "label": "the yatai with their lanterns up"},
             {"z": 470, "yaw": 148, "pitch": -2, "label": "the buildings' doors and the machine"},
-            {"z": 610, "yaw": 0, "pitch": 8, "label": "the water's edge, the island of lights"},
+            {"z": 610, "yaw": 0, "pitch": 14, "label": "the water's edge, the island of lights"},
         ],
         "exit": {"id": "door-back-nk", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
                  "w": 180, "h": 230, "d": 16, "leaf": "#3a4257",

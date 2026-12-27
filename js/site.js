@@ -393,9 +393,9 @@
   };
   const paintWall = (c) => {
     c.fillStyle = "#465572"; c.fillRect(0, 0, 128, 128);
-    c.strokeStyle = "rgba(20,30,50,.6)"; c.lineWidth = 2;
+    c.strokeStyle = "rgba(20,30,50,.38)"; c.lineWidth = 2;
     for (let y = 0; y <= 128; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(128, y); c.stroke(); }
-    c.strokeStyle = "rgba(236,244,255,.16)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(236,244,255,.10)"; c.lineWidth = 1;
     for (let y = 32; y <= 128; y += 32) {
       c.beginPath(); c.moveTo(0, y - 1); c.lineTo(128, y - 1); c.stroke();
       for (let k = 0; k < 4; k++) {
@@ -407,7 +407,7 @@
       c.fillStyle = `rgba(238,246,255,${((i % 5) * 0.013).toFixed(3)})`;
       c.fillRect((i * 53) % 128, (i * 29) % 128, 2, 2);
     }
-    c.fillStyle = "rgba(16,24,42,.36)"; c.fillRect(0, 104, 128, 24);  // the damp line at the foot
+    c.fillStyle = "rgba(16,24,42,.16)"; c.fillRect(0, 114, 128, 14);  // the damp line at the foot (E7: softened from .36/24px, which repeated as banding)
   };
   /* Nakamise's paving (round 32): granite slabs laid square, "like a go board" (tour.ne.jp), two by
      two per tile in four close greys so the grid does not read as one stamp, with dark joints and
@@ -1038,6 +1038,11 @@
       g.addColorStop(1, `rgba(${R>>1},${Math.round(G*0.55)},${B>>1},0)`);
       c.fillStyle = g;
       c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 26; i++) {
+        const a = (i * 2.39996) % 6.2832, d = r * (0.25 + ((i * 37) % 10) / 14);
+        c.fillStyle = i % 3 ? "rgba(22,42,18,0.28)" : "rgba(168,205,120,0.22)";
+        c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.4, 1.6);
+      }
     }
   };
   const paintTerrain = (c) => {
@@ -1519,7 +1524,7 @@
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
-    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null, post: el.dataset.post || null,
+    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null, post: el.dataset.post || null, trim: el.dataset.trim || null,
     towers: jsonData(el.dataset.towers), leaves: parseFloat(el.dataset.leaves) || 0,
     // Round 36/39: context-block outlines on the port table, and the tower's local metre footprint.
     blocks: jsonData(el.dataset.blocks), footprint: jsonData(el.dataset.footprint),
@@ -3523,7 +3528,7 @@
         : add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
                   [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
             ZERO8, "flat", "#1d2740");
-      if (face) { face.air = 0.1; face.lit = r.win !== undefined ? (0.22 + r.win * 0.3) * tone + 0.12 : tone; face.daygain = 0.55; }
+      if (face) { face.air = 0.1; face.lit = r.win !== undefined ? ((0.22 + r.win * 0.3) * tone + 0.12) * (1 + 1.1 * NIGHT()) : tone; face.daygain = 0.55; }
       const eave = add(C, [[r.x - hw, y0 + r.h, r.z], [r.x + hw, y0 + r.h, r.z],
                            [r.x + hw, y0 + r.h, r.z - 140], [r.x - hw, y0 + r.h, r.z - 140]],
           ZERO8, "flat", "#2b3752");
@@ -4592,17 +4597,17 @@
           Q([P(-half, back, 0), P(half, back, 0), P(half, back, m.h), P(-half, back, m.h)],
             mix(base, -0.42), lit * 0.5);
           const slide = ajar * lw * 0.8;
-          const leaf = (u0, u1, ya, yb, col, l) =>
-            Q([P(u0 + slide, 4, ya), P(u1 + slide, 4, ya), P(u1 + slide, 4, yb), P(u0 + slide, 4, yb)],
+          const leaf = (u0, u1, ya, yb, col, l, v = 4) =>
+            Q([P(u0 + slide, v, ya), P(u1 + slide, v, ya), P(u1 + slide, v, yb), P(u0 + slide, v, yb)],
               col, l);
           leaf(-lw / 2, lw / 2, 0, y1, mix(base, 0.16), lit * 1.05);
           if (ajar < 0.9) {
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78);
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78, 4.7);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78, 4.7);
           }
-          leaf(lw * 0.5 - 20, lw * 0.5 - 5, m.h * 0.4, m.h * 0.54, "#e2d2ae", lit * 1.9);
+          leaf(lw * 0.5 - 20, lw * 0.5 - 5, m.h * 0.4, m.h * 0.54, "#e2d2ae", lit * 1.9, 5.4);
           Q([P(-half, 6, y1), P(half, 6, y1), P(half, 6, m.h), P(-half, 6, m.h)], "#f0c27a", 2.1, 0.05);
           Q([P(-half, 2, 0), P(half, 2, 0), P(half, 2, 6), P(-half, 2, 6)], mix(base, 0.3), lit * 1.1);
           /* A doorway you can read from down the street: a lit jamb either side of the leaf, and the
@@ -4958,10 +4963,11 @@
         if (strip) { strip.lit = 1.5; strip.nolite = true; drawn.push(strip); }
         // The fascia at the post line: a pale board, ruled in vermilion top and bottom, unlettered.
         Q([P(-half, D, yE), P(half, D, yE), P(half, D, yF), P(-half, D, yF)], "#e6e1d5", lit * 0.98);
+        const trimCol = m.trim || "#a8352a";
         Q([P(-half, D + 0.5, yE), P(half, D + 0.5, yE), P(half, D + 0.5, yE + 7), P(-half, D + 0.5, yE + 7)],
-          "#a8352a", lit * 0.9);
+          trimCol, lit * 0.9);
         Q([P(-half, D + 0.5, yF - 7), P(half, D + 0.5, yF - 7), P(half, D + 0.5, yF), P(-half, D + 0.5, yF)],
-          "#a8352a", lit * 0.9);
+          trimCol, lit * 0.9);
         // The tiled roof edge, running back up to the ridge line, and its lighter eave tiles.
         Q([P(-half, D + 4, yF), P(half, D + 4, yF), P(half, 0, yR), P(-half, 0, yR)], "#3b404a", lit * 0.72);
         Q([P(-half, D + 5, yF - 2), P(half, D + 5, yF - 2), P(half, D + 5, yF + 6), P(-half, D + 5, yF + 6)],
@@ -6611,8 +6617,8 @@
         const drift = ease ? Math.sin(T * 0.5) * m.w * 0.22 : 0;
         const sheen = add(C, [[m.x - m.w * 0.2 + drift, m.y + 2, m.z - m.d * 0.3], [m.x + m.w * 0.1 + drift, m.y + 2, m.z - m.d * 0.3],
                               [m.x + m.w * 0.2 + drift, m.y + 2, m.z - m.d * 0.1], [m.x - m.w * 0.1 + drift, m.y + 2, m.z - m.d * 0.1]],
-                          ZERO8, "flat", "rgba(214,230,244,0.7)");
-        if (sheen) { sheen.lit = 1.1; drawn.push(sheen); }
+                          ZERO8, "flat", "rgba(214,230,244,0.22)");
+        if (sheen) { sheen.lit = 0.85; drawn.push(sheen); }  // a ghosting, not a sheet (E4)
         // A pressed basin answers: the stone rings expand and are gone — the pool branch keeps
         // no state of its own, so a demonstration that never ends would be an animation pretending
         // to be a fact. Both banks, the wake's own pale colour. Three waves run just under four
@@ -8526,17 +8532,19 @@
             bronzeLo, lit * 0.74);
         });
         // The head: broad Akita skull, muzzle forward, prick ears — rotating at the neck.
-        const hw = 15, hd = 14;
+        const hw = 15, hd = 14, tw = 4.5;
         const hy0 = py + 44 + lift, hy1 = hy0 + 26;
         const hv = 14;
         const hp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, rv); };
-        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+        /* The skull tapers (`tw`): a full-width box to the crown read as a crate with ears at
+           census distance (sheet12-01). The face keeps the broad Akita brow; the crown narrows. */
+        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw - tw, hy1, hd), hp(-hw + tw, hy1, hd)],
           bronze, lit * 1.06);                          // the face
-        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw, hy1, hd), hp(-hw, hy1, -hd)],
+        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw + tw, hy1, hd), hp(-hw + tw, hy1, -hd)],
           bronzeLo, lit * 0.8);
-        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(hw, hy1, -hd)],
+        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw - tw, hy1, hd), hp(hw - tw, hy1, -hd)],
           mix(base, -0.16), lit * 0.86);
-        Q([hp(-hw, hy1, -hd), hp(hw, hy1, -hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+        Q([hp(-hw + tw, hy1, -hd), hp(hw - tw, hy1, -hd), hp(hw - tw, hy1, hd), hp(-hw + tw, hy1, hd)],
           bronzeHi, lit * 1.14);
         // The muzzle: a box off the face, with the mouth line under it.
         Q([hp(-8, hy0 + 2, hd), hp(8, hy0 + 2, hd), hp(8, hy0 + 14, hd + 12), hp(-8, hy0 + 14, hd + 12)],
