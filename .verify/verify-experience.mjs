@@ -99,8 +99,12 @@ const reachTarget = async (p, t) => {
         if (hit.reach === t.id && (!hit.far || hit.d <= 190))
           return { arrived: a, walked: true, route: "authored-segments" };
         /* `untilZ`/`untilX` stop a segment at a coordinate: the walk is frame-paced (29 to 74 cm
-           a step, measured), so a step count cannot hold a corridor — a coordinate can. */
+           a step, measured), so a step count cannot hold a corridor — a coordinate can.
+           `untilZ` stops a southward leg (z falling); `untilZAtLeast` is its northward twin —
+           without it a northward leg breaks on its first read (z already <= the target) and the
+           walk silently becomes the next segment (measured on midway-a's re-route). */
         if (segment.untilZ !== undefined && hit.z <= segment.untilZ) break;
+        if (segment.untilZAtLeast !== undefined && hit.z >= segment.untilZAtLeast) break;
         if (segment.untilX !== undefined && hit.x <= segment.untilX) break;
         /* `hold` is per segment and defaults to the harness's 140 ms. Under a loaded box the
            main thread's frames stretch past 140 ms, the keydown and keyup are both processed

@@ -135,14 +135,25 @@ export const GAME_TARGETS = [
   /* WS-3: the fun row's five booths. The pool's landmark rule (best = mark || near, facing 0.2)
      answers with the Horseshoe from any west-facing heading, and the carousel's deck — a look
      with a wide FOV — answers first from the north, so each row is either aimed where the mark
-     falls out and the booth is the nearest passer, or walks there: midway-a south to z 6905,
-     west to the band's edge, a turn to 15 (mark out, booth nearest at ~507); midway-b south to
+     falls out and the booth is the nearest passer, or walks there: midway-b south to
      z 8305 and a turn to -153 (mark out, booth nearest at ~1140); the kiosk down the diagonal
      to z 8700 and a turn to -155 (the deck's wide window fails at 78, kiosk at 33). c and d
-     answer straight from stop 6 — their bearings keep every mark behind the shoulder. */
+     answer straight from stop 6 — their bearings keep every mark behind the shoulder.
+     midway-a's centreline is stop 6's own z (7424), but the straight west walk is not the
+     approach: bench-strip-3 stands on that line at x -547, and the body slides off its face
+     north into midway-b's reach (measured). So: south to z 6905, west to x -700 (east of the
+     stall's face, clear of the bench), north to z 7300 — the 150 cm gap between the stall's
+     box (ends ~7175) and the booth's (~7325) — then west and a turn to 15. From there the
+     booth bears -7 deg at 125 cm and the stall is behind the shoulder: the pool answers the
+     booth. (The pre-stall route ended at z 6917, 159 cm from the stall and 507 from the
+     booth — correct pool behaviour, wrong walk; it only started failing when the stall
+     became a pressable demo and joined the pool.) */
   { page: "rooms-niagara.html", id: "midway-a", stop: 6, yaw: 15, walk: true, walkTo: true,
     walkPlan: [{ yaw: -180, key: "w", steps: 120, untilZ: 6905 },
-      { yaw: -90, key: "w", steps: 120, untilX: -985 }, { yaw: 15, key: "w", steps: 0 }] },
+      { yaw: -90, key: "w", steps: 120, untilX: -700 },
+      { yaw: 0, key: "w", steps: 120, untilZAtLeast: 7300 },
+      { yaw: -90, key: "w", steps: 120, untilX: -985 },
+      { yaw: 15, key: "w", steps: 0 }] },
   { page: "rooms-niagara.html", id: "midway-b", stop: 8, yaw: -153, walk: true, walkTo: true,
     walkPlan: [{ yaw: -180, key: "w", steps: 120, untilZ: 8305 }, { yaw: -153, key: "w", steps: 0 }] },
   { page: "rooms-niagara.html", id: "midway-c", stop: 6, yaw: 132 },
