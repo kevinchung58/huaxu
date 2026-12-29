@@ -67,6 +67,37 @@ A class with no evidence is a guess, not a task. Sensing produces the evidence; 
    Owner-blocked items (a real device, the owner's vote on a framing) stay named in the
    queue — they block that row, never the loop.
 
+## Phase order (hard rule — environment and function first, E2E last)
+
+The owner named this order on 2026-12-28 after a round spent the opposite way: a full
+battery was launched while the fix queue still held latent defects, burning hours of
+sandbox time on failures that were really unfinished work. The phases are sequential;
+do not interleave them.
+
+- **Phase A — sense and fix (the round's whole body).** Census, then *every* stop's
+  full-size frame eyeballed day and night — GRID centres classify, they do not read;
+  off-centre defects (the Shibuya shard) are invisible to centres. Fix everything the
+  queue holds: framings, painters, records, routes, builder defects. Scoped checks
+  only, and only the cheap ones that prove the fix itself: the touched demos,
+  `node --test`, shapes, idempotent regeneration. Minutes, foreground.
+- **Phase B — commit.** The fixes land (with their TODO queue updates) before any long
+  verification starts. A red long gate found against an uncommitted tree is
+  uninterpretable; a green one teaches nothing until the tree under it is the tree
+  that ships.
+- **Phase C — E2E once, at the end.** The full battery (`bin/gate-all.py`; the list
+  lives in `TODO.md` §2.3 — read it and each gate's own header first, they document
+  sandbox splits, budgets and exclusivity: STRICT is split by `ROOMS=` here, bench /
+  island / experience run 10–30 min each on this box, so they run in the background,
+  once). A Phase-C failure that is real goes back to Phase A: fix, commit, re-run
+  only that gate. A timing failure that passes twice scoped is recorded as a
+  box-speed note, not chased inside the chain.
+
+Refusals that follow from the order: never run the full battery while the queue is
+non-empty; never debug E2E timing during Phase A; never let a long gate's failure
+list substitute for reading the frames. The repo already carries most of this
+guidance (`TODO.md` §2.3, the gates' own headers, `frame-evidence`) — reading it
+first is part of the loop, not overhead.
+
 ## Cadence
 
 - **Round start:** the fast census (step 1, text only) over all pages — minutes, not sheets.
