@@ -184,7 +184,7 @@ export const RIDE_TARGETS = [
      facing and stops stealing the reach. A steeper line (-99) pins in the narrow band at x -741,
      358 out, and the incline's front answers instead. */
   { page: "rooms-niagara.html", id: "tower-mast", stop: 6, yaw: -94, walkTo: true,
-    walkPlan: [{ yaw: -94, key: "w", steps: 45 }, { yaw: -160, key: "w", steps: 0 }],
+    walkPlan: [{ yaw: -94, key: "w", steps: 80, untilX: -980 }, { yaw: -160, key: "w", steps: 0 }],
     loop: true, say: "the mast takes you up" },
   /* The carousel sits west of the strip's north end, and the landmark rule (best = mark || near,
      facing 0.2) makes it unreachable from anywhere east of it: the Horseshoe's backdrop mark and
@@ -220,7 +220,8 @@ export const STATE_TARGETS = [
   { page: "rooms-cntower.html", id: "lift-skypod", stop: 3, yaw: -54, walk: true },
   // The child rooms' own doors (round 79): each is inside its room, parting on a lit interior
   // and meeting again -- never a way out, so the walk in the aim's heading finds the press.
-  { page: "rooms-shibuya.html", id: "door-sx", stop: 2, yaw: 89 },
+  { page: "rooms-shibuya.html", id: "door-sx", stop: 2, yaw: 51, walkTo: true,
+    walkPlan: [{ yaw: 51, key: "w", steps: 120, untilZAtLeast: 1380 }, { yaw: 81, key: "w", steps: 0 }] },
   /* door-tt: stop 2 + 107.5 walked the body INTO the east wall (x326 inside 312..352) with the
      leaves behind the camera -- both states culled, so the digest could not move. Stop 1 aims down
      the lane: 15 steps land at (160,841) with the doorway and its leaves inside the frame. */
