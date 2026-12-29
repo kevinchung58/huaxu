@@ -26,12 +26,13 @@
     "queue-rail-c": "a rail: the third of the queue's three (-a and -b are on the owner's list; this one measured 15.9 on 2026-11-14)",
     "plaza-rail": "a rail: measured exactly 20.0 on 2026-11-14, i.e. on the line; the same bars as the queue's",
     "lights-c": "a noren span: flat fabric 1720x26 over the plaza (sd 19.3/20.3 across the two probe runs 2026-12-01 -- the hover P6-4 measured, never a 3D shape; flagged in the 2026-12-01 full battery too)",
-  "plaza-ticket": "a shopfront: the wheel's ticket kiosk is a 20 cm-deep facade — awning, fascia, one painted face (sd 19.7, and 19.2 on the two-run retry, 2026-12-13; the line flickers across runs the way lights-c's 19.3/20.3 does)"
+    "plaza-ticket": "a shopfront: the wheel's ticket kiosk is a 20 cm-deep facade — awning, fascia, one painted face (sd 19.7, and 19.2 on the two-run retry, 2026-12-13; the line flickers across runs the way lights-c's 19.3/20.3 does)"
   },
   "rooms-shibuya.html": {
     "screen-sx-b": "a sign board, blank by rule (no invented lettering): one painted face, sd 12.4 on both runs",
     "front-sx": "the lane's front massing: a building face on the massing strip, sd 13.6 on both runs",
-    "planter-sx-b": "a planter box: one painted face, sd 17.6 on both runs"
+    "planter-sx-b": "a planter box: one painted face, sd 17.6 on both runs",
+    "screen-sx-a": "a dark screen board, blank by rule (no invented lettering): one painted face, sd 13.6 on the 2026-12-28 STRICT run (its twin screen-sx-b listed above)"
   },
   "rooms-tokyo-tower.html": {
     "tree-tt-a": "a tree's crown: a single billboard face, sd 18.0 on both runs",

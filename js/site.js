@@ -393,9 +393,9 @@
   };
   const paintWall = (c) => {
     c.fillStyle = "#465572"; c.fillRect(0, 0, 128, 128);
-    c.strokeStyle = "rgba(20,30,50,.6)"; c.lineWidth = 2;
+    c.strokeStyle = "rgba(20,30,50,.38)"; c.lineWidth = 2;
     for (let y = 0; y <= 128; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(128, y); c.stroke(); }
-    c.strokeStyle = "rgba(236,244,255,.16)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(236,244,255,.10)"; c.lineWidth = 1;
     for (let y = 32; y <= 128; y += 32) {
       c.beginPath(); c.moveTo(0, y - 1); c.lineTo(128, y - 1); c.stroke();
       for (let k = 0; k < 4; k++) {
@@ -407,7 +407,7 @@
       c.fillStyle = `rgba(238,246,255,${((i % 5) * 0.013).toFixed(3)})`;
       c.fillRect((i * 53) % 128, (i * 29) % 128, 2, 2);
     }
-    c.fillStyle = "rgba(16,24,42,.36)"; c.fillRect(0, 104, 128, 24);  // the damp line at the foot
+    c.fillStyle = "rgba(16,24,42,.16)"; c.fillRect(0, 114, 128, 14);  // the damp line at the foot (E7: softened from .36/24px, which repeated as banding)
   };
   /* Nakamise's paving (round 32): granite slabs laid square, "like a go board" (tour.ne.jp), two by
      two per tile in four close greys so the grid does not read as one stamp, with dark joints and
@@ -434,9 +434,15 @@
      a small repeating figure, not the street's asphalt or the steel the round-21 pod walked on. */
   const paintCarpet = (c) => {
     c.fillStyle = "#4b4741"; c.fillRect(0, 0, 128, 128);
-    c.fillStyle = "rgba(22,20,18,0.30)";
+    c.fillStyle = "rgba(22,20,18,0.15)";
+    /* A faded figure, not a drilled grid: the 0.30 squares at every cell read as a grey dotted
+       mat across the LookOut floor (cntower-02) and drowned the glass panel beside them.
+       Fainter, size-jittered and with hashed cells dropped, the loop pile stays carpet. */
     for (let y = 0; y < 128; y += 16) {
-      for (let x = (y / 16) % 2 ? 8 : 0; x < 128; x += 16) c.fillRect(x, y, 8, 8);
+      for (let x = (y / 16) % 2 ? 8 : 0; x < 128; x += 16) {
+        if ((x * 7 + y * 13) % 5 === 0) continue;
+        c.fillRect(x, y, 6 + (x % 3), 6 + (y % 3));
+      }
     }
     for (let i = 0; i < 90; i++) {
       c.fillStyle = `rgba(${i % 3 ? "214,204,186" : "30,26,22"},${(0.06 + (i % 4) * 0.02).toFixed(2)})`;
@@ -1032,6 +1038,11 @@
       g.addColorStop(1, `rgba(${R>>1},${Math.round(G*0.55)},${B>>1},0)`);
       c.fillStyle = g;
       c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 26; i++) {
+        const ang = (i * 2.39996) % 6.2832, d = r * (0.25 + ((i * 37) % 10) / 14);
+        c.fillStyle = i % 3 ? "rgba(22,42,18,0.28)" : "rgba(168,205,120,0.22)";
+        c.fillRect(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, 2.4, 1.6);
+      }
     }
   };
   const paintTerrain = (c) => {
@@ -1056,14 +1067,23 @@
   };
   const paintWater = (c) => {
     c.fillStyle = "#27496a"; c.fillRect(0, 0, 128, 128);
-    c.strokeStyle = "rgba(208,232,248,0.14)"; c.lineWidth = 1;
-    for (let y = 6; y < 128; y += 9) {
-      c.beginPath();
-      for (let x = 0; x <= 128; x += 8) {
-        const yy = y + ((x / 8) % 2 ? 1.5 : -1.5);
-        if (x) c.lineTo(x, yy); else c.moveTo(x, yy);
+    /* Broken strokes, never a full-width line: a line repeated across a tile becomes a ruled
+       stripe the moment perspective stretches it (the street harbour's converging stripes,
+       street-08). Each dash is hash-placed, drawn short, and wrapped at the tile edge so the
+       repeat stays seamless while the eye finds no rule to follow. */
+    const dash = (x, y, len, col) => {
+      c.strokeStyle = col; c.lineWidth = 1;
+      for (const ox of [x - 128, x, x + 128]) {
+        c.beginPath(); c.moveTo(ox, y);
+        c.lineTo(ox + len * 0.5, y + ((x % 3) ? 1 : -1));
+        c.lineTo(ox + len, y);
+        c.stroke();
       }
-      c.stroke();
+    };
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 53) % 128, y = (i * 29 + 7) % 128;
+      dash(x, y, 9 + (i * 7) % 16, i % 3 === 0 ? "rgba(208,232,248,0.16)" : "rgba(160,196,228,0.09)");
+      if (i % 5 === 0) dash((x + 31) % 128, (y + 41) % 128, 6 + (i % 7), "rgba(12,26,44,0.35)");
     }
   };
   const paintTrack = (c) => {
@@ -1368,15 +1388,26 @@
        glints a sun leaves on a surface — chosen per variant rather than tinted over the first, which
        is the rule the skyline already earned. */
     PATS.waterDay = mkTile((c) => {
-      c.fillStyle = "#5d89ac"; c.fillRect(0, 0, 128, 128);
-      c.fillStyle = "rgba(38,74,110,0.30)";
-      for (let y = 4; y < 128; y += 16) c.fillRect(0, y, 128, 3);
-      for (let y = 0; y < 128; y += 8) {
-        c.fillStyle = `rgba(214,232,244,${(0.10 + ((y / 8) % 3) * 0.05).toFixed(2)})`;
-        c.fillRect(0, y, 128, 2 + (y % 3));
+      /* Broken glint strokes, hash-placed and edge-wrapped: the old tile drew full-width bands
+         every 8/16 px, and on the harbour's panels those bands became the converging painted
+         stripes of street-08/09 — a ruled board, not water. The first broken version overcorrected
+         the other way (base #5d89ac with sparse dashes read as a pale ice field in daylight), so
+         the base is deeper and two fifths of the dashes are dark trough strokes at width 2: the
+         tile's mean stays harbour-blue while no row ever runs straight across it. */
+      c.fillStyle = "#3f6488"; c.fillRect(0, 0, 128, 128);
+      const dash = (x, y, len, col, wdt) => {
+        c.strokeStyle = col; c.lineWidth = wdt;
+        for (const ox of [x - 128, x, x + 128]) {
+          c.beginPath(); c.moveTo(ox, y); c.lineTo(ox + len, y + ((x % 4) ? 1 : -1)); c.stroke();
+        }
+      };
+      const tones = [["rgba(240,248,252,0.36)", 2], ["rgba(203,226,240,0.18)", 1],
+                     ["rgba(26,52,80,0.32)", 2], ["rgba(38,74,110,0.24)", 2],
+                     ["rgba(110,152,186,0.16)", 1]];
+      for (let i = 0; i < 90; i++) {
+        const [col, wdt] = tones[i % 5];
+        dash((i * 41) % 128, (i * 23 + 5) % 128, 10 + (i * 11) % 22, col, wdt);
       }
-      c.fillStyle = "rgba(240,248,252,0.5)";
-      for (let i = 0; i < 26; i++) c.fillRect((i * 37) % 128, (i * 53) % 128, 6 + (i % 3) * 3, 1);
     });
     /* The pod's own ground: dark steel panels with a hairline seam, a shade brighter
  where the spots stand over it. Concrete would put the street's pavement at 346 m. */
@@ -1493,7 +1524,7 @@
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
-    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null,
+    mural: jsonData(el.dataset.mural), posts: el.dataset.posts || null, post: el.dataset.post || null, trim: el.dataset.trim || null,
     towers: jsonData(el.dataset.towers), leaves: parseFloat(el.dataset.leaves) || 0,
     // Round 36/39: context-block outlines on the port table, and the tower's local metre footprint.
     blocks: jsonData(el.dataset.blocks), footprint: jsonData(el.dataset.footprint),
@@ -2347,7 +2378,12 @@
   const lamps = (authored.length ? authored : [{ x: 0, y: CEIL - 34, z: Z_FAR * 0.5, r: 40 }]).map((L) => ({
     x: L.x, y: L.y, z: L.z, r: L.r || 30, k: L.k === undefined ? 0.5 : L.k,
     tint: L.tint || (L.bulb === false ? "rgba(255,192,104,0.5)" : "rgba(255,216,158,0.42)"),
-    wet: L.bulb !== false, bulb: L.bulb !== false && !L.of,
+    /* `wet` is authored per lamp now: a rain-wet street reflection is a street phenomenon, and
+       the CN Tower pod's recessed downlights laid theirs (r 200 -> a 14 m additive plane) as a
+       beige mat across the glass floor (cntower-02, `_what` 9/9 = `3D wet reflection 4`). An
+       interior lamp says `"wet": false` in the record; the default stays the street's. */
+    wet: L.wet === undefined ? L.bulb !== false : Boolean(L.wet),
+    bulb: L.bulb !== false && !L.of,
     // Sources with something hanging from the wire: a bulb is a dot of light, a lantern is a body you
     // can walk under. Which lights have a body is decided by the district, not by the renderer.
     body: L.body || null, size: L.size || 0, h: L.h || 0,
@@ -2418,6 +2454,7 @@
     wind: { hold: 4.5, say: "A wind crosses the harbour and the lake takes it: rings out of the middle, gone." },
     cross: { hold: 16.5, say: "The ferry crosses: away from the slip, across, and back to where she lay — "
       + "the timetable's own run, played once by hand." },
+    illum: { hold: 7.5, say: "The floodlights take the sheet: the colours run round the curtain, one full cycle of the falls' own night show, played once on the model." },
     lamps: { hold: 5.5, say: "Down the branch the caged lamps come up one by one, "
       + "to the daylight at the Cataract Portal, 61 m along." },
     dusk: { hold: 4.1, say: "The model lights up: its windows come on floor by floor, the way dusk takes this hall, then settle back." },
@@ -3130,7 +3167,7 @@
         const gx = sunAz() * 420;                    // the glint stands under the sun, not under the lens
         const g = add(C, [[gx - 240, hb.y + 2, hb.z0 + 300], [gx + 240, hb.y + 2, hb.z0 + 300],
                           [gx + 460, hb.y + 2, hb.z1], [gx - 460, hb.y + 2, hb.z1]],
-                      ZERO8, "flat", `rgba(242,247,251,${(0.30 * DAY()).toFixed(3)})`);
+                      ZERO8, "flat", `rgba(242,247,251,${(0.16 * DAY()).toFixed(3)})`);
         if (g) { g.air = 0.1; g.day = false; }
       }
       // The water keeps a wind on it even when nobody is walking. Three authored lanes of broken
@@ -3296,7 +3333,7 @@
           [sh.x + half - 150, hb.y + 24, sh.z], [sh.x + half, hb.y + 50, sh.z],
           [sh.x + half - 68, hb.y + 88, sh.z], [sh.x - half + 180, hb.y + 88, sh.z],
         ];
-        const hull = add(C, profile, new Array(profile.length * 2).fill(0), "flat", sh.hull || "#232c40");
+        const hull = add(C, profile, new Array(profile.length * 2).fill(0), "flat", sh.hull || "#33415c");
         if (hull) { hull.air = 0.14; hull.lit = 0.4 + 0.5 * dl; hull.daygain = 0.7; }
         const line = add(C, [[sh.x - half + 130, hb.y + 30, sh.z - 1],
                              [sh.x + half - 170, hb.y + 30, sh.z - 1],
@@ -3304,11 +3341,28 @@
                              [sh.x - half + 115, hb.y + 36, sh.z - 1]],
                          ZERO8, "flat", dl > 0.2 ? "#9fb8c2" : "#657b91");
         if (line) { line.air = 0.12; line.lit = 0.45; line.daygain = 0.28; }
+        // The boot-top stripe at the waterline: the dark break that keeps a white house and a dark
+        // hull from meeting as one flat silhouette (street-08's ferry was a white box on a shadow).
+        const bootTop = add(C, [[sh.x - half + 96, hb.y + 24, sh.z - 1],
+                             [sh.x + half - 128, hb.y + 24, sh.z - 1],
+                             [sh.x + half - 128, hb.y + 33, sh.z - 1],
+                             [sh.x - half + 96, hb.y + 33, sh.z - 1]],
+                         ZERO8, "flat", "#51352e");
+        if (bootTop) { bootTop.air = 0.14; bootTop.lit = 0.4 + 0.4 * dl; bootTop.daygain = 0.6; }
         const hx0 = sh.x - sh.l * 0.36, hx1 = sh.x + sh.l * 0.19;
         const house = add(C, [[hx0, hb.y + 88, sh.z], [hx1, hb.y + 88, sh.z],
                               [hx1, hb.y + 148, sh.z], [hx0, hb.y + 148, sh.z]],
-                          ZERO8, "flat", sh.house || "#c9cfd8");
-        if (house) { house.air = 0.14; house.lit = 0.5 + 0.5 * dl; house.daygain = 0.7; }
+                          ZERO8, "flat", sh.house || "#9aa5b5");
+        if (house) { house.air = 0.14; house.lit = 0.38 + 0.42 * dl; house.daygain = 0.7; }
+        // Deckhouse panel seams: three hairlines break the white face into plated steel instead of
+        // one lit card (the ferry's white-box read at street-08).
+        for (let si2 = 1; si2 <= 3; si2++) {
+          const px2 = hx0 + ((hx1 - hx0) * si2) / 4;
+          const seam = add(C, [[px2 - 2, hb.y + 90, sh.z - 1], [px2 + 2, hb.y + 90, sh.z - 1],
+                               [px2 + 2, hb.y + 146, sh.z - 1], [px2 - 2, hb.y + 146, sh.z - 1]],
+                           ZERO8, "flat", "#8d97a5");
+          if (seam) { seam.air = 0.13; seam.lit = 0.42 + 0.4 * dl; seam.daygain = 0.5; }
+        }
         const roof = add(C, [[hx0 - 12, hb.y + 148, sh.z], [hx1 + 12, hb.y + 148, sh.z],
                              [hx1 + 6, hb.y + 157, sh.z], [hx0 - 6, hb.y + 157, sh.z]],
                          ZERO8, "flat", "#e0e3df");
@@ -3327,10 +3381,14 @@
           }
         }
         const fx = sh.x + sh.l * 0.02;
-        const fun = add(C, [[fx - 14, hb.y + 157, sh.z], [fx + 14, hb.y + 157, sh.z],
-                            [fx + 14, hb.y + 196, sh.z], [fx - 14, hb.y + 196, sh.z]],
+        const fun = add(C, [[fx - 18, hb.y + 157, sh.z], [fx + 18, hb.y + 157, sh.z],
+                            [fx + 18, hb.y + 196, sh.z], [fx - 18, hb.y + 196, sh.z]],
                         ZERO8, "flat", sh.funnel || "#8a4a3c");
         if (fun) { fun.air = 0.14; fun.lit = 0.45 + 0.45 * dl; fun.daygain = 0.7; }
+        const fband = add(C, [[fx - 18, hb.y + 186, sh.z - 1], [fx + 18, hb.y + 186, sh.z - 1],
+                              [fx + 18, hb.y + 196, sh.z - 1], [fx - 18, hb.y + 196, sh.z - 1]],
+                          ZERO8, "flat", "#d8d3c8");
+        if (fband) { fband.air = 0.14; fband.lit = 0.45 + 0.45 * dl; fband.daygain = 0.7; }
         const mast = add(C, [[sh.x - 3, hb.y + 157, sh.z], [sh.x + 3, hb.y + 157, sh.z],
                              [sh.x + 3, hb.y + 214, sh.z], [sh.x - 3, hb.y + 214, sh.z]],
                          ZERO8, "flat", "#596b7c");
@@ -3341,16 +3399,45 @@
       (hb.cranes || []).forEach((cr) => {
         const col = "#26304a";
         const leg = (lx) => {
-          const q = add(C, [[lx - 6, hb.y + 20, cr.z], [lx + 6, hb.y + 20, cr.z],
-                            [lx + 6, hb.y + 300, cr.z], [lx - 6, hb.y + 300, cr.z]],
+          const q = add(C, [[lx - 11, hb.y + 20, cr.z], [lx + 11, hb.y + 20, cr.z],
+                            [lx + 11, hb.y + 300, cr.z], [lx - 11, hb.y + 300, cr.z]],
                         ZERO8, "flat", col);
           if (q) { q.air = 0.16; q.lit = 0.42; q.daygain = 0.55; }
         };
         leg(cr.x - 78); leg(cr.x + 78);
+        // X-bracing between the legs and a cab under the jib root: the old crane was twelve-centimetre
+        // sticks at one value, which at harbour distance is bare black lines (street-08). Bracing and
+        // a cab body are what make the silhouette a machine instead of a drawing of one.
+        [[-73, 30, 73, 290], [73, 30, -73, 290]].forEach(([bx0, by0, bx1, by1]) => {
+          const brace = add(C, [[cr.x + bx0 - 3, hb.y + by0, cr.z], [cr.x + bx0 + 3, hb.y + by0, cr.z],
+                                [cr.x + bx1 + 3, hb.y + by1, cr.z], [cr.x + bx1 - 3, hb.y + by1, cr.z]],
+                            ZERO8, "flat", "#2e3a4e");
+          if (brace) { brace.air = 0.16; brace.lit = 0.42; brace.daygain = 0.5; }
+        });
+        const cab = add(C, [[cr.x + 40, hb.y + 262, cr.z - 1], [cr.x + 98, hb.y + 262, cr.z - 1],
+                            [cr.x + 98, hb.y + 300, cr.z - 1], [cr.x + 40, hb.y + 300, cr.z - 1]],
+                        ZERO8, "flat", "#33405a");
+        if (cab) { cab.air = 0.15; cab.lit = 0.45; cab.daygain = 0.55; }
+        const cabWin = add(C, [[cr.x + 52, hb.y + 278, cr.z - 2], [cr.x + 86, hb.y + 278, cr.z - 2],
+                               [cr.x + 86, hb.y + 292, cr.z - 2], [cr.x + 52, hb.y + 292, cr.z - 2]],
+                           ZERO8, "flat", "#9fb4c4");
+        if (cabWin) { cabWin.air = 0.14; cabWin.lit = 0.5; cabWin.daygain = 0.45; }
         const beam = add(C, [[cr.x - 112, hb.y + 300, cr.z], [cr.x + 112, hb.y + 300, cr.z],
                              [cr.x + 112, hb.y + 322, cr.z], [cr.x - 112, hb.y + 322, cr.z]],
                          ZERO8, "flat", col);
         if (beam) { beam.air = 0.16; beam.lit = 0.42; beam.daygain = 0.55; }
+        // Counter-jib to the left and three lattice struts up to the jib's underside, so the beam
+        // carries a structure instead of floating between two legs and a slanted bar.
+        const cjib = add(C, [[cr.x - 112, hb.y + 322, cr.z], [cr.x - 206, hb.y + 344, cr.z],
+                             [cr.x - 206, hb.y + 354, cr.z], [cr.x - 112, hb.y + 332, cr.z]],
+                         ZERO8, "flat", col);
+        if (cjib) { cjib.air = 0.16; cjib.lit = 0.42; cjib.daygain = 0.55; }
+        [[80, 365], [160, 385], [235, 404]].forEach(([dx, top]) => {
+          const strut = add(C, [[cr.x + dx - 3, hb.y + 322, cr.z], [cr.x + dx + 3, hb.y + 322, cr.z],
+                                [cr.x + dx + 3, hb.y + top, cr.z], [cr.x + dx - 3, hb.y + top, cr.z]],
+                            ZERO8, "flat", "#2e3a4e");
+          if (strut) { strut.air = 0.16; strut.lit = 0.42; strut.daygain = 0.5; }
+        });
         const jib = add(C, [[cr.x - 20, hb.y + 322, cr.z], [cr.x + 250, hb.y + 396, cr.z],
                             [cr.x + 250, hb.y + 408, cr.z], [cr.x - 20, hb.y + 340, cr.z]],
                         ZERO8, "flat", col);
@@ -3383,15 +3470,20 @@
       }
       if (cross.diagonals) {
         // The scramble's own gesture: bands running along the crossing as well as across it, so the
-        // ground reads as somewhere people converge from every corner, not a single zebra.
+        // ground reads as somewhere people converge from every corner, not a single zebra. The
+        // diagonal bands are dashes along the corner-to-corner line, elongated and gapped the way
+        // worn paint is: square patches read as floating slabs at a grazing angle (sheet8 stop03).
+        const cdx = cross.x1 - cross.x0, cdz = cross.z1 - cross.z0;
+        const cdl = Math.hypot(cdx, cdz), ux = cdx / cdl, uz = cdz / cdl, px2 = -uz, pz2 = ux;
+        const hl = (cdl / n) * 0.31, hw2 = cross.width / 2;
         for (let i = 0; i < n; i++) {
           const t = (i + 0.5) / n;
-          const cx = cross.x0 + span * t;
-          const cz = cross.z0 + (cross.z1 - cross.z0) * t;
-          const q = add(C, [[cx - cross.width / 2, cross.y + 1, cz - cross.width / 2],
-                            [cx + cross.width / 2, cross.y + 1, cz - cross.width / 2],
-                            [cx + cross.width / 2, cross.y + 1, cz + cross.width / 2],
-                            [cx - cross.width / 2, cross.y + 1, cz + cross.width / 2]],
+          const cx = cross.x0 + cdx * t;
+          const cz = cross.z0 + cdz * t;
+          const q = add(C, [[cx - ux * hl - px2 * hw2, cross.y + 1, cz - uz * hl - pz2 * hw2],
+                            [cx + ux * hl - px2 * hw2, cross.y + 1, cz + uz * hl - pz2 * hw2],
+                            [cx + ux * hl + px2 * hw2, cross.y + 1, cz + uz * hl + pz2 * hw2],
+                            [cx - ux * hl + px2 * hw2, cross.y + 1, cz - uz * hl + pz2 * hw2]],
                         ZERO8, "flat", "#b9c7de", null);
           if (q) { q.air = 0.2; q.lit = 0.62; q.daygain = 0.5; }
         }
@@ -3426,10 +3518,17 @@
        They carry their own tone, so a low-rise row is not eight photocopies of one block. */
     (bd.roofs || []).forEach((r) => {
       const hw = r.w / 2, y0 = r.y || 0, tone = 0.34 + (r.tone === undefined ? 0.4 : r.tone * 0.6);
-      const face = add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
-                           [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
-          ZERO8, "flat", "#1d2740");
-      if (face) { face.air = 0.1; face.lit = tone; face.daygain = 0.55; }
+      /* A roof row with a `win` share carries sparse lit windows, dimmer than the blocks behind
+         it: a flat silhouette reads as a black void where a low-rise row should stand. */
+      const face = r.win !== undefined
+        ? add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
+                  [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
+            [(r.x - hw) * WINU, 0, (r.x + hw) * WINU, 0, (r.x + hw) * WINU, -r.h * WINU, (r.x - hw) * WINU, -r.h * WINU],
+            "pat", winPat, null)
+        : add(C, [[r.x - hw, y0, r.z], [r.x + hw, y0, r.z],
+                  [r.x + hw, y0 + r.h, r.z], [r.x - hw, y0 + r.h, r.z]],
+            ZERO8, "flat", "#1d2740");
+      if (face) { face.air = 0.1; face.lit = r.win !== undefined ? ((0.22 + r.win * 0.3) * tone + 0.12) * (1 + 1.1 * NIGHT()) : tone; face.daygain = 0.55; }
       const eave = add(C, [[r.x - hw, y0 + r.h, r.z], [r.x + hw, y0 + r.h, r.z],
                            [r.x + hw, y0 + r.h, r.z - 140], [r.x - hw, y0 + r.h, r.z - 140]],
           ZERO8, "flat", "#2b3752");
@@ -4498,17 +4597,17 @@
           Q([P(-half, back, 0), P(half, back, 0), P(half, back, m.h), P(-half, back, m.h)],
             mix(base, -0.42), lit * 0.5);
           const slide = ajar * lw * 0.8;
-          const leaf = (u0, u1, ya, yb, col, l) =>
-            Q([P(u0 + slide, 4, ya), P(u1 + slide, 4, ya), P(u1 + slide, 4, yb), P(u0 + slide, 4, yb)],
+          const leaf = (u0, u1, ya, yb, col, l, v = 4) =>
+            Q([P(u0 + slide, v, ya), P(u1 + slide, v, ya), P(u1 + slide, v, yb), P(u0 + slide, v, yb)],
               col, l);
           leaf(-lw / 2, lw / 2, 0, y1, mix(base, 0.16), lit * 1.05);
           if (ajar < 0.9) {
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78);
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.16), lit * 0.78, 4.7);
           }
-          leaf(lw * 0.5 - 20, lw * 0.5 - 5, m.h * 0.4, m.h * 0.54, "#e2d2ae", lit * 1.9);
+          leaf(lw * 0.5 - 20, lw * 0.5 - 5, m.h * 0.4, m.h * 0.54, "#e2d2ae", lit * 1.9, 5.4);
           Q([P(-half, 6, y1), P(half, 6, y1), P(half, 6, m.h), P(-half, 6, m.h)], "#f0c27a", 2.1, 0.05);
           Q([P(-half, 2, 0), P(half, 2, 0), P(half, 2, 6), P(-half, 2, 6)], mix(base, 0.3), lit * 1.1);
           /* A doorway you can read from down the street: a lit jamb either side of the leaf, and the
@@ -4864,10 +4963,11 @@
         if (strip) { strip.lit = 1.5; strip.nolite = true; drawn.push(strip); }
         // The fascia at the post line: a pale board, ruled in vermilion top and bottom, unlettered.
         Q([P(-half, D, yE), P(half, D, yE), P(half, D, yF), P(-half, D, yF)], "#e6e1d5", lit * 0.98);
+        const trimCol = m.trim || "#a8352a";
         Q([P(-half, D + 0.5, yE), P(half, D + 0.5, yE), P(half, D + 0.5, yE + 7), P(-half, D + 0.5, yE + 7)],
-          "#a8352a", lit * 0.9);
+          trimCol, lit * 0.9);
         Q([P(-half, D + 0.5, yF - 7), P(half, D + 0.5, yF - 7), P(half, D + 0.5, yF), P(-half, D + 0.5, yF)],
-          "#a8352a", lit * 0.9);
+          trimCol, lit * 0.9);
         // The tiled roof edge, running back up to the ridge line, and its lighter eave tiles.
         Q([P(-half, D + 4, yF), P(half, D + 4, yF), P(half, 0, yR), P(-half, 0, yR)], "#3b404a", lit * 0.72);
         Q([P(-half, D + 5, yF - 2), P(half, D + 5, yF - 2), P(half, D + 5, yF + 6), P(-half, D + 5, yF + 6)],
@@ -4877,11 +4977,12 @@
         caps.forEach((u) => Q([P(u, 0, 0), P(u, D, 0), P(u, D, yR * 0.86), P(u, 0, yR)], "#5a2620", lit * 0.7));
         // The posts: square, vermilion, standing on the strip at the bay's edge.
         const posts = m.posts === "2" ? [-half, half] : m.posts === "end" ? [-half, half] : [-half];
+        const postCol = m.post || "#b8392b";
         posts.forEach((u) => {
           const pw = 11, v0 = D - 30, v1 = D - 8;
           [-1, 1].forEach((s) => Q([P(u + s * pw, v0, ySt), P(u + s * pw, v1, ySt), P(u + s * pw, v1, yE),
-                                    P(u + s * pw, v0, yE)], "#922c22", lit * 0.85));
-          Q([P(u - pw, v1, ySt), P(u + pw, v1, ySt), P(u + pw, v1, yE), P(u - pw, v1, yE)], "#b8392b", lit);
+                                    P(u + s * pw, v0, yE)], m.post ? mix(m.post, -0.18) : "#922c22", lit * 0.85));
+          Q([P(u - pw, v1, ySt), P(u + pw, v1, ySt), P(u + pw, v1, yE), P(u - pw, v1, yE)], postCol, lit);
         });
       } else if (shape === "signal") {
         /* Shibuya's crossing signal (round 79, the child room's own shape): a pole, a head with
@@ -4903,7 +5004,7 @@
         const cyc = dt >= 0 && dt < 6;                 // 6 s of the row's 6.5, then held again
         const veh = cyc ? (dt < 0.8 ? "g" : dt < 1.2 ? "a" : "r") : "r";   // held: red up
         const ped = cyc && dt >= 1.2 && dt < 5.4;      // the crossing's own minute
-        const LAMP = { r: ["#ff5346", 1.55], a: ["#ffb347", 1.45], g: ["#4ade80", 1.55],
+        const LAMP = { r: ["#ff5346", 1.9], a: ["#ffb347", 1.75], g: ["#4ade80", 1.9],
                        off: ["#241d22", 0.18] };
         const poleH = m.h * 0.64, headH = m.h - poleH;
         // The pole: two faces of steel standing on the pavement's own line.
@@ -4930,7 +5031,7 @@
           // the crossing's own panel under the lamps: dark held, green for its minute
           const py = m.y + poleH + headH * 0.15;
           Q([P(-11, py - 8, face), P(11, py - 8, face), P(11, py + 8, face), P(-11, py + 8, face)],
-            ped ? "#3ddc84" : "#1b2430", ped ? 1.55 : 0.22);
+            ped ? "#3ddc84" : "#1b2430", ped ? 1.9 : 0.22);
         });
         // the cap over the head, so the box reads closed from a stop's higher eye
         Q([P(-hw, m.y + m.h, -dz), P(hw, m.y + m.h, -dz), P(hw, m.y + m.h, dz), P(-hw, m.y + m.h, dz)],
@@ -5216,22 +5317,11 @@
           const zc = along ? m.z + off : m.z;
           const xc = along ? m.x : m.x + off;
           const r = 33;
-          for (const sx of [-42, 42]) {
-            [[1, "#1b2436", 0.9], [0.74, "#0b111c", 0.55]].forEach(([k, col, l]) => {
-              const pts = [];
-              for (let i = 0; i < 10; i++) {
-                const a0 = (i / 10) * 6.2832;
-                pts.push(along ? [xc, m.y + r + Math.sin(a0) * r * k, zc + sx + Math.cos(a0) * r * 0.34 * k]
-                               : [xc + sx + Math.cos(a0) * r * 0.34 * k, m.y + r + Math.sin(a0) * r * k, zc]);
-              }
-              const q = add(C, pts, ZERO8.slice(0, 20), "flat", col);
-              if (q) { q.lit = lit * l; drawn.push(q); }
-            });
-          }
           /* A diamond is four strokes, not four filled wedges: each tube is a narrow quad along
              its own line, so the triangles between them stay open and the bicycle keeps the air
-             that makes it read as a bicycle. */
-          const steel = mix(base, 0.24);
+             that makes it read as a bicycle. Defined before the wheels because the spokes are
+             tubes too. */
+          const steel = mix(base, 0.12);
           const tube = (pa, bb, wid, col, l) => {
             const du = bb[0] - pa[0], dy = bb[1] - pa[1], len = Math.hypot(du, dy) || 1;
             const nu = (-dy / len) * wid / 2, ny = (du / len) * wid / 2;
@@ -5240,17 +5330,38 @@
                           ZERO8, "flat", col);
             if (q) { q.lit = lit * l; drawn.push(q); }
           };
+          for (const sx of [-42, 42]) {
+            /* The wheel is a ring, not a disc. It was two filled ellipses squeezed to 0.34 of the
+               radius across -- solid dark ovals narrower than the frame between them, which is
+               why the street's bicycles read as pale line frames over dark eggs (street-04).
+               Twelve rim segments between two ellipses at 0.92 (a circle in the bike's own plane,
+               a whisper less for the lean), four spokes and a hub: at twenty metres the ring and
+               the spokes are what say "wheel". */
+            const rimPt = (f, a0) => P(xc, zc, sx + Math.cos(a0) * r * f, m.y + r + Math.sin(a0) * r * f);
+            for (let i = 0; i < 12; i++) {
+              const a0 = (i / 12) * 6.2832, a1 = ((i + 1) / 12) * 6.2832;
+              const q = add(C, [rimPt(1, a0), rimPt(1, a1), rimPt(0.86, a1), rimPt(0.86, a0)],
+                            ZERO8, "flat", "#141c28");
+              if (q) { q.lit = lit * 0.85; drawn.push(q); }
+            }
+            for (let s = 0; s < 4; s++) {
+              const a0 = s * 1.5708 + 0.4;
+              tube([sx, r], [sx + Math.cos(a0) * r * 0.88, r + Math.sin(a0) * r * 0.88], 1.5,
+                   mix(base, 0.3), 0.7);
+            }
+            tube([sx - 3.4, r], [sx + 3.4, r], 3.2, mix(base, 0.05), 0.9);   // the hub
+          }
           const BB0 = [4, 26], SEAT = [-14, 74], HEAD = [34, 72];
-          tube([-42, r], BB0, 3.4, steel, 0.98);                 // chainstay to the bracket
-          tube(BB0, SEAT, 3.4, steel, 1.02);                     // seat tube
-          tube(SEAT, HEAD, 3.4, steel, 1.08);                    // top tube
-          tube(BB0, HEAD, 4.0, steel, 1.04);                     // down tube
-          tube(HEAD, [42, r], 3.2, mix(base, 0.12), 1.0);        // fork
-          tube(SEAT, [-42, r], 3.0, mix(base, 0.06), 0.94);      // seat stay
-          tube(SEAT, [-14, 88], 3.0, mix(base, 0.2), 1.05);      // seat post
-          tube([-14, 88], [4, 88], 4.0, mix(base, 0.3), 1.1);    // saddle
-          tube(HEAD, [30, 90], 3.0, mix(base, 0.2), 1.06);       // steerer
-          tube([22, 90], [40, 88], 3.6, mix(base, 0.32), 1.12);  // the bars
+          tube([-42, r], BB0, 4.4, steel, 0.98);                 // chainstay to the bracket
+          tube(BB0, SEAT, 4.4, steel, 1.02);                     // seat tube
+          tube(SEAT, HEAD, 4.4, steel, 1.08);                    // top tube
+          tube(BB0, HEAD, 5.0, steel, 1.04);                     // down tube
+          tube(HEAD, [42, r], 4.2, mix(base, 0.12), 1.0);        // fork
+          tube(SEAT, [-42, r], 3.8, mix(base, 0.06), 0.94);      // seat stay
+          tube(SEAT, [-14, 88], 3.8, mix(base, 0.2), 1.05);      // seat post
+          tube([-14, 88], [4, 88], 5.0, mix(base, 0.3), 1.1);    // saddle
+          tube(HEAD, [30, 90], 3.8, mix(base, 0.2), 1.06);       // steerer
+          tube([22, 90], [40, 88], 4.4, mix(base, 0.32), 1.12);  // the bars
         }
       } else if (shape === "planter") {
         facesOf(m).forEach((f) => {
@@ -5584,6 +5695,9 @@
                               [jx + 3, m.y + 2, m.z + hd], [jx - 3, m.y + 2, m.z + hd]], ZERO8, "flat", "#2a3142");
             if (j) { j.lit = lit; drawn.push(j); }
           }
+          const jh = add(C, [[m.x - hw, m.y + 2, m.z - 3], [m.x + hw, m.y + 2, m.z - 3],
+                             [m.x + hw, m.y + 2, m.z + 3], [m.x - hw, m.y + 2, m.z + 3]], ZERO8, "flat", "#2a3142");
+          if (jh) { jh.lit = lit; drawn.push(jh); }
         } else {
           const q = add(C, [[m.x - hw, m.y + 1, m.z - hd], [m.x + hw, m.y + 1, m.z - hd],
                             [m.x + hw, m.y + 1, m.z + hd], [m.x - hw, m.y + 1, m.z + hd]], ZERO8, "flat", "#101826");
@@ -6335,7 +6449,7 @@
           for (let k = 0; k < NA; k++) {
             const a0 = -hw * 0.76 + (k / NA) * hw * 1.52;
             const a1 = -hw * 0.76 + ((k + 1) / NA) * hw * 1.52;
-            fn(a0, a1, bow(a0) + t, bow(a1) + t);
+            fn(a0, a1, bow(a0) + t, bow(a1) + t, k);
           }
         };
         /* The falls are floodlit after dark — every night, coloured lights played up the sheet.
@@ -6343,29 +6457,44 @@
            colour the lights hold, brightened the way a lit curtain is. Day keeps the jade. */
         const nightfall = DAYPAGE && DAY() < 0.25;
         const ILLUM = ["#37c46b", "#e0435c", "#3f7de0", "#b04de0", "#e0a13f"];
-        const illum = nightfall ? ILLUM[Math.floor(T / 7) % ILLUM.length] : null;
+        /* The press (demo `illum`): the floodlight show run by hand — the colour cycle the night
+           plays on its own every seven seconds, run at demonstration speed on the `__demoAt`
+           clock (the pool branch's precedent, so it runs under reduced motion too), and by day
+           as well: the model demonstrates its night. One full cycle in the 7 s window; DEMOS.hold
+           is the window plus half a second, the house rule. */
+        const fDemo = m.el && m.el.__demoAt !== undefined
+          ? Math.max(0, (performance.now() - m.el.__demoAt) / 1000) : -1;
+        const demoOn = fDemo >= 0 && fDemo < 7;
+        const illum = demoOn ? ILLUM[Math.floor(fDemo / 1.4) % ILLUM.length]
+                    : nightfall ? ILLUM[Math.floor(T / 7) % ILLUM.length] : null;
         // The sheet: three height slices, bright at the crest and shadowing toward the basin —
         // one flat lit value was what made it a glowing white board — then moving stripes over it.
-        /* Three height slices keep the jade from becoming a single glowing board. The falling
-           streaks are an overlay, kept translucent so the base colour stays visible and the curtain
-           reads as water rather than a set of white strips. */
-        [[0, 0.88, "#286f86"], [1, 1.02, "#3c8da0"], [2, 1.18, "#6bb5bb"]].forEach(([si, l, col]) => {
+        /* Five height slices on one ramp keep the jade from becoming a single glowing board --
+           and from becoming three stacked cyan boards with hard seams between them, which is what
+           the old three-slice version read as at toronto-02. The top of the sheet is aerated and
+           pale where it leaves the crest and deepens toward the basin; every panel also carries a
+           small hash jitter, so no two panels share a value and the eye finds no horizontal rule.
+           The falling streaks stay an overlay, translucent, so the base colour stays visible and
+           the curtain reads as water rather than a set of white strips. */
+        for (let si = 0; si < 5; si++) {
+          const y0 = m.y + (si / 5) * m.h, y1 = m.y + ((si + 1) / 5) * m.h;
+          let col = mix("#2a6a86", si * 0.105), l = 0.9 + si * 0.075;
           if (illum) { col = illum; l = 1.45; }
-          const y0 = m.y + (si / 3) * m.h, y1 = m.y + ((si + 1) / 3) * m.h;
           /* A surge: water does not fall evenly, a body of it comes down and passes. The wave runs
-             down the three slices, so the brightness travels with it instead of pulsing in place.
+             down the five slices, so the brightness travels with it instead of pulsing in place.
              It is the water's colour that surges, not its `lit`, for the reason above: a warm wash
-             gated above 0.55 cannot carry a body of moving water. */
+             gated above 0.55 cannot carry a body of moving water. Under the floodlight
+             demonstration the surge doubles: more water is falling while the colours run. */
           /* 0.2, not 0.16: there is less water now. Broadening the crest and halving its height cut
              the sheet from 9,880 cm2 to 8,996, and the surge is spread over the water there is. */
-          const surge = ease ? 0.2 * Math.sin(T * 0.55 - si * 0.8) : 0;
-          across(0, (a0, a1, t0, t1) => {
+          const surge = ease ? (demoOn ? 0.38 : 0.2) * Math.sin(T * 0.55 - si * 0.55) : 0;
+          across(0, (a0, a1, t0, t1, k) => {
             const sheet = add(C, [P(a0, y0, t0), P(a1, y0, t1),
                                   P(a1, y1, t1), P(a0, y1, t0)],
-                              ZERO8, "flat", mix(col, surge));
+                              ZERO8, "flat", mix(mix(col, surge), (((k * 7 + si * 3) % 5) - 2) * 0.028));
             if (sheet) { sheet.lit = l; drawn.push(sheet); }
           });
-        });
+        }
         // Foam at the plunge line: the one place a waterfall is unambiguously white.
         across(-2, (a0, a1, t0, t1) => {
           const foam = add(C, [P(a0, m.y + m.h * 0.06, t0), P(a1, m.y + m.h * 0.06, t1),
@@ -6376,7 +6505,7 @@
         /* Moving streaks add motion across the broad crest. Sixteen leave enough blue curtain
            between them to read as one body of water; the fine streams below keep it continuous. */
         for (let i = 0; i < 16; i++) {
-          const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16);
+          const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16) + (((i * 41) % 9) - 4) * 1.2;
           const fall = ease ? ((T * 0.32 + i / 12) % 1) : 0.45;
           const yTop = m.y + m.h * (1 - fall), yBot = Math.max(m.y, yTop - m.h * 0.32);
           const ang = 0.16 + 0.09 * Math.sin(T * 3.1 + i * 2.3);
@@ -6385,12 +6514,15 @@
                          ZERO8, "flat", `rgba(255,255,255,${ang.toFixed(2)})`);
           if (st) { st.lit = 1.2; drawn.push(st); }
         }
-        // Continuous, fine white-blue streams keep the curtain visibly falling between the moving surges.
+        // Continuous, fine white-blue streams keep the curtain visibly falling between the moving
+        // surges. Their placement, width and alpha are hash-jittered per stream: at even spacing
+        // with a every-fourth rhythm they read as a ruled comb (toronto-02's uniform striping),
+        // which is the one thing falling water never does.
         for (let i = 0; i < 16; i++) {
-          const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16);
-          const width = i % 4 === 0 ? 2.3 : 1.35;
+          const sx = -hw * 0.68 + (i + 0.5) * (hw * 1.36 / 16) + (((i * 37) % 11) - 5) * 1.15;
+          const width = 1.1 + ((i * 53) % 10) * 0.16;
           const drift = ease ? Math.sin(T * 1.7 + i * 1.3) * 1.8 : 0;
-          const alpha = i % 4 === 0 ? 0.24 : 0.15;
+          const alpha = (0.1 + ((i * 29) % 10) * 0.015).toFixed(3);
           const stream = add(C, [P(sx - width, m.y + m.h * 0.08, bow(sx) - 3.5),
                                 P(sx + width, m.y + m.h * 0.08, bow(sx) - 3.5),
                                 P(sx + width + drift, m.y + m.h * 0.94, bow(sx + drift) - 3.5),
@@ -6413,11 +6545,11 @@
         // The crest the sheet comes over, and the mist it lands in.
         // The crest is a lip of water, not a strip light: at 1.35x it was the brightest thing on
         // the table and it flattened the sheet behind it into a backdrop.
-        across(hd * 0.6, (a0, a1, t0, t1) => {
+        across(hd * 0.6, (a0, a1, t0, t1, k) => {
           const crest = add(C, [P(a0, m.y + m.h, t0), P(a1, m.y + m.h, t1),
-                                P(a1, m.y + m.h + 7, t1), P(a0, m.y + m.h + 7, t0)],
-                            ZERO8, "flat", "#e4f0ee");
-          if (crest) { crest.lit = 1.12; drawn.push(crest); }
+                                P(a1, m.y + m.h + 5.5, t1), P(a0, m.y + m.h + 5.5, t0)],
+                            ZERO8, "flat", mix("#d7e8e6", (((k * 5) % 3) - 1) * 0.045));
+          if (crest) { crest.lit = 1.02; drawn.push(crest); }
         });
         across(-8, (a0, a1, t0, t1) => {
           const mist = add(C, [P(a0, m.y + 2, t0), P(a1, m.y + 2, t1),
@@ -6485,8 +6617,8 @@
         const drift = ease ? Math.sin(T * 0.5) * m.w * 0.22 : 0;
         const sheen = add(C, [[m.x - m.w * 0.2 + drift, m.y + 2, m.z - m.d * 0.3], [m.x + m.w * 0.1 + drift, m.y + 2, m.z - m.d * 0.3],
                               [m.x + m.w * 0.2 + drift, m.y + 2, m.z - m.d * 0.1], [m.x - m.w * 0.1 + drift, m.y + 2, m.z - m.d * 0.1]],
-                          ZERO8, "flat", "rgba(214,230,244,0.7)");
-        if (sheen) { sheen.lit = 1.1; drawn.push(sheen); }
+                          ZERO8, "flat", "rgba(214,230,244,0.22)");
+        if (sheen) { sheen.lit = 0.85; drawn.push(sheen); }  // a ghosting, not a sheet (E4)
         // A pressed basin answers: the stone rings expand and are gone — the pool branch keeps
         // no state of its own, so a demonstration that never ends would be an animation pretending
         // to be a fact. Both banks, the wake's own pale colour. Three waves run just under four
@@ -6968,18 +7100,26 @@
             const mx = (oct[k][0] + oct[(k + 1) % 8][0]) / 2, mz2 = (oct[k][1] + oct[(k + 1) % 8][1]) / 2;
             const nl = Math.hypot(mx, mz2) || 1;
             if ((C.x - fx) * (mx / nl) + (C.z - fz) * (mz2 / nl) <= 0) continue;
-            // the wall, tapering in towards the roof
+            // the wall, tapering in towards the roof — in two bands: the skirt below the glass
+            // is darker, because from the plaza (and under the rim) the skirt and the floor are
+            // most of what a cabin shows, and an all-pale cabin read as a white slab overhead.
+            const mid = face(k, gy + gondola * 0.3, gy + gondola * 0.3, 0.94);
             Q([[wall[0][0], wall[0][1], wall[0][2]], [wall[1][0], wall[1][1], wall[1][2]],
+               [mid[1][0], mid[1][1], mid[1][2]], [mid[0][0], mid[0][1], mid[0][2]]],
+              "#77828b", lit * 0.92);
+            Q([[mid[0][0], mid[0][1], mid[0][2]], [mid[1][0], mid[1][1], mid[1][2]],
                [roof[1][0], roof[1][1], roof[1][2]], [roof[0][0], roof[0][1], roof[0][2]]],
               "#c3ccd2", lit * 1.02);
             // the glass: a band round the middle of the cabin, divided into panes
             const band = (y0, y1, shrink, col, l) => {
               const a0 = oct[k], a1 = oct[(k + 1) % 8];
               const s = shrink;
-              const inset = (p0, p1, y) => {
-                const cx = (p0[0] + p1[0]) / 2, cz = (p0[2] + p1[2]) / 2;
-                return [gx + (p0[0] - cx) * s, y, gz + (p0[2] - cz) * s];
-              };
+              /* Radial, not along the edge: this used to push each corner away from the edge's
+                 own centre (a vector along the face), leaving the glass coplanar with the wall —
+                 so the band lost the depth fight everywhere and the cabins were windowless
+                 pale shells up close (measured at stop 7). Push the corner out from the cabin
+                 centre instead, past the wall face. */
+              const inset = (p0, p1, y) => [gx + p0[0] * s, y, gz + p0[1] * s];
               const q = [inset(a0, a1, y0), inset(a1, a0, y0), inset(a1, a0, y1), inset(a0, a1, y1)];
               const out = Q(q, col, l);
               if (out && night > 0.15) { out.nolite = true; out.self = 1; }   // a cabin lit from inside
@@ -6987,12 +7127,12 @@
             };
             const glass = night > 0.15 ? "rgba(255,217,160,0.86)" : "#42525f";
             band(gy + gondola * 0.3, gy + gondola * 0.74, 1.03, glass, night > 0.15 ? 1.35 : lit * 0.9);
-            // the mullion between the panes
-            const mxq = (wall[0][0] + wall[1][0]) / 2, mzq = (wall[0][2] + wall[1][2]) / 2;
-            Q([[gx + (wall[0][0] - mxq) * 1.02, gy + gondola * 0.3, gz + (wall[0][2] - mzq) * 1.02],
-               [gx + (wall[1][0] - mxq) * 1.02, gy + gondola * 0.3, gz + (wall[1][2] - mzq) * 1.02],
-               [gx + (wall[1][0] - mxq) * 1.02, gy + gondola * 0.74, gz + (wall[1][2] - mzq) * 1.02],
-               [gx + (wall[0][0] - mxq) * 1.02, gy + gondola * 0.74, gz + (wall[0][2] - mzq) * 1.02]],
+            // the mullion between the panes: a narrow strip on the same radial push as the glass
+            const e0 = oct[k], e1 = oct[(k + 1) % 8];
+            const mp = (t, y) => [gx + (e0[0] + (e1[0] - e0[0]) * t) * 1.045, y,
+                                  gz + (e0[1] + (e1[1] - e0[1]) * t) * 1.045];
+            Q([mp(0.44, gy + gondola * 0.3), mp(0.56, gy + gondola * 0.3),
+               mp(0.56, gy + gondola * 0.74), mp(0.44, gy + gondola * 0.74)],
               "#9aa6ad", lit * 0.95);
             // the door: on the side the platform is on, with a handle
             if (mz2 < -hw * 0.5) {
@@ -7012,6 +7152,11 @@
           const cw = hw * 0.8 * 0.7071;
           Q([[gx - cw, gy + gondola, gz - cw], [gx + cw, gy + gondola, gz - cw],
              [gx + cw, gy + gondola, gz + cw], [gx - cw, gy + gondola, gz + cw]], "#d7dee2", lit * 1.04);
+          /* The floor: the plaza stands under the rim, so a cabin passes overhead and is seen
+             from below — with no underside it was a see-through shell of pale skirts (measured
+             at stop 7: a white slab, no cabin in it). A darker plate, wound to face down. */
+          Q([[gx - cw, gy, gz - cw], [gx - cw, gy, gz + cw],
+             [gx + cw, gy, gz + cw], [gx + cw, gy, gz - cw]], "#5f6a72", lit * 0.8);
           // the hanger: a short bar from the rim down to the roof of the cabin
           Q([[gx - 22, gy + gondola, gz - 22], [gx + 22, gy + gondola, gz - 22],
              [gx + 22, p[1] + 30, gz - 22], [gx - 22, p[1] + 30, gz - 22]], steel, lit);
@@ -8387,17 +8532,19 @@
             bronzeLo, lit * 0.74);
         });
         // The head: broad Akita skull, muzzle forward, prick ears — rotating at the neck.
-        const hw = 15, hd = 14;
+        const hw = 15, hd = 14, tw = 4.5;
         const hy0 = py + 44 + lift, hy1 = hy0 + 26;
         const hv = 14;
         const hp = (u, y, v) => { const [ru, rv] = rot(u, hv + v); return P(ru, y, rv); };
-        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+        /* The skull tapers (`tw`): a full-width box to the crown read as a crate with ears at
+           census distance (sheet12-01). The face keeps the broad Akita brow; the crown narrows. */
+        Q([hp(-hw, hy0, hd), hp(hw, hy0, hd), hp(hw - tw, hy1, hd), hp(-hw + tw, hy1, hd)],
           bronze, lit * 1.06);                          // the face
-        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw, hy1, hd), hp(-hw, hy1, -hd)],
+        Q([hp(-hw, hy0, -hd), hp(-hw, hy0, hd), hp(-hw + tw, hy1, hd), hp(-hw + tw, hy1, -hd)],
           bronzeLo, lit * 0.8);
-        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw, hy1, hd), hp(hw, hy1, -hd)],
+        Q([hp(hw, hy0, -hd), hp(hw, hy0, hd), hp(hw - tw, hy1, hd), hp(hw - tw, hy1, -hd)],
           mix(base, -0.16), lit * 0.86);
-        Q([hp(-hw, hy1, -hd), hp(hw, hy1, -hd), hp(hw, hy1, hd), hp(-hw, hy1, hd)],
+        Q([hp(-hw + tw, hy1, -hd), hp(hw - tw, hy1, -hd), hp(hw - tw, hy1, hd), hp(-hw + tw, hy1, hd)],
           bronzeHi, lit * 1.14);
         // The muzzle: a box off the face, with the mouth line under it.
         Q([hp(-8, hy0 + 2, hd), hp(8, hy0 + 2, hd), hp(8, hy0 + 14, hd + 12), hp(-8, hy0 + 14, hd + 12)],
@@ -9976,6 +10123,11 @@
       };
       if (demoPulse) clearTimeout(demoPulse);
       demoPulse = setTimeout(pump, 90);
+      // A prop that both demonstrates and carries a story (the hall's falls: illum + its rail)
+      // opens the rail on the same press: the demonstration runs behind the plate, and the
+      // enter verb is there when the lights settle. Without this the story was unreachable --
+      // the demo branch returned first, every time (verify-story's falls contract).
+      if (m.el.dataset.story) openStoryRail(m.el.dataset.story, m.el);
       tutorAnswered();
       return;
     }

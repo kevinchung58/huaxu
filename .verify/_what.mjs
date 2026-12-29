@@ -56,7 +56,7 @@ const out = await page.evaluate(({ px, py, names }) => {
   const hits = [];
   const ray = new THREE.Raycaster();
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-    const ndc = new THREE.Vector2(((px + dx * 3) / 1024) * 2 - 1, -((py + dy * 3) / 768) * 2 + 1);
+    const ndc = new THREE.Vector2(1 - ((px + dx * 3) / 1024) * 2, -((py + dy * 3) / 768) * 2 + 1);  // frustum is mirrored (scene3d)
     ray.setFromCamera(ndc, cam);
     const h = ray.intersectObjects(scene.children, true)[0];
     if (h) hits.push({ name: (h.object.name || h.object.type), d: Math.round(h.distance / 100),

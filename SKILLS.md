@@ -102,6 +102,20 @@ that button took the goldfish stall's only route with it, and because the turn w
 instead of the visitor's own milliseconds (8–9° for a tap). Route every change to a tap, key, drag,
 reach, card, bar or stop through it (round 71); it also requires a distant landmark demo's own visible marker to answer when its world-space effect is hidden behind terrain.
 
+`always-ask-next` owns the end of a round: after the work is committed and the honest report is
+written, the agent must ask the owner what to do next — `AskUserQuestion`, header "Next Action",
+three options generated from the current context — instead of declaring done silently
+(owner-supplied skill, 2026-12-27). It is the closing step of the autonomous loop in `AGENTS.md`:
+the loop decides the work inside a round; this skill hands the choice of the next round back at
+the seam, every time, without exception.
+
+`environment-loop` owns completeness: the census-and-fix loop that takes every environment
+from "gates green" to "every stop frames its named subject, every protagonist pressable or
+refused on the record, day and night read". It classifies defects into seven classes
+(wrong-subject stop, occluded subject, flat subject, idle protagonist, text-only loop,
+dead night, broken route), queues them in `TODO.md` §3 with pinned evidence, and repeats
+until the queue is empty or owner-blocked (owner ruling, 2026-12-27, Shibuya first).
+
 ---
 
 ## 1. Grill first, build second
@@ -310,6 +324,16 @@ gates, impeccable, the luminance probe, and the screenshots — and only then fi
 found, in one fixing pass, and re-run the batch once. Screenshots are for the batch, not for the
 build: while building, trust the arithmetic (the unit table in `street-system` §6) and the data,
 and look at the picture at the end.
+
+**Priority inside the build (owner, 2026-12-27): features, scenes and interactions first;
+end-to-end verification last, once, and scoped to the change.** The batch above runs over the
+gates the change touches and representative full-size frames of the stops it touched — not as an
+iterated stop-by-stop E2E loop during the build, and not as a full-site sweep every round.
+Full-site sweeps (every stop sheet, the whole battery) belong to a sign-off round or a
+shared-renderer change. Scoping is an ordering rule, never a honesty loophole: §8 still requires
+naming what ran and what did not, in the same breath, and an unrun gate is reported as unrun —
+never as passed. The cheap static checks (syntax, idempotency, the fast node gates) stay welcome
+after every edit; it is the slow browser round-trips that are batched, once, at the end.
 
 The exception that proves the rule: a load-time crash (an undefined function, a syntax error) is
 caught by `node -e "new Function(...)"` in milliseconds and is allowed after every edit. It is the

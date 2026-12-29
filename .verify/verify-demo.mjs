@@ -86,6 +86,7 @@ await page.evaluate(() => document.querySelector("[data-walk-tutor-skip]")?.clic
           return { x: v.x, z: v.depth };
         });
         if (seg.untilZ !== undefined && w.z <= seg.untilZ) break;
+        if (seg.untilZAtLeast !== undefined && w.z >= seg.untilZAtLeast) break;
         if (seg.untilX !== undefined && w.x <= seg.untilX) break;
       }
       await page.keyboard.down(seg.key); await sleep(140); await page.keyboard.up(seg.key); await sleep(150);

@@ -19,13 +19,13 @@
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
-  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 30 個（`verify-skills` 150/150）。
+  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 31 個（`verify-skills` 160/160）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
 - **規模**：頁面程式 4 支共 11,171 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,645 行仍是
   一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
-  `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 31 個目錄（30 個註冊）、
+  `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 32 個目錄（32 個註冊）、
   tracked 420 支、23 頁共 936 KB。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
@@ -96,7 +96,7 @@ node .verify/verify-exit.mjs                   # 93/93（每一種進去都有�
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
 node .verify/verify-body.mjs                   # 99/99
 node .verify/verify-story.mjs                  # 27/27
-node .verify/verify-skills.mjs                 # 150/150（30 個 skill 都註冊、都有路由）
+node .verify/verify-skills.mjs                 # 160/160（32 個 skill 都註冊、都有路由）
 node .verify/verify-gen.mjs                    # 7/7（無孤兒模組、名字不重複、閘門讀得到全部、
                                                #    每頁釘的 ?v= 等於磁碟上 assets 的 sha1、冪等）
 node_modules/.bin/impeccable detect --json .   # []
@@ -118,7 +118,7 @@ sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
 sh bin/gate node .verify/verify-experience-demos.mjs # 51/51 targets 到達、可見 bar、場景回應、閉環與重播（2026-12-24 合併後重測：東京五 NPC 與 Niagara 攤位併）；支持 TOUCH=1
-sh bin/gate node .verify/verify-experience.mjs      # 20/21 games／rides／stateful-use（2026-12-24 合併後）；**既有紅 `midway-a`**：authored 路線尾端 pool 被 midway-stall 搶走（origin/master 0e676f5 同座標同錯，非本分支回歸；Niagara 輪待修）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # 21/21 games／rides／stateful-use；`midway-a` 的舊紅已修（走位改道＋harness 的 `untilZAtLeast`，見 T10 未收的已收項）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
 node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 70 個目標 exact inventory（65+5 東京 NPC）
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
@@ -234,18 +234,44 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | A1 | 天空一團有硬邊的亮斑；grain 橫掃上半（goat-01/02、toronto-01） | `surveyed spray billboards`：22 層 × 5 朵 = 110 張同剖面徑向貼圖疊在同一點，`al × 2.3` 讓 4 朵就到 0.99 → 徑向漸層變硬階。`_what.mjs` 亮斑 9/9 射線＝它，`_hide.mjs` 關掉即乾淨天空 | ✅ 已修（`scene3d.js` `updateClouds`：每朵權重改由 authore 的整片密度反推 `1-(1-al*.85)^(1/np)`） |
 | A2 | 瀑布是「條紋遮雨棚」（goat-01/02、niagara-02） | `buildWaterGeometry` 的結構正弦在 tile 座標（`vUv.x*3.1/11/29`），而 `u` 從 goat 的 150 cm 到 American 的 1400 cm；goat 上第一根週期落在 ~70 px → 等距緞帶。三條正弦本身是梳子 | ✅ 已修（改 5 個不可通約頻率＋沿 crest 調幅的通道，`densityDark` 0.74→0.62；帶對比 sd 4→20–23、mean 185→170，不再是 185/4 的平白板） |
 | A3 | 整面「斜看就糊」的乳白牆（street-01/03） | 兩個原因：(i) `3D lamp halo 18@3m`（door-toronto 的門燈 `r:130`）在 3 m 處是 260 cm 加法洗面；`_what.mjs` 420,140 9/9 射線＝halo，關掉後牆縫可見。(ii) `makeTexture` 各向異性上限寫死 4（lane 8），這台回報 16 | ✅ 已修（halo 半徑隨距離平滑縮到 28 %、alpha 同縮，10 m 外不變；`_haloprobe` 量到 3 m 處 scale 97 cm；世界 8／lane 16） |
-| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full（2026-12-24 起）；`_stopsheet` 仍待做 |
-| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | 尚未釘物件；`GRID=1` 普查 goat-00 有 93/192 射線是天空 | ⏳ 待做 |
-| A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框） | ⏳ 待做 |
-| A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 尚未釘物件 | ⏳ 待做 |
-| A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | 站位／朝向與站名承諾不符（T3 的範圍） | ⏳ 待做 |
-| A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | 尚未釘物件 | ⏳ 待做 |
-| A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | 尚未釘物件 | ⏳ 待做 |
-| A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 尚未釘物件 | ⏳ 待做 |
+| A4 | 所有 58 張影格都是放大回來的 | 頁面的 frame-budget governor 在軟體光柵上停在 `renderScale 0.84`（860×645 升到 1024×768）。`?render=full` 會釘 1.0（`street-01` 量到 buffer 1024×768）。**影格證據必須帶 `?render=full`**，否則「糊」至少有一成是儀器自己造成的 | ✅ `_stopshot` 與 `_stopsheet` 預設 full（`FULL=0` 關）、`_npcframe` 與 `_aim` 的 `openPage({ full })` 全走 full |
+| A5 | 起點大片空地、無可走目標；發光標記懸空（goat-00、niagara-00、street-00） | goat-00 已移至西欄（z1500/x−620、yaw −48/pitch 12，Luna Island 下方欄杆：三個 heading 的射線量過欄牆遮擋，batch7 goat-00c 瀑布幕入畫）；niagara-00 起點地面仍是無接縫平灰（`_what` 射到 lane floor，但石縫在該緯度不畫——待釘是哪一段 floor tier）、street-00 未量 | ⏳ niagara-00、street-00 待做；懸空發光標記（goat-00 的金環）未釘到物件。goat-00 已收 |
+| A6 | 門面室內是平白板：粉紅方燈掛電線、發光橘販賣機、右側浮空玻璃（street-02/03/04） | 尚未釘物件（street-04 販賣機是白盒＋條紋格；自行車是線框；本批已修：輪改環＋四輻條＋hub、橢圓壓縮 0.34→0.92、車架管加寬加深（street-04 batch7 可讀為自行車）。牆上白色 Λ 形（`_what`＝flat/flat@4m）與室內白板未釘 | ⏳ 室內與 Λ 形待做；自行車已收 |
+| A7 | 遠景城市是平灰板、無亮窗；玻璃地板像米色點板（cntower-02/03） | 玻璃地板的米色墊已釘死：`_what` 9/9＝`3D wet reflection 4`（pod 燈 r200 的 14 m 加法平面蓋在玻璃上）；record 給 pod 燈加 `wet: False`、renderer 反射半徑上限 560、地毯圖案放淡、stop2 pitch 24→32（batch7 cntower-02c：玻璃下半透出城市）。遠景城市亮窗未動 | ⏳ 遠景城市亮窗待做；玻璃地板已收 |
+| A8 | 站拍錯主體：niagara-07「under the SkyWheel」只有傘與樹、沒有輪；toronto-01 湖景桌是矩形＋白卡 | niagara-07 已改：pitch 8→−16（A 框腿＋輪弧＋頭頂過的車廂入畫，傘退到畫面下緣），車廂玻璃帶的共面 bug 一併修（`band()` 的 inset 改徑向外推、裙部深色化、底板補上，`js/site.js` wheel 分支；`.preview/sheet5/niagara-07`）；toronto-01 未量 | ⏳ toronto-01 待做（T3 的範圍） |
+| A9 | 走道上多餘幾何：goat-02 單根磚柱、niagara-02 懸空藍色「CN」牌 | goat-02 磚柱：`_what` 9/9 射線＝`surveyed world: stonewall@6m`——它是世界石牆系統的柱、立在深色欄牆之前讀成孤柱（改法在 `goat_world` 的牆柱關係，T2 家族）；niagara-00/02 的暗板：`_what` 在板心像素射到 sky（非 raycast 幾何——疑似 sprite/overlay，待 `_hide` 逐名關閉釘選） | ⏳ 待做 |
+| A10 | 水面像漆板、無反光、統一 grain；船是白盒＋橘桿（street-08/09、toronto-01） | waterDay tile 改短促破折射線（hash 放置、邊緣環繞，深底＋深色 trough 筆觸，原整條橫紋在透視下成匯聚條紋）；日光柱 alpha 0.30→0.16；船加 boot-top 條紋、甲板室板縫、煙囪白帶與色階；吊車加 X 撐、駕駛艙、counter-jib 與晶格撐桿（street-08b）。toronto-01 湖桌未重畫 | ⏳ toronto-01 湖桌、船遠距剪影待打磨 |
+| A11 | 水幕底面過白（toronto-02 瀑布桌、journey-02/03） | 瀑布桌：三段硬接色帶改五段同 ramp＋每面板 hash 抖動、stream/streak 位置寬度透明度去規律化、crest 降亮加抖動（toronto-02 batch7）；並掛上 `demo: illum`（洪光色循環按壓播放，demos 閘門 GREEN）。journey 的世界瀑布 shader 未量 | ⏳ journey 部分待量；瀑布桌已收 |
 
 **規則**：每條都要有「全尺寸影格（`?render=full`）＋ `_what.mjs` 釘到的物件名」才算完成；改完在下一輪所有 58 站重拍
 （`for p in ...; do FILE=$p.html OUT=.preview/sheet/$p sh bin/gate node .verify/_stopsheet.mjs; done`），並跑
 `verify-three`（14,924 世界三角形不變）、`shader-lits`、`node --test`、`verify-look`、`verify-water`、`audit-all STRICT`。
+
+### E — environment-loop 全環境普查（2026-12-27 起，站主：「澀谷根本沒有完整，很多都沒完整」）
+
+新 skill `skills/environment-loop/SKILL.md`：閘門全綠不等於環境完整——每停要框住標籤主體、主角要能按
+（或拒絕理由入檔附量測）、日夜都要讀得出來。普查法：`_stopsheet GRID=1` 全站停點 census（ray 分類：
+wall/prop/far/sky）＋全尺寸幀判讀＋物件釘選（`_what`——注意：merged lane mesh 以材質類命名，prop 針
+要靠距離＋幾何反推；`_ray` 的 YAW 預設 -90，須傳停點自己的 yaw）。E1 是第一個深水頁（澀谷，站主點名）；
+其餘頁先以 census 幀分類入隊，逐頁深挖（`verify-play` 主角閒置掃描未跑，屬 E8）。
+
+| # | 症狀（影格） | 病因（量具說的） | 狀態 |
+|---|---|---|---|
+| E1 | 澀谷四停：01「站前與暗屏」是牆＋米色亮板＋黑色遮陽條；02「對面捲簾」192/192 是牆；03 信號在畫面頂緣、斑馬線像白色木板；00 斑馬線只剩細帶（`.preview/sheet8/`） | ①shopbay 刃面在 x=-454，被巷牆面（-425）埋住 17 cm；②frontage 玻璃在 452，被東牆面（432）埋住 20 cm（牆面非 record 的 ±450，GRID 中心射線 447·cos15° 與 426·cos3° 實測）；③signboard 以 `NL·0.82` 混向暖米 `#ffe0a8`，與 record「暗屏／關閉」自相矛盾（`liton` 0.8 在持有夜 0.92 已全亮）；④停點 pitch 負值＝向上看，01 的 -15 把遮陽篷切成畫面中央黑條；⑤停點 z 為 record×2.9 的 walk 空間，兩 bay 間隙在視覺上是 5.9 m 寬的空牆；⑥roofs 是無窗死黑板（tone×#1d2740）、斜紋是孤立方塊 | ✅ 已收（sheet11/12：frontage 455→428、screens/door 跟進 408/428、shopbay -380→-348；screens `liton` 0.96/0.97 在持有夜維持暗 slate（demo 光帶由 `scrK` 驅動不受影響）；`post` 成為 record 欄位（render.py `extra_attr`＋site.js meta 映射）給澀谷 bay 鋼柱，取代中山的朱柱；停點重框（00 pitch 4、01 z195/pitch -4、02 x200/z415 單 bay 正面、03 x150/z560/yaw -54）；roofs 加 `win` 窗（builder 分支，舊 record 字節不變）；斜紋改沿對角線的虛線帶；信號燈 lit 1.55→1.9；犬加 frontage 色溫柔光 wash。GRID：01 nearProp 29→59、02 0→69（舊雙 bay 框）/單 bay 40、03 far 8→52。demos signal/screens/dog GREEN，shapes 314，tests 195/0/1） |
+| E2 | 澀谷 v2 毛邊：犬頭方盒＋錐耳，暗處讀成機器貓（sheet12-01 左下）；stop00 bay-a 上方懸空黑碎片；fascia 朱紅飾線仍是中山語彙；01 號北柱大塊黑面 | 犬 builder 頭部全是軸向盒（`hp()` 四面＋方 muzzle），無收分；fascia 飾線 `#a8352a` 寫死在 shopbay builder（柱已有 `post` override，飾線可比照加 `trim`） | ✅ 已收（殘 shard）：犬頭收分 `tw=4.5`（fix14 幀：錐耳立於收分頭頂）；澀谷 bay fascia 改 steel `trim #4a5468`（record→render whitelist→meta→`trimCol` 三段接線，預設 `#a8352a` 保留中山）；北柱黑面隨 trim 緩解。殘：stop00 左上懸空黑碎片已釘——是 shopbay-sx-b 的屋頂斜面 quad（`arg=#3b404a`，world (-269,357,1175)..(-423,430,1435)），被 sx-a 的簷口遮擋後只露出一條三角碎片，幾何正確但 sx-a 自身屋頂出框（stop0 pitch4）故看似懸空；pitch -2/-8 試框皆無法在不裁犬的情況下給它脈絡，接受為正確遮擋的化妝殘餘。附帶修好的儀器 bug：`_what` 的 NDC x 未對鏡像（scene3d frustum 左右鏡像），離中心 pin 全數靜默量錯（中心 pin 不受影響，普查結論不動），已修 `_what.mjs` |
+| E3 | journey-00「電梯停靠層」：lift 在畫面左緣被裁（bar 已是「TRY · The lift down」），主體是長隧道 | 停點 yaw -4 正對隧道；record 註解「lift 在背後」是錯的幾何：lift-jb (-118,60) 從 stop0 (0,20) 的 bearing 是 -45.5° | ✅ 已收：stop0 yaw -4→-30，fix14 幀 lift 完整入框於左、隧道在右 |
+| E4 | toronto-01 湖桌：水面中央一張旋轉白紙片；小島樹是綠色糖豆（census1/rooms-toronto-01） | 白片是 pool sheen（alpha 0.7 的亮面 quad；`_what` 第一擊被 lamp halo 蓋住、由 builder 釘）；boat-lake 原在 record z70 → walk 203 掉出桌北端 | ✅ 已收：sheen alpha 0.7→0.22、lit 1.1→0.85；boat-lake z70→120（walk 348，連帆立於桌上）；fix14 幀船在水面、sheen 不再成白卡 |
+| E5 | street-01 Toronto door 葉面兩塊深色三角階梯汙跡；niagara-01 door 玻璃矩形下緣階梯鋸齒 | door builder 的 inset panels 與 leaf 同平面 v=4、handle plate 同面，掠射角 painter 排序成階梯 | ✅ 已收：panels v4→4.7、handle v4→5.4 立體凸出；fix14 street-01/niagara-01 幀四格 panel 乾淨、把手成 plate |
+| E6 | cntower-01「東南窗牆」：玻璃外是近乎空的深藍（白天 census），只有一列遠處亮點；04 號上半天空全空（A7 家族） | stop1 pitch -2 幾乎只拍天空；遠景城市在日間的 tone/win 與天空漸層 | ✅ 已收：stop1 pitch -2→6（俯看窗牆＋城市燈帶入框，fix14 幀）；夜間 census 幀併看無新缺陷 |
+| E7 | 所有巷牆的 plaster 橫帶在夜間讀成浪板（澀谷雙牆、street-01 磚/灰交界） | `PATS.plaster` 的橫向課程帶對比過強且全域共用 | ✅ 已收（全域軟化）：course alpha .6→.38、高光 .16→.10、damp .36@y104h24→.16@y114h14；fix14 後各幀浪板感消失，日/夜 census 複讀確認 |
+| E8 | 普查未完：五頁 GRID census 在 commit 時仍在背景跑；夜間幀與主角閒置掃描（record scan）未做 | environment-loop step 1 剩餘部分 | ✅ 已收：日間 census 完成（CENSUS-DONE）並全幀分類入 E9–E14；夜間 census 完成（NIGHT-CENSUS-DONE，73 幀）；protagonist scan 完成——五個「有 Press 無動詞」候選全是合法 ride/verb/quiet（ferry-mj、incline-upper-door、tower-mast、wheel-platform、stall-kingyo），無閒置主角 |
+| E9 | fukuoka-06「port table」pitch 1 沿桌面平視：drawbridge 葉面成沙地白碎片、basin 船遠成灰板（census1） | 水平視線貼著桌面（tabletop 在眼下 88 cm），葉面/基底在畫面下緣被水平切 | ✅ 已收：pitch 1→16；fix15 幀橋面全景＋basin＋船＋海峽在框 |
+| E10 | tokyo-tower-02「公園樹」302 cm 外綠霧團填滿畫面（census1） | 停點太近；`paintFoliage` 只有徑向漸變、無葉粒，近看是綠煙 | ✅ 已收：停點改 (120,360) yaw-55（tree-tt-b bearing -76°，樹與 bench/bin 同框）；foliage 每 clump 加 26 筆葉粒（fix15 幀） |
+| E11 | fukuoka-09 渡輪日間幀窗全黑，疑假船（census1） | `ship` builder 日間窗 `#3d4e63`、夜間才轉暖亮（讀碼確認 builder 完整：hull/cabin/窗線俱在） | ✅ 已驗收、無需改：夜間 census 幀渡輪暖窗亮（census-night/rooms-fukuoka-09） |
+| E12 | yufuin-01 捲簾開口被裁、02 泉水只剩底邊細條（census1；fix16 兩度重框仍誤） | bearing 混算 record/walk 座標（scene：z×2.9、x×1），135/106 都偏離真 bearing；pool-yf 俯角 ~34° 需大 pitch | ✅ 已收：stop01 yaw135/pitch2、stop02 (x-40) yaw-98/pitch30、stop03 後退至 z430 pitch8（fix19/21/22 幀）；捲簾消失的真根因見 E14 |
+| E13 | nakasu-03 兩側巨大黑板夾住島光（`_what`：左 flat@13m、右 win@19m） | backdrop `roofs` 兩排沒宣告 `win` → builder 畫 flat `#1d2740` 剪影（builder 註解自己警告此讀法）；加上 `win` 後夜間 lit ~0.23 窗又消失 | ✅ 已收：roofs 加 win 0.4/0.34（fix17 日幀窗可見）；win 分支 lit 加 `(1+1.1·NIGHT())` 夜間提升（fix23 夜幀近岸屋頂暗窗可讀、仍暗於島光）；yufuin 遠岸 roofs 同步加 win 0.3/0.26/0.3 |
+| E14 | yufuin-01 捲簾消失只見 plaster（`_what` centre plaster@5m；`_hide pattern/plaster` 後整 bay 出現） | lane 牆切片畫在 HALF=276（lane 半寬 300 − PLAYER_RADIUS 24）的身體走廊面，shopbay 背面在 x300 → blade(299) 落在牆面之後 23 cm 被切片蓋住。稽核：yufuin 四 prop 越線（shopbay-yf-a/b back 300、door-yf back -308、sign-yf back -302）；中山 shopbay back=half 但 clad 捲簾帶替代故無礙（street-02 幀驗）；澀谷 blade -422 vs wall -426 僅 4 cm 淨空 | ✅ 已收：四 prop 移回走廊內（shopbay x225→180、door/sign →-264）；fix19 幀捲簾全幅，夜間 census stop01 centre=pattern/shutter@453 反證 |
+| E15 | Round 3 全幀複讀（日 64/64＋夜 75/75 全讀）：niagara-08 只拍到橋底；journey-01 夜間成藍空洞；street-03 門裁在右緣；cntower-01 夜間幾近全空；fukuoka-11 太貼石塊；niagara-09 夜間全黑 | framing 與 builder 雙層：前六項是停點 yaw/pitch；cntower-03/street-05 門 panel 在掠射角讀成黑破洞（panel mix -0.3 太黑＋headless 降尺鋸齒放大）；tokyo-tower 塔腿是無紋理灰 slab（builder 面，非 framing）；niagara-02/05 建物背面空白藍板、03 parapet 下 sky-gap、goat 夜間 canopy 平藍帶、fukuoka-13 日間海峽 backdrop 天空帶過暗、yufuin/street 夜間霧洗偏重 | ✅ framing 已修：niagara-08 (z3150,pitch-6 gate 視角）、journey-01 yaw39→8（日/夜 tunnel＋branch 入框）、street-03 yaw75→92、cntower-01 yaw170/pitch8、fukuoka-11 留 z2660 僅 pitch16（z2300/2550 都 SHORT 撞桌 collider）、fukuoka-13 pitch10、niagara-09 yaw67→-60（夜間見瀑布帶，日間以瀑布代 shed 牆，取捨接受）、door panel mix -0.16（cntower/street 新幀 panel 乾淨矩形）。⏳ builder 級殘餘（記錄待排）：tokyo-tower 塔腿紋理/格構、niagara 建物背面、parapet sky-gap、goat 夜間 canopy 帶、fukuoka 日間天空帶、夜間霧強度 |
 
 ### T1 — Moji Blue Wing 的 active frame ✅ 已收（2026-12-13）
 
@@ -463,7 +489,8 @@ wheel/carousel/tower ride、midway×4＋sweets game；goat 3 demo；journey 3 de
 
 **未收（下一輪）**：
 - 噴泉仍站在廣場臨崖處：`plaza-rail`（z9628）橫過它南側盆緣，兩把 parasol 立在它與 stop 7 之間
-  ——取景與佈局是下一輪的工（T0 A8「站上主體錯」家族）。
+  ——取景與佈局是下一輪的工（T0 A8「站上主體錯」家族）。同區已收：鋪面 `wsp` 從 record 2300 起
+  （原 2600 讓 stop 6 東望時攤位下是 sky 空洞）、stop 7 改仰角看輪、車廂玻璃帶/裙部/底板修復。
 - fun row 入夜仍是一片鈷藍加兩盞燈（T0 A6）；美國側 brinks 下的岩壁仍是一面牆（T2 餘項）。
 - Journey 無第四迴路：真實空間不提供，不編造。
 - NPC 永久拒絕（`SKILLS.md` §5）：無人物、無招牌、無到訪宣稱。
@@ -738,7 +765,7 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 （2026-12-13 `wc`／`ls | wc -l`）tracked **392** 支：`js/vendor/three-0.186.1/` 釘住的 Three.js、
 產生器 7,828 行、`css/site.css` 106,619 B／3,123 行。頁面程式四支共 12,767 行
 （`js/site.js` 634,644 B／9,668 行，仍是一個 closure）、`js/scene3d.js` 2,173 行。
-`.verify` 115 支（閘門 37、量具 65）、`skills/` 31 個目錄（30 註冊）。
+`.verify` 115 支（閘門 37、量具 65）、`skills/` 32 個目錄（32 註冊）。
 `image-search/`（3 張 CN Tower 參考照，**來源未追溯 → 永不入庫**）只留在磁碟。
 
 ### 5.8 每一顆 prop 的形（`audit-all.mjs`，八頁）
