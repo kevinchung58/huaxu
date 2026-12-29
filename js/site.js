@@ -1039,9 +1039,9 @@
       c.fillStyle = g;
       c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
       for (let i = 0; i < 26; i++) {
-        const a = (i * 2.39996) % 6.2832, d = r * (0.25 + ((i * 37) % 10) / 14);
+        const ang = (i * 2.39996) % 6.2832, d = r * (0.25 + ((i * 37) % 10) / 14);
         c.fillStyle = i % 3 ? "rgba(22,42,18,0.28)" : "rgba(168,205,120,0.22)";
-        c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.4, 1.6);
+        c.fillRect(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, 2.4, 1.6);
       }
     }
   };
@@ -3343,12 +3343,12 @@
         if (line) { line.air = 0.12; line.lit = 0.45; line.daygain = 0.28; }
         // The boot-top stripe at the waterline: the dark break that keeps a white house and a dark
         // hull from meeting as one flat silhouette (street-08's ferry was a white box on a shadow).
-        const boot = add(C, [[sh.x - half + 96, hb.y + 24, sh.z - 1],
+        const bootTop = add(C, [[sh.x - half + 96, hb.y + 24, sh.z - 1],
                              [sh.x + half - 128, hb.y + 24, sh.z - 1],
                              [sh.x + half - 128, hb.y + 33, sh.z - 1],
                              [sh.x - half + 96, hb.y + 33, sh.z - 1]],
                          ZERO8, "flat", "#51352e");
-        if (boot) { boot.air = 0.14; boot.lit = 0.4 + 0.4 * dl; boot.daygain = 0.6; }
+        if (bootTop) { bootTop.air = 0.14; bootTop.lit = 0.4 + 0.4 * dl; bootTop.daygain = 0.6; }
         const hx0 = sh.x - sh.l * 0.36, hx1 = sh.x + sh.l * 0.19;
         const house = add(C, [[hx0, hb.y + 88, sh.z], [hx1, hb.y + 88, sh.z],
                               [hx1, hb.y + 148, sh.z], [hx0, hb.y + 148, sh.z]],
@@ -4602,10 +4602,10 @@
               col, l);
           leaf(-lw / 2, lw / 2, 0, y1, mix(base, 0.16), lit * 1.05);
           if (ajar < 0.9) {
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78, 4.7);
-            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78, 4.7);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.3), lit * 0.78, 4.7);
-            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.3), lit * 0.78, 4.7);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.16, m.h * 0.44, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(-lw * 0.32, -lw * 0.08, m.h * 0.54, m.h * 0.84, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.16, m.h * 0.44, mix(base, -0.16), lit * 0.78, 4.7);
+            leaf(lw * 0.08, lw * 0.32, m.h * 0.54, m.h * 0.84, mix(base, -0.16), lit * 0.78, 4.7);
           }
           leaf(lw * 0.5 - 20, lw * 0.5 - 5, m.h * 0.4, m.h * 0.54, "#e2d2ae", lit * 1.9, 5.4);
           Q([P(-half, 6, y1), P(half, 6, y1), P(half, 6, m.h), P(-half, 6, m.h)], "#f0c27a", 2.1, 0.05);
@@ -10123,6 +10123,11 @@
       };
       if (demoPulse) clearTimeout(demoPulse);
       demoPulse = setTimeout(pump, 90);
+      // A prop that both demonstrates and carries a story (the hall's falls: illum + its rail)
+      // opens the rail on the same press: the demonstration runs behind the plate, and the
+      // enter verb is there when the lights settle. Without this the story was unreachable --
+      // the demo branch returned first, every time (verify-story's falls contract).
+      if (m.el.dataset.story) openStoryRail(m.el.dataset.story, m.el);
       tutorAnswered();
       return;
     }

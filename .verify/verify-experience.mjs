@@ -265,7 +265,7 @@ async function rideTarget(t) {
     let settled = false, transitCaptured = false, atEnd = 0;
     const sweep = () => Math.max(Math.max(...xs) - Math.min(...xs),
       Math.max(...zs) - Math.min(...zs), Math.max(...ys) - Math.min(...ys));
-    while (Date.now() - started < (rideT + 25) * 1000) {
+    while (Date.now() - started < (rideT + 60) * 1000) {  // +35 s of poll overhead headroom on slow renderers (transit was captured; only the settle pair expired)
       const now = await state(p);
       if (!now) throw new Error("walker unavailable during ride");
       xs.push(now.x); zs.push(now.z); ys.push(now.height);

@@ -162,7 +162,8 @@ export const GAME_TARGETS = [
   { page: "rooms-niagara.html", id: "midway-c", stop: 6, yaw: 132 },
   { page: "rooms-niagara.html", id: "midway-d", stop: 6, yaw: 67 },
   { page: "rooms-niagara.html", id: "sweets-kiosk", stop: 8, yaw: -155, walk: true, walkTo: true,
-    walkPlan: [{ yaw: -164, key: "w", steps: 120, untilZ: 8700 }, { yaw: -155, key: "w", steps: 0 }] },
+    walkPlan: [{ yaw: -164, key: "w", steps: 160, untilZ: 8320 },
+      { yaw: -90, key: "w", steps: 160, untilX: -880 }, { yaw: -91, key: "w", steps: 0 }] },
 ];
 
 export const RIDE_TARGETS = [

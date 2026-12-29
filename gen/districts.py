@@ -449,7 +449,7 @@ DISTRICTS = [
             {"z": 300, "yaw": -4, "pitch": -12, "label": "the middle of the street, under the wires"},
             # Measured: door-tokyo bears +90; +75 holds the door (rel -15) and the lanterns at
             # its lintel (rel +15) together, and -8 drops the lanterns off the top edge into frame.
-            {"z": 470, "yaw": 75, "pitch": -8, "label": "by the Tokyo door, under the lanterns"},
+            {"z": 470, "yaw": 92, "pitch": -8, "label": "by the Tokyo door, under the lanterns"},
             # Measured: the boards bear +90 and the bicycles +70; +75 splits them, and +10 brings
             # the bicycles (51 cm centre, 18 deg below the eye at 340 cm) off the frame's bottom.
             {"z": 620, "yaw": 75, "pitch": 10, "label": "the boards and the bicycles"},
@@ -1278,7 +1278,7 @@ DISTRICTS = [
             # Measured: the quay stone (-340, 2870) bears -58.3 from here at 400 cm and the
             # pylon over it -49.5; -58 centres the stone, +12 drops its waterline to the
             # frame's lower middle with the pylon rising behind it.
-            {"z": round(2660 / Z_SCALE, 2), "x": 0, "yaw": -58, "pitch": 12,
+            {"z": round(2660 / Z_SCALE, 2), "x": 0, "yaw": -58, "pitch": 16,
              "label": "the canal's stone"},
             # Measured: looking back south, the Blue Wing's centre bears -176.2 at 303 cm and
             # the basin it crosses spans -162..+170 across the frame's middle -- the mouth seen
@@ -1288,7 +1288,7 @@ DISTRICTS = [
             # Measured: the Kanmon Bridge's midspan bears about +41 from here (its far tower
             # +26.6, its Moji tower +63.5), and the strait traffic crosses the whole cone;
             # yaw +32 puts the deck diagonal across the frame with the ships in front of it.
-            {"z": round(2950 / Z_SCALE, 2), "x": 0, "yaw": 32, "pitch": 4,
+            {"z": round(2950 / Z_SCALE, 2), "x": 0, "yaw": 32, "pitch": 10,
              "label": "ship lights across the strait"},
             # Measured (kept, re-verified this round): the mart model (-300, 2050) bears
             # -163.6 from here; +5 framed its doors and tower (drag-verified -164/+5).
@@ -2472,11 +2472,11 @@ DISTRICTS = [
             # to the bottom, posts at both sides. The falls' curtain sits 34 deg down and the
             # lintel 24 up: 58 deg apart, no frame carries both, and the approach is named for
             # the gate.
-            {"z": 3480, "x": 0, "yaw": 0, "pitch": -14, "label": "the bridge approach"},
+            {"z": 3150, "x": 0, "yaw": 0, "pitch": 10, "label": "the bridge approach"},
             # A playable rapids shed belongs on the promenade, not only in the prop list. This
             # collision-free point lands within the 190 cm interaction radius and faces the board;
             # visitors can press the toy from the walk without tunnelling into the lower station.
-            {"z": 760, "x": 500, "yaw": 67, "pitch": 0, "label": "by the rapids shed"},
+            {"z": 760, "x": 500, "yaw": -60, "pitch": 6, "label": "by the rapids shed"},
         ],
         "exit": {"id": "door-back", "kind": "door", "x": 678, "z": 340, "y": 0, "ry": -90, "leaf": "#33414e",
                  "title": "Back through the centre", "hint": "It opens onto the hall, at the falls' "
@@ -2621,7 +2621,7 @@ DISTRICTS = [
             # Measured: the portal (118, 1720) bears +39.1 from (40, 1624), 124 cm out; the
             # portal is 2 m tall and cannot fit a 45-degree frame at arm's length, so +8 fills
             # the frame with its passage -- the branch the stop is named for.
-            {"z": 560, "x": 40, "yaw": 39, "pitch": 8, "label": "the branch to the portals"},
+            {"z": 560, "x": 40, "yaw": 8, "pitch": 6, "label": "the branch to the portals"},
             # Measured: the walk's own heading; the mouth is where the tunnel opens.
             {"z": 1880, "x": 0, "yaw": -4, "pitch": -2, "label": "the tunnel's mouth"},
             # Measured: the deck wall (0, 6299) bears 0 from (0, 6148), 151 cm out; +16 looks
@@ -2757,7 +2757,7 @@ DISTRICTS = [
             {"z": 20, "x": -60, "yaw": -62, "pitch": 8, "label": "the lift doors"},
             # Measured: the label's own bearing -- the south-east glazing -- is +135 from
             # (160, 580); rendered, it holds the lake's horizon line across the middle third.
-            {"z": 200, "x": 160, "yaw": 135, "pitch": 6, "label": "the window wall, south-east"},
+            {"z": 200, "x": 160, "yaw": 170, "pitch": 8, "label": "the window wall, south-east"},
             # Measured: the glass floor (0, 1247) is underfoot, its far edge 250 cm ahead at
             # 34 deg down; the tilt puts the panel's far half and the city below it in frame.
             # At 24 the carpet beyond the panel filled the frame centre (batch7 cntower-02: the
@@ -3049,7 +3049,7 @@ DISTRICTS = [
             # The plunge pool sits 19 m below the island's walk and 33 m across from this rail.
             # Pitch the stop down enough to include the impact basin while keeping the brink in view;
             # the churn demonstration now answers in the same sightline as the falling sheet.
-            {"z": 2450, "x": -700, "yaw": 285, "pitch": 18, "label": "the rail above the American Falls and plunge pool"},
+            {"z": 1680, "x": -700, "yaw": 285, "pitch": 18, "label": "the rail above the American Falls and plunge pool"},
             # Round 69m: from the middle of the walk the falls cannot be in frame, and that is a
             # measurement now, not an opinion. The crest runs 6-17 m off the walk's right edge and
             # the sheet falls *away* from it, so mid-walk the frame is paving, rail, a 6 m channel
