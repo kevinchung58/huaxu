@@ -15,18 +15,25 @@
 - **可走的頁面（12）**：`street.html`、`rooms.html`、`rooms-fukuoka.html`、`rooms-toronto.html`、
   `rooms-niagara.html`、`rooms-goat.html`、`rooms-journey.html`、`rooms-cntower.html`、
   `rooms-nakasu.html`、`rooms-shibuya.html`、`rooms-tokyo-tower.html`、`rooms-yufuin.html`；另有 11 個學術頁。
-- **分支／PR**：工作在 Arena 的 session 分支 `arena/adad9560-huaxu` 上做，本分支的 PR 進 `master`；
-  **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次）。
+- **分支／PR**：工作在 Arena 的 session 分支 `arena/4e8843d3-huaxu` 上做，本分支的 PR 進 `master`；
+  **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次；
+  PR #34（rounds 0–3：midway-a 修復＋environment-loop E1–E15＋閘門真 bug 修復）於 2026-12-28
+  站主交辦後合併）。
 - **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
-  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 31 個（`verify-skills` 160/160）。
+  → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 32 個（`verify-skills` 160/160）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
   `CYCLE_SPEED 560` cm/s 由場景碰撞約束。`__walk` 現在分別發布 `walkSpeed`／`maxSpeed`／`turnRate`
   三條通道，閘門各讀它想量的那一條（`skills/walk-input` §4）。
-- **規模**：頁面程式 4 支共 11,171 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,645 行仍是
+- **規模**：頁面程式 4 支共 11,171 行（載入順序在 `bin/site-sources.json`；`js/site.js` 10,797 行仍是
   一個 closure，§3 T9）＋`js/games.js` 797 行（`bin/asset-list.json`、defer）、`js/scene3d.js` 2,224 行、
   `css/site.css` 104 KB／3,126 行、`.verify` 128 支（其中閘門 38 支）、`skills/` 32 個目錄（32 個註冊）、
-  tracked 420 支、23 頁共 936 KB。
+  tracked 422 支、23 頁共 936 KB。
+- **environment-loop rounds 1–3 已收（2026-12-27/28）**：E1 澀谷完成、E2–E15 全數入表並修復
+  （frame-evidence 全幀複讀：日 64/64＋夜 75/75），完整 battery 抓出的真 bug
+  （sources 撞名、story falls rail、sweets route、goat 站點）同批修復並提交。
+  **Phase C 驗證債務未清**（見 E15）：STRICT B/C 分批未跑完（niagara 單頁在此沙盒逾 1 小時）、
+  shibuya 白名單複跑待確認、experience 的 door-sx/tower-mast 全跑負載下逾時（scoped 皆過）。
 - **工具鏈是釘住的**：`bin/restore-env` 的那一行 `npm install` 每個套件都寫死版本（jsdom 31.0.1、
   puppeteer-core 25.17.0、@sparticuz/chromium 153.0.0、@napi-rs/canvas 1.1.1、impeccable 4.1.0），
   `tests/` 的 env 測試 對 `node_modules` 逐一核對。升版是一個有意的動作：改那一行、跑整段、把結果一起 commit。
@@ -271,7 +278,7 @@ wall/prop/far/sky）＋全尺寸幀判讀＋物件釘選（`_what`——注意�
 | E12 | yufuin-01 捲簾開口被裁、02 泉水只剩底邊細條（census1；fix16 兩度重框仍誤） | bearing 混算 record/walk 座標（scene：z×2.9、x×1），135/106 都偏離真 bearing；pool-yf 俯角 ~34° 需大 pitch | ✅ 已收：stop01 yaw135/pitch2、stop02 (x-40) yaw-98/pitch30、stop03 後退至 z430 pitch8（fix19/21/22 幀）；捲簾消失的真根因見 E14 |
 | E13 | nakasu-03 兩側巨大黑板夾住島光（`_what`：左 flat@13m、右 win@19m） | backdrop `roofs` 兩排沒宣告 `win` → builder 畫 flat `#1d2740` 剪影（builder 註解自己警告此讀法）；加上 `win` 後夜間 lit ~0.23 窗又消失 | ✅ 已收：roofs 加 win 0.4/0.34（fix17 日幀窗可見）；win 分支 lit 加 `(1+1.1·NIGHT())` 夜間提升（fix23 夜幀近岸屋頂暗窗可讀、仍暗於島光）；yufuin 遠岸 roofs 同步加 win 0.3/0.26/0.3 |
 | E14 | yufuin-01 捲簾消失只見 plaster（`_what` centre plaster@5m；`_hide pattern/plaster` 後整 bay 出現） | lane 牆切片畫在 HALF=276（lane 半寬 300 − PLAYER_RADIUS 24）的身體走廊面，shopbay 背面在 x300 → blade(299) 落在牆面之後 23 cm 被切片蓋住。稽核：yufuin 四 prop 越線（shopbay-yf-a/b back 300、door-yf back -308、sign-yf back -302）；中山 shopbay back=half 但 clad 捲簾帶替代故無礙（street-02 幀驗）；澀谷 blade -422 vs wall -426 僅 4 cm 淨空 | ✅ 已收：四 prop 移回走廊內（shopbay x225→180、door/sign →-264）；fix19 幀捲簾全幅，夜間 census stop01 centre=pattern/shutter@453 反證 |
-| E15 | Round 3 全幀複讀（日 64/64＋夜 75/75 全讀）：niagara-08 只拍到橋底；journey-01 夜間成藍空洞；street-03 門裁在右緣；cntower-01 夜間幾近全空；fukuoka-11 太貼石塊；niagara-09 夜間全黑 | framing 與 builder 雙層：前六項是停點 yaw/pitch；cntower-03/street-05 門 panel 在掠射角讀成黑破洞（panel mix -0.3 太黑＋headless 降尺鋸齒放大）；tokyo-tower 塔腿是無紋理灰 slab（builder 面，非 framing）；niagara-02/05 建物背面空白藍板、03 parapet 下 sky-gap、goat 夜間 canopy 平藍帶、fukuoka-13 日間海峽 backdrop 天空帶過暗、yufuin/street 夜間霧洗偏重 | ✅ framing 已修：niagara-08 (z3150,pitch-6 gate 視角）、journey-01 yaw39→8（日/夜 tunnel＋branch 入框）、street-03 yaw75→92、cntower-01 yaw170/pitch8、fukuoka-11 留 z2660 僅 pitch16（z2300/2550 都 SHORT 撞桌 collider）、fukuoka-13 pitch10、niagara-09 yaw67→-60（夜間見瀑布帶，日間以瀑布代 shed 牆，取捨接受）、door panel mix -0.16（cntower/street 新幀 panel 乾淨矩形）。⏳ builder 級殘餘（記錄待排）：tokyo-tower 塔腿紋理/格構、niagara 建物背面、parapet sky-gap、goat 夜間 canopy 帶、fukuoka 日間天空帶、夜間霧強度 |
+| E15 | Round 3 全幀複讀（日 64/64＋夜 75/75 全讀）：niagara-08 只拍到橋底；journey-01 夜間成藍空洞；street-03 門裁在右緣；cntower-01 夜間幾近全空；fukuoka-11 太貼石塊；niagara-09 夜間全黑 | framing 與 builder 雙層：前六項是停點 yaw/pitch；cntower-03/street-05 門 panel 在掠射角讀成黑破洞（panel mix -0.3 太黑＋headless 降尺鋸齒放大）；tokyo-tower 塔腿是無紋理灰 slab（builder 面，非 framing）；niagara-02/05 建物背面空白藍板、03 parapet 下 sky-gap、goat 夜間 canopy 平藍帶、fukuoka-13 日間海峽 backdrop 天空帶過暗、yufuin/street 夜間霧洗偏重 | ✅ framing 已修：niagara-08 (z3150,pitch-6 gate 視角）、journey-01 yaw39→8（日/夜 tunnel＋branch 入框）、street-03 yaw75→92、cntower-01 yaw170/pitch8、fukuoka-11 留 z2660 僅 pitch16（z2300/2550 都 SHORT 撞桌 collider）、fukuoka-13 pitch10、niagara-09 yaw67→-60（夜間見瀑布帶，日間以瀑布代 shed 牆，取捨接受）、door panel mix -0.16（cntower/street 新幀 panel 乾淨矩形）。⏳ builder 級殘餘（記錄待排）：tokyo-tower 塔腿紋理/格構、niagara 建物背面、parapet sky-gap、goat 夜間 canopy 帶、fukuoka 日間天空帶、夜間霧強度。**Phase C 驗證狀態（2026-12-28）**：完整 battery 跑過一次（46 閘）；真 bug 已回 Phase A 修復（sources/story/sweets/goat，見上）。尚欠：STRICT B/C 分批（niagara 沙盒單頁逾 1 小時未完，見 §6）、shibuya 白名單複跑確認、experience 的 door-sx（walk reach）與 tower-mast（settle 逾時）——兩者 scoped 皆過、全跑負載下逾時，預算已放寬（斷言未動）；bench 基準已重錄 12 頁（check 綠）。 |
 
 ### T1 — Moji Blue Wing 的 active frame ✅ 已收（2026-12-13）
 
@@ -736,7 +743,10 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 
 ### 5.6 一幀的代價（`tools/bench.mjs --write` 的基準）
 
-每頁在**自己的第一站**、`draw()` 要 40 幀暖機後取 16 幀中位數（沙盒 SwiftShader）：
+每頁在**自己的第一站**、`draw()` 要 40 幀暖機後取 16 幀中位數（沙盒 SwiftShader）。
+（2026-12-28 重錄基準：`tools/bench-baseline.json` 現收 12 頁全量（舊基準只有 8 頁、quad 數
+隨新頁與新 prop 成長而過期）；下表是重錄時的量測，日常比對以基準檔為準，數字以
+`bench.mjs` 的輸出為準。）
 
 | 頁 | frame 間隔 | render（自身） | 樣本範圍 | quads | calls | 三角形 |
 |---|---|---|---|---|---|---|
@@ -768,13 +778,13 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 `.verify` 115 支（閘門 37、量具 65）、`skills/` 32 個目錄（32 註冊）。
 `image-search/`（3 張 CN Tower 參考照，**來源未追溯 → 永不入庫**）只留在磁碟。
 
-### 5.8 每一顆 prop 的形（`audit-all.mjs`，八頁）
+### 5.8 每一顆 prop 的形（`audit-all.mjs`，十二頁）
 
 **框是什麼**：`[data-obj]` 是按壓目標，不是剪影。量的是 `getBoundingClientRect()` 減掉自己的
 `--padx/--pady`（`js/site.js` 把框長到 `HIT = 44`，再用 inset 把圈收回剪影上），而且
 `visibility:hidden` 的視角不算——沒被畫出來的 prop 留著上一個視角的變換（`js/site.js` 在寫新變換之前就
 return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120）、sd 門檻 20、取**面積最大**的那個視角。
-`STRICT=1 sh bin/gate node .verify/audit-all.mjs` 八頁一次跑（niagara 最久）；`ROOMS=<page>` 只跑一頁。
+`STRICT=1 sh bin/gate node .verify/audit-all.mjs` 十二頁（沙盒上整跑會逾時：niagara 單頁逾 1 小時，用 `ROOMS=<page>` 分批跑，見 E15）。
 
 | 頁 | props | 量到 | sd<20 | 其中天生一面 | 太小不能判 | 只有文字的記錄 | STRICT 一跑 |
 |---|---|---|---|---|---|---|---|
@@ -818,6 +828,11 @@ return 了），那個矩形是別的地方。面積門檻 14,400 px（120×120�
   Chromium 會把 40 ms 轉向輕點量成 0.2°」這句舊診斷是**錯的**：那是轉向帳本的缺陷加上閘門在付款前讀
   baseline（`skills/walk-input` §4）。修掉之後，`tools/bench.mjs` 在旁邊跑著第二個 Chromium 時
   `verify-feel` 仍是 15/15 ×2。轉向那幾條再紅，先當成程式的問題查，不要先怪機器。
+- **STRICT audit 在沙盒跑不完 niagara**（2026-12-28 量到：單頁逾 1 小時 CPU，suite 註解自己
+  就寫了要分頁跑）：分批用 `ROOMS=`；niagara 的最終 STRICT 以站主機器為準，本 PR 只跑到
+  street/rooms/toronto 綠、shibuya 補白名單待複跑（見 E15）。
+- **夜間霧洗在戶外巷道偏重**（yufuin／street 夜幀全頁泛藍、對比流失）：全域 murk 調參的
+  收益小、波及大，2026-12-28 判定不動；要調先在單一頁量了再談（E15 殘餘）。
 - **`verify-collision` 很長**（2026-11-14 量到 12.8 分鐘，以前量過 31.5 與 ~50；整段含它是 41.0 分鐘），
   輸出要導到檔案才看得到進度（`> /tmp/collision.log`），接 `| tail` 會讓它整段一片空白、看起來像卡住。
 - **瀏覽器閘門量不出「多了幾條重畫鏈」**：在這台機器上一條鏈就把主執行緒吃滿，五條鏈的 tick 是每秒
