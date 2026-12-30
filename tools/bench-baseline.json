@@ -20,16 +20,16 @@
     {
       "page": "rooms-fukuoka.html",
       "stop": "0",
-      "frameMs": 43.23702045306063,
-      "renderMs": 12.01812094570829,
-      "quads": 1487,
+      "frameMs": 35.46274066597014,
+      "renderMs": 13.627458302857148,
+      "quads": 1540,
       "calls": 88,
-      "tris": 4546,
+      "tris": 4664,
       "stagedTriangles": 0,
       "waterTriangles": 0,
       "batches": 0,
       "laneMeshes": 15,
-      "renderScale": 0.84
+      "renderScale": 1
     },
     {
       "page": "rooms-goat.html",
@@ -146,11 +146,11 @@
     {
       "page": "rooms.html",
       "stop": "0",
-      "frameMs": 54.41993600000002,
-      "renderMs": 12.176244744401851,
-      "quads": 953,
+      "frameMs": 29.652766689280032,
+      "renderMs": 8.941025299962986,
+      "quads": 1007,
       "calls": 163,
-      "tris": 4052,
+      "tris": 4172,
       "stagedTriangles": 0,
       "waterTriangles": 0,
       "batches": 0,

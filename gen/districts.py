@@ -1137,7 +1137,7 @@ DISTRICTS = [
              "hint": "The second of the pair, resting square on the first. Two is a stack; three "
                      "is furniture, and this room already has furniture."},
             {"id": "crate-moji-3", "kind": "crate", "x": -410, "z": round(2320 / Z_SCALE, 2), "y": 0,
-             "ry": 90, "w": 62, "h": 46, "d": 52,
+             "ry": 90, "w": 62, "h": 46, "d": 52, "open": True,
              "title": "A third crate, open",
              "hint": "Set down beside the stack at the same size, its lid left off. Nothing in "
                      "it, and nothing written on it."},

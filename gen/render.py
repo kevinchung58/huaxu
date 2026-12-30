@@ -509,7 +509,9 @@ def walk_object(o, lane_half=10 ** 6):
                                          # Round 63: a block's storeys
                                          "drop", "tile", "win", "wincol",
                                          # X1c: what a stall's counter carries (`banana`)
-                                         "goods") if k in o))
+                                         "goods",
+                                         # X0: a crate with its lid left off
+                                         "open") if k in o))
     # `data-states` is the whole interaction contract, in the document rather than in the script: a
     # prop can be done-to only as far as the district said, and the count of stops is the count of
     # presses before it comes round again.

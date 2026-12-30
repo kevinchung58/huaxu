@@ -1524,6 +1524,8 @@
     // X1c: what a stall's counter carries when the record says (`goods`). Absent, the stall keeps
     // the market's palette rule below; Moji's banana board says "banana".
     goods: el.dataset.goods || null,
+    // X0: a crate with its lid left off (`open: true`) shows its dark inside, as its record says.
+    open: el.dataset.open === "true",
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
@@ -4089,6 +4091,50 @@
               : add(C, f.p, ZERO8, "flat", mix(base, f.k + (lit - 0.7) * 0.24));
           if (q) { q.lit = tile ? lit * (1 + f.k * 0.35) : lit; drawn.push(q); }
         });
+        /* X0: a packing crate is its boards. The `wood` tile alone measured sd 10.5 and 11.3 on the
+           Moji hall's two stacked crates (audit-all, day, stop 6): one brown block, plank bands
+           82..101 in luma. A textured face gets no face shade here -- `lit` only warms a colour, and
+           a hall's hemisphere light is one colour above and below -- so what has to make a crate
+           read is what a crate is made of: the frame nailed round each side (two rails, two stiles
+           and a brace from corner to corner) standing proud of the slats, dark gaps between the
+           slats, and two battens across the lid. Flat boards take the face shade a tile cannot.
+           A record that says `open` shows its dark inside instead of a lid. */
+        if ((m.kind || kind) === "crate") {
+          const lerp3 = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t,
+                                        p0[2] + (p1[2] - p0[2]) * t];
+          facesOf(m).forEach((f) => {
+            const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                         + f.n[2] * (C.z - f.p[0][2]);
+            if (toward <= 0) return;
+            const at = (u, v, out) => {
+              const p = lerp3(lerp3(f.p[0], f.p[1], u), lerp3(f.p[3], f.p[2], u), v);
+              return [p[0] + out * f.n[0], p[1] + out * f.n[1], p[2] + out * f.n[2]];
+            };
+            const slat = (uv, col, out, l) => {
+              const q = add(C, uv.map(([u, v]) => at(u, v, out)), new Array(uv.length * 2).fill(0), "flat", col);
+              if (q) { q.lit = lit * l; drawn.push(q); }
+            };
+            /* Calibrated on the frame, not the hex: a flat colour lands far darker on screen than
+               its hex reads (battens of #9a744b measured sd 8.9 at stop 6, #d0aa78 14.3; this pale
+               pine with three gaps 23.0 and 22.2, and a full face shade on it 18.9 -- the side
+               face's frame sinks into its slats). Packing crates are pale pine, so the frame is
+               pale; the gaps are the dark inside showing through. */
+            const batten = mix("#e2c393", f.k * 0.3), gap = "#0e0905";
+            if (f.n[1] === 1) {
+              if (m.open) { slat([[0.07, 0.07], [0.93, 0.07], [0.93, 0.93], [0.07, 0.93]], gap, 0.6, 0.6); return; }
+              slat([[0, 0], [1, 0], [1, 0.13], [0, 0.13]], batten, 1.5, 1);
+              slat([[0, 0.87], [1, 0.87], [1, 1], [0, 1]], batten, 1.5, 1);
+              return;
+            }
+            [0.32, 0.5, 0.68].forEach((v) => slat([[0.1, v - 0.025], [0.9, v - 0.025], [0.9, v + 0.025],
+                                                    [0.1, v + 0.025]], gap, 0.8, 0.7));
+            slat([[0, 0], [1, 0], [1, 0.14], [0, 0.14]], batten, 2, 1);
+            slat([[0, 0.86], [1, 0.86], [1, 1], [0, 1]], batten, 2, 1);
+            slat([[0, 0.14], [0.1, 0.14], [0.1, 0.86], [0, 0.86]], batten, 2, 0.95);
+            slat([[0.9, 0.14], [1, 0.14], [1, 0.86], [0.9, 0.86]], batten, 2, 0.95);
+            slat([[0.1, 0.14], [0.24, 0.14], [0.9, 0.72], [0.9, 0.86], [0.76, 0.86], [0.1, 0.28]], batten, 1.6, 0.9);
+          });
+        }
         /* Round 63: a block is a building, so it has storeys.
            Six of these stand behind the strip's fronts and every one of them came out as a plain
            crate: a 4 m face of brick with nothing on it, seen over the awnings from the whole

@@ -87,6 +87,18 @@ Dressing fails in one of two ways and both are boring to fix late:
 - **The object at the wrong height.** A deck authored at the waterline is *under* the water and
   draws nothing at all — Moji's closed drawbridge was a plane below the surface at `y:80` and is at
   `y:92`. Whenever a prop is invisible, suspect its `y` before suspecting the renderer.
+- **The textured block.** A `box` whose faces wear a tile (`MATS`: crate, planter, bench, parapet,
+  deckwall; or a record `tile`) gets no face shade in a hall. `q.lit` only warms a colour in the
+  shader (`laneWarm`), and a hall's hemisphere light is one colour above and below, so the three
+  faces come out as one. Moji's two stacked crates measured sd 10.5 and 11.3 (`audit-all`, day),
+  and a full `lit` face shade moved that to 11.3. The face shade a tile cannot carry has to come
+  from geometry in flat colours: X0's crate frame (rails, stiles, a brace, dark slat gaps,
+  `js/site.js` `kind === "crate"`) took them to 23.0 and 22.2.
+- **Calibrate a colour on the frame, not on its hex.** A flat colour lands far darker on screen than
+  its hex suggests. Battens of `#9a744b` measured sd 8.9, `#d0aa78` 14.3, pale `#e2c393` 23.0, and
+  pure white 38.1. Measure a candidate by serving a rewritten `js/site.js` through request
+  interception (the way `verify-box` tints) and reading the rectangle `audit-all` reads. Then write
+  the measured numbers beside the constant they chose.
 
 ## 3. Lights are data, and a light that is not in the data does not exist
 

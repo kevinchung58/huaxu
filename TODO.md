@@ -86,7 +86,7 @@ node 自報 96 s），所以排時間看上一行的分鐘數，不要看牆鐘�
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
 node --test                                    # `# tests 196`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
-node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄（2026-12-30 全 12 頁跑過：11 頁 +0；fukuoka 因 helm＋香蕉攤 +96 quads／+4 calls／+228 tris，只重錄該列：`BASELINE=/tmp/x.json PAGES=… --write` 再併回）
+node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄（2026-12-30 全 12 頁跑過：11 頁 +0；fukuoka 因 helm＋香蕉攤、再加 X0 木箱框，rooms 因木箱框，只重錄那兩列：`BASELINE=/tmp/x.json PAGES=… --write` 再併回）
 node .verify/verify-shapes.mjs                 # 316 個 prop 都有形（2026-12-30：+helm-mj、+foodstall-mj）
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
@@ -132,7 +132,7 @@ sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控�
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
 sh bin/gate node bin/verify-three.mjs             # 14,930 world + 1,048 water
 sh bin/gate node .verify/verify-collision.cjs     # 48/48（2026-12-24 重測；動到移動／碰撞碼才必跑；2026-12-30 跑到第 5 頁被本機 900 s 上限切斷：含 fukuoka 4/4 共 20/20）
-STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call；2026-12-30 fukuoka 紅在兩只木箱，master 上同樣紅，見 §3 X0）
+STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call；2026-12-30 X0 木箱改成框＋板縫之後：fukuoka 0 平（`crate-moji-1`／`-2` sd 23.0／22.2）、rooms 0 平（`crate-nakamise-*` 27.5–35.6））
 ```
 
 每支後面的數字是**最後一次跑到的**，不是保證；引用前重跑。
@@ -247,14 +247,7 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | 尼加拉（`rooms-niagara`） | 13：Incline、SkyWheel、旋轉木馬、跳樓機、rapids、五攤遊戲、兩攤 demo | ①**Voyage to the Falls**：Niagara City Cruises 從 Lower Landing 出發、經美國瀑布與新娘面紗瀑布進馬蹄瀑布霧中，約 20 分鐘；售票廣場 5920 Niagara Parkway（白帆，Zipline 塔旁）；5/1–11/30、冬季冰封停航（niagarafallsboattours.com/niagara-city-cruises；notllocal.com 2026-04-29）②**煙火**：2026 年 22:00，5/15–6/14 週五–日、6/19–9/6 每日、9/11–10/11 週五–日（todocanada.ca Hornblower 頁）③夜間照明 | ①**無**（record caveat 寫明「no boats on the water」）②只有 3 圈 × 8 點的環點（`updateFireworks`）③已在（`il` 7 s 一色） | **X3** |
 | 淺草（`rooms.html`） | 12：七道浅草絵巻捲門、販賣機、郵筒、狛犬×2、貓 | 夜間：雷門・宝蔵門・本堂・五重塔每日日沒～23 時點燈（senso-ji.jp/info/lightup.html）；本堂 17:00 閉堂，夜裡門口仍可投賽錢（guidememo.jp/sensoji-asakusa-night）；おみくじ（夜間是否可抽只有一個來源，**建前要第二來源**）；浅草文化観光センター 8F 展望台免費到 22:00、看仲見世與晴空塔（tokyoartsphere.com 2026-12-20） | 場景止於宝蔵門前廣場；寺內儀式全無 | **X4** |
 
-**下一輪順序**：X0（紅閘門）→ X2 → X3 → X4 → X5。X1v 由站主隨時看，看完有意見就插隊。
-
-**X0 紅閘門——門司港的兩只木箱量起來是平的（下一輪第一件）**：`STRICT=1 ROOMS=rooms-fukuoka.html sh bin/gate
-node .verify/audit-all.mjs` 紅在 `crate-moji-1`（sd 10.5，stop 6 yaw −105）與 `crate-moji-2`（sd 11.3，6:−60），
-兩跑一樣（門檻 20）。不是 X1 造成的：同樣 `YAWS=-105,-60` 在 master `cd2a374` 量到 10.4／12.4，箱子是 PR #36
-加的。木箱是板條釘的，不是天生一面，**不准**寫進 `flat-by-nature.json` 了事。先量是 `MATS.crate` 的
-`wood` tile 在暗廳裡對比不夠，還是三個面被光照洗成一色；修在 crate 的畫法，再重跑同樣用 crate 的
-`rooms.html`（`crate-nakamise-*`）。驗收：上面那一行 exit 0，且 `ROOMS=rooms.html` 的 STRICT 不新紅。
+**順序**：X2 → X3 → X4 → X5。X1v 由站主隨時看，看完有意見就插隊。
 
 **X1v 門司港新體驗的影格（站主簽核；代理無視覺，數字已量）**：`rooms-fukuoka.html` stop 10 yaw 22 的
 `helm-mj` 舵台（身體是 lane 自己畫的，不穿攤位 costume）、stop 1 yaw −117 的 `foodstall-mj`（攤上青／黃／
@@ -804,8 +797,8 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 | rooms-journey | 50 ms | 6.5 ms | 4–11 | 737 | 51 | 6,281 |
 | street | 53 ms | 9.2 ms | 6–12 | 729 | 98 | 2,620 |
 | rooms-toronto | 47 ms | 9.9 ms | 6–12 | 958 | 80 | 3,844 |
-| rooms | 39 ms | 11.1 ms | 8–20 | 796 | 163 | 3,788 |
-| rooms-fukuoka | 43 ms | 12.0 ms | 10–15 | 1487 | 88 | 4,546 |
+| rooms | 30 ms | 8.9 ms | 8–10 | 1007 | 163 | 4,172 |
+| rooms-fukuoka | 35 ms | 13.6 ms | 11–16 | 1540 | 88 | 4,664 |
 | rooms-niagara | 50 ms | 28.1 ms | 21–32 | 2380 | 98 | 9,576 |
 
 - **光暈與燈泡是有價錢的**：它們畫得出來之後每頁多 6–33 個 draw call（一顆 sprite 一個 call、兩個三角形：
