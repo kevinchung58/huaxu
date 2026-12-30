@@ -11,7 +11,7 @@
  * the hour button reaches them: at night the stalls' own lanterns are lit, in daylight the toys
  * keep a gentler floor.
  *
- * Eight games share one panel and one loop:
+ * Ten games share one panel and one loop:
  *   kingyo — goldfish scooping. A paper net rides the pointer; holding it under the water scoops,
  *            and holding too deep or too long parts the paper (the real stall's whole cruelty).
  *   menya  — the mask targets. Blank masks slide along a beaded line; twelve pellets, a breathing
@@ -23,10 +23,15 @@
  *   bottles— six balls at the pyramid; the base row usually takes the stack with it.
  *   hoops  — eight balls at the rim, four makes; thrown low and flat it is a line drive.
  *   whack  — ten swings at the sweeping light, five hits; the window narrows as you connect.
+ *   helm   — Moji: the Kanmon Strait Museum's ship-handling simulator as a toy — cross the strait
+ *            against its tide, dodge the fairway's ships, come alongside the far pier slowly.
+ *   banana — Moji: the port's banana auction (バナナの叩き売り) — every slap brings the price down
+ *            a coin; buy before another buyer takes the bunch.
  *
  * The rules live in plain state machines (step(dt, input)) that the headless gates can drive with a
- * fixed seed; the renderer here is thin on purpose. Every round is resource-bounded — darts, rings,
- * balls, swings, no clocks — so a gate can always drive one to its end. Reduced motion slows the
+ * fixed seed; the renderer here is thin on purpose. Every round is bounded — by darts, rings, balls
+ * and swings, by a clock (the lantern time, the mist hour, the helm's minute), or by the board's five
+ * bunches — so a gate can always drive one to its end. Reduced motion slows the
  * fish, stills the beads, halves the sweep; the spoken status is one aria-live region the reader
  * already watches. No dependencies.
  */
@@ -675,6 +680,346 @@
              score: function () { return hits; }, msg: function () { return msg; } };
   }
 
+  /* ---- the Kanmon helm (Moji Port, X1a) -------------------------------------------------------
+     Grounded in the Kanmon Strait Museum's own ship-handling simulator (操船シミュレーション in
+     its 2F strait zone: a timed crossing of the strait, where the fast stream is the whole test —
+     kitakyushulife.jp/news/kanmon-museum.html, 2025-03-06; fashion-press.net/maps/28636) and in
+     the strait's facts: the stream turns every six hours and runs to 9.4 knots, the narrows are
+     650 m wide, and up to a thousand ships a day keep the fairway, which the little ferries must
+     dodge (Japan Tourism Agency, mlit.go.jp/tagengo-db/en/R5-00689.html). The tidal current
+     signal stations show the stream as E or W, a rate in knots and an arrow for rising or
+     falling (maritime-forum.jp, "Overview of the Kanmon Kaikyo") — the counter reads those three.
+     The bow turns toward the pointer, but only with way on (a ship without speed does not answer
+     her helm); holding is the engine. Come alongside the far pier slowly before the minute is
+     up. A ship's bow across yours ends the crossing; three scrapes on stone end it too. The tide
+     alternates by crossing, the way the strait does by the six hours. */
+  var helmRound = 0;
+  function helm(reduced) {
+    // each crossing is its own: the traffic is drawn fresh and the stream has turned
+    var r = rng(5160221 + helmRound * 7919), slow = reduced ? 0.6 : 1;
+    var dir = helmRound % 2 ? -1 : 1; helmRound++;
+    var t = 0, LIMIT = 60, left = LIMIT, scrapes = 0, over = false, won = false, msg = "", inv = 0;
+    var TOP = 56, BOT = H - 40, MIDY = (TOP + BOT) / 2, HALF = (BOT - TOP) / 2;
+    var PIER = { x0: 262, x1: 338 };                    // Karato's berth on the far shore
+    var QUAY = { x0: 270, x1: 330 };                    // Moji's own pier on the near shore
+    var ISLE = { x: 70, y: MIDY + 6, r: 20 };           // Ganryujima, downstream to the west
+    var BRIDGE = 600;                                   // the Kanmon Bridge, upstream to the east
+    var VMAX = 24, DOCK = 12;
+    var boat = { x: 300, y: BOT - 14, hd: -Math.PI / 2, v: 0 }, wake = [], cast = false, away = false;
+    var aimX = 300, aimY = TOP - 10;                     // where the helm is put: the pointer, or the arrows
+    var ships = [], spawnE = 0, spawnW = 0, horn = 0;
+    /* The two lanes of the fairway, one each way, with a ship already in each when the minute
+       starts: the crossing is a gap to judge from the first look, not a wait for traffic. */
+    function ship(east, x) {
+      var len = 130 + r() * 70;
+      ships.push({ x: x, y: east ? MIDY + 22 + r() * 34 : MIDY - 22 - r() * 34, len: len,
+                   sp: (24 + r() * 12) * slow * (east ? 1 : -1), beam: 22 });
+    }
+    ship(true, 80 + r() * 160); ship(false, 380 + r() * 180);
+    spawnE = (5 + r() * 3) / slow; spawnW = (5 + r() * 3) / slow;
+    function rate() { return 9 + 7 * Math.sin(t * 0.21 + 0.6); }            // px/s, the stream
+    function knots() { return (rate() / 16 * 9.4).toFixed(1); }
+    function rising() { return Math.cos(t * 0.21 + 0.6) > 0; }
+    function scrape(text) {
+      if (inv > 0) return;
+      scrapes++; inv = 1.2; boat.v *= 0.25;
+      if (scrapes >= 3) { over = true; msg = "three scrapes on stone — the crossing is called off"; }
+      else msg = text + " — " + (3 - scrapes) + " scrape" + (3 - scrapes === 1 ? "" : "s") + " left";
+    }
+    function step(dt, input) {
+      if (over) return;
+      t += dt; left = Math.max(0, left - dt); inv = Math.max(0, inv - dt); horn = Math.max(0, horn - dt);
+      var engine = input.hold ? 1 : 0;
+      if (engine && !cast) { cast = true; msg = "lines off — she is in the stream"; }
+      boat.v += ((engine ? VMAX : 0) - boat.v) * Math.min(1, dt * (engine ? 0.9 : 0.55));
+      // the helm: the bow comes round toward the pointer, at a rate that needs way on
+      var px = input.x === undefined ? boat.x : input.x, py = input.y === undefined ? boat.y - 60 : input.y;
+      aimX = px; aimY = py;
+      var want = Math.atan2(py - boat.y, px - boat.x);
+      var dA = Math.atan2(Math.sin(want - boat.hd), Math.cos(want - boat.hd));
+      var turn = 1.6 * Math.min(1, 0.15 + boat.v / VMAX);
+      if (cast) boat.hd += clamp(dA, -turn * dt, turn * dt);
+      // the stream sets her along the strait, hardest mid-channel and slack under the quays;
+      // moored, she lies against her own pier until the lines come off
+      var mid = Math.max(0, 1 - Math.pow((boat.y - MIDY) / HALF, 2));
+      var set = cast ? dir * rate() * slow * (0.3 + 0.7 * mid) : 0;
+      boat.x += (Math.cos(boat.hd) * boat.v + set) * dt;
+      boat.y += Math.sin(boat.hd) * boat.v * dt;
+      if (cast) { wake.push({ x: boat.x, y: boat.y, a: 1 }); if (wake.length > 40) wake.shift(); }
+      for (var w = 0; w < wake.length; w++) { wake[w].a -= dt * 0.9; wake[w].x += set * dt; }
+      if (boat.y < BOT - 40) away = true;
+      if (boat.x < 8 || boat.x > W - 8) {
+        over = true; msg = "the stream carried her down the strait past every pier — a crossing for the next tide";
+        return;
+      }
+      if (boat.y > BOT - 8) {
+        boat.y = BOT - 8;
+        if (away) scrape("the Moji quay wall"); else if (Math.sin(boat.hd) > 0) boat.v *= 0.5;
+      }
+      if (boat.y < TOP + 8) {
+        if (boat.x > PIER.x0 && boat.x < PIER.x1) {
+          if (boat.v <= DOCK) {
+            won = true; over = true;
+            msg = "alongside at Karato in " + t.toFixed(1) + " s with " + scrapes
+              + " scrape" + (scrapes === 1 ? "" : "s") + " — the strait is crossed";
+            return;
+          }
+          boat.y = TOP + 12; scrape("too fast for the berth — ease off and come in again");
+        } else { boat.y = TOP + 12; scrape("stone under the bow"); }
+      }
+      if (Math.hypot(boat.x - ISLE.x, boat.y - ISLE.y) < ISLE.r + 6) {
+        var ang = Math.atan2(boat.y - ISLE.y, boat.x - ISLE.x);
+        boat.x = ISLE.x + Math.cos(ang) * (ISLE.r + 8); boat.y = ISLE.y + Math.sin(ang) * (ISLE.r + 8);
+        scrape("the island's rocks");
+      }
+      spawnE -= dt; spawnW -= dt;
+      if (spawnE <= 0) { spawnE = (6 + r() * 3) / slow; ship(true, -110); }
+      if (spawnW <= 0) { spawnW = (6 + r() * 3) / slow; ship(false, W + 110); }
+      for (var i = ships.length - 1; i >= 0; i--) {
+        var s = ships[i];
+        s.x += s.sp * dt;
+        if (s.x < -s.len - 120 || s.x > W + s.len + 120) { ships.splice(i, 1); continue; }
+        var bowAhead = (boat.x - s.x) * Math.sign(s.sp) - s.len / 2;
+        if (cast && Math.abs(boat.y - s.y) < 34 && bowAhead > -s.len && bowAhead < 90) horn = 0.6;
+        if (Math.abs(boat.x - s.x) < s.len / 2 + 5 && Math.abs(boat.y - s.y) < s.beam / 2 + 5) {
+          over = true;
+          msg = "a ship's bow across yours, and her horn — the crossing is called off; the big ships keep the fairway";
+          return;
+        }
+      }
+      // the real ferry runs every twenty minutes in the daytime (kanmon-kisen.co.jp, ferry-mj's record)
+      if (left <= 0 && !over) { over = true; msg = "the minute is gone mid-strait — the next boat goes in twenty minutes"; }
+    }
+    function draw(g) {
+      g.fillStyle = "#132536"; g.fillRect(0, 0, W, H);
+      // the stream: arrows running with the tide, heaviest mid-channel
+      var sp = dir * rate() * slow;
+      for (var i = 0; i < 26; i++) {
+        var yy = TOP + 14 + ((i * 53) % (BOT - TOP - 28));
+        var m = Math.max(0, 1 - Math.pow((yy - MIDY) / HALF, 2));
+        var xx = ((i * 97 + t * sp * (0.3 + 0.7 * m)) % (W + 60) + W + 60) % (W + 60) - 30;
+        g.strokeStyle = "rgba(170,205,222," + (0.10 + 0.22 * m).toFixed(2) + ")"; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(xx - dir * 16, yy); g.lineTo(xx + dir * 16, yy);
+        g.lineTo(xx + dir * 10, yy - 4); g.moveTo(xx + dir * 16, yy); g.lineTo(xx + dir * 10, yy + 4); g.stroke();
+      }
+      // the far shore (Honshu) and its pier, the near shore (Kyushu) and the Moji pier
+      g.fillStyle = "#26302b"; g.fillRect(0, 0, W, TOP);
+      g.fillStyle = "#5a6572"; g.fillRect(0, TOP - 4, W, 4);
+      g.fillStyle = "#8a8f86"; g.fillRect(PIER.x0, TOP - 4, PIER.x1 - PIER.x0, 12);
+      g.fillStyle = GLOW; g.fillRect(PIER.x0 + 4, TOP + 5, 6, 3); g.fillRect(PIER.x1 - 10, TOP + 5, 6, 3);
+      g.fillStyle = "#26302b"; g.fillRect(0, BOT, W, H - BOT);
+      g.fillStyle = "#5a6572"; g.fillRect(0, BOT, W, 4);
+      g.fillStyle = "#8a8f86"; g.fillRect(QUAY.x0, BOT - 6, QUAY.x1 - QUAY.x0, 10);
+      // Ganryujima, low and green
+      g.fillStyle = "#2f4a33"; g.beginPath(); g.arc(ISLE.x, ISLE.y, ISLE.r, 0, 7); g.fill();
+      g.strokeStyle = "rgba(221,239,246,0.25)"; g.lineWidth = 1; g.beginPath(); g.arc(ISLE.x, ISLE.y, ISLE.r + 3, 0, 7); g.stroke();
+      // the Kanmon Bridge seen from above: a pale deck shore to shore, two towers, the cables
+      g.strokeStyle = "#cfd6dc"; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(BRIDGE, 0); g.lineTo(BRIDGE, H); g.stroke();
+      g.strokeStyle = "rgba(207,214,220,0.45)"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(BRIDGE - 6, 0); g.lineTo(BRIDGE - 6, H); g.moveTo(BRIDGE + 6, 0); g.lineTo(BRIDGE + 6, H); g.stroke();
+      g.fillStyle = "#e8ecef"; g.fillRect(BRIDGE - 9, TOP + 6, 18, 8); g.fillRect(BRIDGE - 9, BOT - 14, 18, 8);
+      // the ships: dark hulls, containers, pale bridges aft, a bow wave
+      for (i = 0; i < ships.length; i++) {
+        var s = ships[i], d = Math.sign(s.sp), hx = s.len / 2;
+        g.fillStyle = "#2a3140";
+        g.beginPath(); g.moveTo(s.x - d * hx, s.y - s.beam / 2); g.lineTo(s.x + d * (hx - 16), s.y - s.beam / 2);
+        g.lineTo(s.x + d * hx, s.y); g.lineTo(s.x + d * (hx - 16), s.y + s.beam / 2);
+        g.lineTo(s.x - d * hx, s.y + s.beam / 2); g.closePath(); g.fill();
+        g.fillStyle = "#c9cfd6"; g.fillRect(s.x - d * (hx - 6) - (d > 0 ? 0 : 14), s.y - 7, 14, 14);
+        var cols = ["#8a5a3a", "#3f6d7a", "#7a7f86", "#a5492f"];
+        for (var c = 0; c < Math.floor((s.len - 60) / 22); c++) {
+          g.fillStyle = cols[(c + Math.floor(s.len)) % 4];
+          g.fillRect(s.x - d * (hx - 30 - c * 22) - 9, s.y - 8, 18, 16);
+        }
+        g.strokeStyle = "rgba(221,239,246,0.5)"; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(s.x + d * hx, s.y); g.lineTo(s.x + d * (hx - 24), s.y - s.beam);
+        g.moveTo(s.x + d * hx, s.y); g.lineTo(s.x + d * (hx - 24), s.y + s.beam); g.stroke();
+        if (horn > 0 && Math.abs(boat.y - s.y) < 34) {
+          g.strokeStyle = "rgba(255,217,160," + (horn * 0.8).toFixed(2) + ")";
+          g.beginPath(); g.arc(s.x + d * hx, s.y, 18 + (0.6 - horn) * 50, 0, 7); g.stroke();
+        }
+      }
+      // the wake, then the ferry: a white hull, bow toward her heading, faint while she recovers
+      for (i = 0; i < wake.length; i++) {
+        if (wake[i].a <= 0) continue;
+        g.fillStyle = "rgba(221,239,246," + (wake[i].a * 0.35).toFixed(2) + ")";
+        g.fillRect(wake[i].x - 1.5, wake[i].y - 1.5, 3, 3);
+      }
+      // where the helm is put: a ring on the water and a dotted line from the bow, so the arrows
+      // steer something you can see and the pointer's course is drawn before she answers it
+      if (!over) {
+        g.strokeStyle = "rgba(224,161,63,0.75)"; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(aimX, aimY, 7, 0, 7); g.stroke();
+        var cl = Math.hypot(aimX - boat.x, aimY - boat.y);
+        g.fillStyle = "rgba(224,161,63,0.45)";
+        for (var dd = 18; dd < cl - 10; dd += 14) {
+          g.fillRect(boat.x + (aimX - boat.x) * dd / cl - 1, boat.y + (aimY - boat.y) * dd / cl - 1, 2, 2);
+        }
+      }
+      g.save(); g.translate(boat.x, boat.y); g.rotate(boat.hd + Math.PI / 2);
+      g.globalAlpha = inv > 0 ? 0.5 : 1;
+      g.fillStyle = PAPER;
+      g.beginPath(); g.moveTo(0, -14); g.lineTo(7, -4); g.lineTo(7, 11); g.lineTo(-7, 11); g.lineTo(-7, -4); g.closePath(); g.fill();
+      g.fillStyle = BLUE; g.fillRect(-5, -2, 10, 7);
+      g.restore(); g.globalAlpha = 1;
+      // the counter: the tide signal's three readings, the clock, the scrapes, the engine
+      g.fillStyle = "rgba(20,29,48,0.86)"; g.fillRect(10, 8, W - 20, 40);
+      g.font = "16px Georgia, serif";
+      g.fillStyle = AMBER; g.fillText("tide " + (dir > 0 ? "E" : "W") + " " + knots() + " kn " + (rising() ? "\u2191" : "\u2193"), 24, 34);
+      g.fillStyle = PAPER; g.fillText("time " + Math.ceil(left) + " s", 236, 34);
+      g.fillStyle = VERMIL; g.fillText("scrapes " + scrapes + " / 3", 356, 34);
+      g.fillStyle = "rgba(238,244,247,0.7)"; g.fillText(engineWord(), 500, 34);
+      if (msg) { g.fillStyle = GLOW; g.fillText(msg, 20, H - 14); }
+    }
+    function engineWord() { return !cast ? "moored" : boat.v > 16 ? "full ahead" : boat.v > 4 ? "slow ahead" : "stopped"; }
+    return { step: step, draw: draw, over: function () { return over; },
+             score: function () { return won ? Math.ceil(left) : 0; }, msg: function () { return msg; } };
+  }
+
+  /* ---- the banana auction (Moji Port, X1c) ----------------------------------------------------
+     Grounded in the port's own street trade, バナナの叩き売り. Taiwan's bananas came in green
+     from Keelung through Moji and were ripened in cellars; the bunches that
+     ripened too far on the voyage were sold off on the spot with a patter, the price called high
+     and brought down, the whole bunch at once (Kitakyushu City, city.kitakyushu.lg.jp/moji/
+     file_0067.html, 2025-10-29; ja.wikipedia バナナの叩き売り). A toy: the board takes a slap on
+     every beat and the price drops a coin; press to buy. Wait too long and the bunch goes to
+     another buyer at its last call. Five bunches, one purse; the spotted ones, ripened in the
+     hold, go lowest — the reason the trade began. Your coin rides the pointer (or the arrows),
+     and a buy throws it onto the board. No person is drawn and the coins carry no currency:
+     the numbers are the toy's. */
+  var bananaRound = 0;
+  function banana(reduced) {
+    var r = rng(7310495 + (bananaRound++) * 104729), slow = reduced ? 1.5 : 1;
+    var KINDS = [{ col: "#a6c24e", tip: "#55782a", spots: 0, low: 4 },     // green, for the cellars
+                 { col: "#ecc93f", tip: "#7d6a26", spots: 0, low: 3 },     // ripe
+                 { col: "#dfae3c", tip: "#5a3c1c", spots: 7, low: 1 }];    // 籠熟: ripened in the hold
+    var bunches = [];
+    for (var i = 0; i < 5; i++) {
+      var k = KINDS[(i + (r() < 0.5 ? 1 : 0)) % 3];
+      bunches.push({ k: k, open: 9 + Math.floor(r() * 3), floor: k.low + Math.floor(r() * 3) });
+    }
+    var PURSE = 24, purse = PURSE, got = 0, idx = 0, price = bunches[0].open, beat = 0.95 * slow;
+    var clock = beat * 1.4, phase = "call", anim = 0, over = false, msg = "", shake = 0, fly = -1, t = 0;
+    var px = W / 2, py = H / 2 + 40, pay = null, bought = [];   // your coin, the thrown one, your pile
+    function summary() {
+      var paid = PURSE - purse;
+      if (got >= 5) return "all five bunches for " + paid + " coins — the board is bare and the patter stops";
+      if (got >= 3) return got + " bunches for " + paid + " coins — a fine afternoon on the quay";
+      if (got > 0) return got + " bunch" + (got === 1 ? "" : "es") + " for " + paid + " coins — the board went quicker than you";
+      return "the board sold every bunch to someone else — the trick is to wait, but not that long";
+    }
+    function next() {
+      idx++;
+      if (idx >= bunches.length) { over = true; msg = summary(); return; }
+      price = bunches[idx].open; phase = "call"; clock = beat * 1.4;
+    }
+    function step(dt, input) {
+      if (over) return;
+      t += dt; shake = Math.max(0, shake - dt * 4); if (fly >= 0) { fly += dt; if (fly > 0.5) fly = -1; }
+      if (input.x !== undefined) { px = clamp(input.x, 12, W - 12); py = clamp(input.y, 60, H - 12); }
+      if (pay) { pay.u += dt / 0.4; if (pay.u >= 1) pay = null; }
+      if (phase !== "call") { anim += dt; if (anim >= 1.1) { anim = 0; next(); } return; }
+      if (input.shoot) {
+        if (price <= purse) {
+          purse -= price; got++; phase = "mine"; anim = 0; bought.push(bunches[idx].k);
+          pay = { x: px, y: py, u: 0 };
+          msg = "sold at " + price + " — the bunch is yours";
+          return;
+        }
+        msg = "the purse is " + (price - purse) + " short — let the board bring it down";
+      }
+      clock -= dt;
+      if (clock <= 0) {
+        clock = beat;
+        if (price - 1 < bunches[idx].floor) {
+          phase = "gone"; anim = 0;
+          msg = "taken at " + price + " by another buyer — the next bunch comes up";
+          return;
+        }
+        price--; shake = 1; fly = 0;
+      }
+    }
+    function bunchAt(g, x, y, k, sc) {
+      g.lineCap = "round";
+      for (var j = 0; j < 6; j++) {
+        var o = (j - 2.5) * sc;
+        g.strokeStyle = k.col; g.lineWidth = 11 * sc;
+        g.beginPath(); g.moveTo(x + o * 5, y); g.quadraticCurveTo(x + o * 15, y + 26 * sc, x + o * 21 + 16 * sc, y + 44 * sc); g.stroke();
+        g.fillStyle = k.tip; g.beginPath(); g.arc(x + o * 21 + 16 * sc, y + 44 * sc, 3 * sc, 0, 7); g.fill();
+        for (var s = 0; s < k.spots; s += 3) {
+          g.fillStyle = "#5a3c1c"; g.beginPath();
+          g.arc(x + o * (9 + s) + 4 * sc, y + (14 + s * 4) * sc, 1.8 * sc, 0, 7); g.fill();
+        }
+      }
+      g.lineCap = "butt";
+      g.fillStyle = "#6b4b2c"; g.fillRect(x - 6 * sc, y - 10 * sc, 12 * sc, 12 * sc);      // the crown
+    }
+    function draw(g) {
+      g.fillStyle = "#1b140d"; g.fillRect(0, 0, W, H);
+      var lamp = g.createRadialGradient ? g.createRadialGradient(W / 2, 70, 10, W / 2, 70, 300) : null;
+      if (lamp) { lamp.addColorStop(0, "rgba(255,196,120,0.32)"); lamp.addColorStop(1, "rgba(255,196,120,0)");
+        g.fillStyle = lamp; g.fillRect(0, 0, W, H); }
+      // the board, shaken by the slap, with the slap's own lines where it lands
+      var sx = Math.sin(shake * 20) * 4 * shake;
+      g.fillStyle = "#9b8060"; g.fillRect(70 + sx, 238, W - 140, 22);
+      g.fillStyle = "#6e4f38"; g.fillRect(70 + sx, 260, W - 140, 70);
+      if (shake > 0.2) {
+        g.strokeStyle = "rgba(255,217,160," + (shake * 0.8).toFixed(2) + ")"; g.lineWidth = 2;
+        for (var i = 0; i < 6; i++) {
+          var a = -Math.PI * (0.15 + i * 0.14);
+          g.beginPath(); g.moveTo(120 + sx + Math.cos(a) * 14, 238 + Math.sin(a) * 14);
+          g.lineTo(120 + sx + Math.cos(a) * (30 + shake * 16), 238 + Math.sin(a) * (30 + shake * 16)); g.stroke();
+        }
+      }
+      // the bunch on the board, or going — down to your pile, or off right to another buyer
+      var b = bunches[Math.min(idx, bunches.length - 1)];
+      var bx = W / 2 + sx, by = 176, u = phase === "call" ? 0 : Math.min(1, anim / 1.1), sc = 1.2;
+      var slot = function (n) { return { x: W - 64 - (n % 5) * 42, y: H - 92 }; };
+      if (phase === "mine") { var to = slot(got - 1); bx += (to.x - bx) * u; by += (to.y - by) * u; sc = 1.2 - 0.75 * u; }
+      if (phase === "gone") { bx += u * 360; by -= u * 60; }
+      bunchAt(g, bx, by, b.k, sc);
+      // your pile: every bunch bought so far, small, by the near edge
+      for (i = 0; i < got - (phase === "mine" ? 1 : 0); i++) {
+        var sl = slot(i), kb = bought[i];
+        if (kb) bunchAt(g, sl.x, sl.y, kb, 0.45);
+      }
+      // the price: a stack of coins beside the board, one flying off with every slap
+      var cx = W - 150;
+      for (i = 0; i < (phase === "call" ? price : 0); i++) {
+        g.fillStyle = "#8a5f22"; g.beginPath(); g.ellipse(cx, 228 - i * 7, 20, 6, 0, 0, 7); g.fill();
+        g.fillStyle = AMBER; g.beginPath(); g.ellipse(cx, 226 - i * 7, 20, 6, 0, 0, 7); g.fill();
+      }
+      if (fly >= 0 && phase === "call") {
+        g.fillStyle = "rgba(224,161,63," + (1 - fly * 2).toFixed(2) + ")";
+        g.beginPath(); g.ellipse(cx + fly * 120, 226 - price * 7 - fly * 140, 20, 6, fly * 3, 0, 7); g.fill();
+      }
+      // the purse: what you have left, as coins along the near edge
+      for (i = 0; i < purse; i++) {
+        g.fillStyle = AMBER; g.beginPath(); g.ellipse(36 + (i % 12) * 22, H - 58 - Math.floor(i / 12) * 14, 9, 4, 0, 0, 7); g.fill();
+      }
+      g.fillStyle = "rgba(20,29,48,0.86)"; g.fillRect(10, 8, W - 20, 40);
+      g.font = "16px Georgia, serif";
+      g.fillStyle = PAPER; g.fillText("bunch " + Math.min(idx + 1, bunches.length) + " / " + bunches.length, 24, 34);
+      g.fillStyle = AMBER; g.fillText("price " + (phase === "call" ? price : "—"), 170, 34);
+      g.fillStyle = "rgba(238,244,247,0.8)"; g.fillText("purse " + purse, 300, 34);
+      g.fillStyle = GLOW; g.fillText("taken " + got, 420, 34);
+      // your coin on the pointer, and the one a buy throws onto the board
+      var coin = function (x, y, a) {
+        g.fillStyle = "rgba(138,95,34," + a + ")"; g.beginPath(); g.ellipse(x, y + 2, 13, 5, 0, 0, 7); g.fill();
+        g.fillStyle = "rgba(224,161,63," + a + ")"; g.beginPath(); g.ellipse(x, y, 13, 5, 0, 0, 7); g.fill();
+      };
+      if (pay) {
+        var e = pay.u * (2 - pay.u);
+        coin(pay.x + (W / 2 - pay.x) * e, pay.y + (244 - pay.y) * e - Math.sin(pay.u * Math.PI) * 50, (1 - pay.u * 0.6).toFixed(2));
+      }
+      if (!over && purse > 0) coin(px, py, phase === "call" && price <= purse ? "1" : "0.45");
+      if (msg) { g.fillStyle = GLOW; g.fillText(msg, 20, H - 14); }
+    }
+    return { step: step, draw: draw, over: function () { return over; },
+             score: function () { return got; }, msg: function () { return msg; } };
+  }
+
   var GAMES = { kingyo: { make: kingyo, name: "The goldfish basin",
               help: "Move the net with the pointer or the arrows; hold to dip. Deep and quick parts the paper. Four goldfish before the lantern time is up." },
                 rapids: { make: rapids, name: "The rapids bell",
@@ -690,7 +1035,11 @@
                 hoops: { make: hoops, fire: true, name: "Basketball",
               help: "Aim at the rim; press or Space shoots. Eight balls, four makes — and a throw released low is a line drive off the front of the rim." },
                 whack: { make: whack, fire: true, name: "Whack It To Win",
-              help: "Move the mallet with the pointer or the arrows; press or Space swings. Ten swings at the sweeping light: five hits wins, and the window narrows with every hit." } };
+              help: "Move the mallet with the pointer or the arrows; press or Space swings. Ten swings at the sweeping light: five hits wins, and the window narrows with every hit." },
+                helm: { make: helm, name: "The Kanmon helm",
+              help: "Point where you want the bow and hold (or Space) for the engine — she only answers the helm with way on, and the tide sets her down the strait. Come alongside the far pier slowly before the minute is up; a ship's bow ends the crossing, and so do three scrapes." },
+                banana: { make: banana, fire: true, name: "The banana auction",
+              help: "Every slap on the board takes a coin off the price; press or Space buys the bunch. Wait too long and another buyer takes it. Five bunches, twenty-four coins — the spotted ones, ripened in the hold, go lowest." } };
 
   /* ---- the panel: one dialog over the lane, opened by the stalls' own buttons ------- */
   var panel = document.querySelector("[data-walk-game]");
@@ -703,6 +1052,12 @@
   canvas.width = W; canvas.height = H;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cur = null, raf = 0, last = 0, back = null, playing = null, keys = {};
+  /* A held pointer is held until it lifts. The frame below resets `hold` to the keyboard's own
+     state after every step, so a pointerdown that only set `hold` once lasted a single frame:
+     the goldfish net dipped for 16 ms however long the finger stayed down, and the helm's
+     engine would have coughed once. `pdown` carries the pointer's half of the hold across
+     frames; fire games never read `hold`, so only the held games see it. */
+  var pdown = false;
 
   function status(text) { if (statusEl) statusEl.textContent = text; }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -713,7 +1068,7 @@
     var ix = cur.pointer || { x: W / 2, y: H / 2, hold: false, dx: 0, dy: 0, shoot: false };
     ix.x = clamp(ix.x + ((keys.left ? -7 : 0) + (keys.right ? 7 : 0)), 0, W);
     ix.y = clamp(ix.y + ((keys.up ? -7 : 0) + (keys.down ? 7 : 0)), 0, H);
-    ix.hold = ix.hold || !!keys.space;
+    ix.hold = ix.hold || !!keys.space || pdown;
     cur.step(dt, ix);
     cur.draw(gctx);
     ix.dx = 0; ix.dy = 0; ix.shoot = false; ix.hold = !!(keys.space);
@@ -732,7 +1087,7 @@
     return true;
   }
   function end() {
-    stop(); cur = null; panel.hidden = true; playing = null;
+    stop(); cur = null; panel.hidden = true; playing = null; pdown = false;
     if (back && back.focus) back.focus();
     back = null;
   }
@@ -763,10 +1118,11 @@
     if (!cur) return;
       if (playing && GAMES[playing] && GAMES[playing].fire) cur.pointer.shoot = true;
       else if (playing === "rapids") { if (cur.over && cur.over()) begin(playing); }
-      else cur.pointer.hold = true;
+      else { cur.pointer.hold = true; pdown = true; }
     if (cur.over && cur.over()) begin(playing); else canvas.setPointerCapture && canvas.setPointerCapture(event.pointerId);
   });
-  canvas.addEventListener("pointerup", function () { if (cur) { cur.pointer.hold = false; } });
+  canvas.addEventListener("pointerup", function () { pdown = false; if (cur) { cur.pointer.hold = false; } });
+  canvas.addEventListener("pointercancel", function () { pdown = false; if (cur) { cur.pointer.hold = false; } });
   panel.addEventListener("keydown", function (event) {
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); end(); return; }
     var k = event.key;

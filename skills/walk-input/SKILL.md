@@ -395,6 +395,29 @@ Four things in `js/site.js` that the next change to a press will trip over (all 
   with `collidesAt`. The car carries x, **depth** and height — the incline is a `LOOK_KINDS` thing
   and answers from eighty metres.
 
+## 6d. A toy's hold lasts as long as the finger
+
+`js/games.js` runs every stall toy through one panel and one loop. Its `frame` step resets
+`ix.hold` to the keyboard (`!!keys.space`) after every step, so a `pointerdown` that set the hold
+once lasted a single frame: the goldfish net dipped for 16 ms however long the finger stayed down.
+Kingyo (hold to dip the net) could not be played by mouse or finger at all, and every keyboard gate
+passed, because the keyboard's half *is* re-read each frame. The fix is the panel's own `pdown`: set
+on `pointerdown`, cleared on `pointerup`, `pointercancel` and when the panel closes, and read before
+each step as `ix.hold = ix.hold || !!keys.space || pdown`.
+
+- **The instrument:** `verify-games` §2 dispatches a pointer hold of 800 ms on the kingyo canvas
+  and reads the dip off the paper's own radius. With `|| pdown` removed the dip reads **0.00**; with
+  it, **0.79** (a catch needs 0.34), and the gate goes 42/42 → 41/42 without it. That is how the
+  check is known to measure the defect.
+- **Routing, per toy (the `pointerdown` handler):** a `fire` toy takes the press as a shot;
+  `rapids` steers by where the pointer is, and a press only restarts a finished round; every other
+  toy takes the hold. A new toy picks one of the three on purpose, and its panel test presses it with
+  the pointer, not only with a key.
+- **A toy must visibly answer a pointer *move*.** `verify-experience`'s desktop game check moves the
+  mouse over the canvas and hashes it about 0.5 s apart (touch: taps). A toy whose only pointer
+  answer is a press (the banana board before X1c drew its coin cursor) fails there, and a visitor
+  with a mouse sees a dead panel until they click.
+
 ## 7. Order of work for a change like this
 
 1. Write or extend the probe **first** (`_popup-audit`, `_turnprobe`, `_census` for what is pressable

@@ -20,16 +20,16 @@
     {
       "page": "rooms-fukuoka.html",
       "stop": "0",
-      "frameMs": 37.35079802696178,
-      "renderMs": 15.443528637086777,
-      "quads": 1391,
-      "calls": 84,
-      "tris": 4318,
+      "frameMs": 43.23702045306063,
+      "renderMs": 12.01812094570829,
+      "quads": 1487,
+      "calls": 88,
+      "tris": 4546,
       "stagedTriangles": 0,
       "waterTriangles": 0,
       "batches": 0,
       "laneMeshes": 15,
-      "renderScale": 1
+      "renderScale": 0.84
     },
     {
       "page": "rooms-goat.html",

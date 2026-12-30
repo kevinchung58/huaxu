@@ -435,8 +435,11 @@ async function rideTarget(t) {
     up, down, replay, lowerReacquired: lowerReach.id, walked: route.walked };
 }
 
+/* `ONLY=a,b` takes a comma list, the same as the demos gate: a scoped run of several targets is one
+   browser launch, not one per target. */
 const ONLY = process.env.ONLY || "";
-const selected = (list) => ONLY ? list.filter((t) => t.id === ONLY) : list;
+const ONLY_IDS = ONLY ? ONLY.split(",").map((s) => s.trim()).filter(Boolean) : [];
+const selected = (list) => ONLY ? list.filter((t) => ONLY_IDS.includes(t.id)) : list;
 async function bridgeDemo() {
   const t = DEMO_TARGETS.find((row) => row.id === "drawbridge-mj");
   const p = await getPage(t.page);
@@ -479,14 +482,14 @@ for (const t of selected(GAME_TARGETS)) {
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL game", t.id, e.message); }
 }
 const rideEntries = ONLY
-  ? RIDE_TARGETS.filter((t) => t.id === ONLY || (t.direction === "up"
-      && RIDE_TARGETS.some((r) => r.id === ONLY && r.direction === "down")))
+  ? RIDE_TARGETS.filter((t) => ONLY_IDS.includes(t.id) || (t.direction === "up"
+      && RIDE_TARGETS.some((r) => ONLY_IDS.includes(r.id) && r.direction === "down")))
   : RIDE_TARGETS.filter((t) => t.direction === "up" || t.flat || t.loop);
 for (const t of rideEntries) {
   try { const r = await rideTarget(t); results.push(r); console.log("PASS ride", t.id, JSON.stringify(r)); }
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL ride", t.id, e.message); }
 }
-if (!ONLY || ONLY === "drawbridge-mj") {
+if (!ONLY || ONLY_IDS.includes("drawbridge-mj")) {
   try { const r = await bridgeDemo(); results.push(r); console.log("PASS linked port scene", JSON.stringify(r)); }
   catch (e) { failures.push({ id: "drawbridge-mj + ship-mj", error: e.message }); console.log("FAIL linked port scene", e.message); }
 }

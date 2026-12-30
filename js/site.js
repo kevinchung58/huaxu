@@ -1521,6 +1521,9 @@
   const meta = objs.map((el) => ({
     el, kind: el.dataset.kind || el.dataset.obj, leaf: el.dataset.leaf || null, top: el.dataset.top || null,
     awn: el.dataset.awn || null, noren: el.dataset.noren || null, fascia: el.dataset.fascia || null,
+    // X1c: what a stall's counter carries when the record says (`goods`). Absent, the stall keeps
+    // the market's palette rule below; Moji's banana board says "banana".
+    goods: el.dataset.goods || null,
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
@@ -1841,7 +1844,10 @@
                   // Granite for the guardian pair, a dark street tabby, bronze for the station's
                   // dog, crow-black for the park's bird; each branch below paints its own shade
                   // variety over these, because a one-tone animal reads as a card.
-                  komainu: "#9a958a", cat: "#4a4238", dog: "#6f6046", crow: "#1e2027" };
+                  komainu: "#9a958a", cat: "#4a4238", dog: "#6f6046", crow: "#1e2027",
+                  // X1a: the strait museum's helm stand -- a dark steel console; the wheel's wood
+                  // and brass are the branch's own colours.
+                  helm: "#3c4656" };
   /* Props are named `kind`, `kind-2`, `kind-left`, `kind-s1`… and the shape/tint tables were keyed
      by the *whole* id — so `front-a` was a flat plane while `front` was a painted recess, and whole
      families of props (banners, crates, snow banks, stall curtains) lost their bodies to a fallback.
@@ -1895,6 +1901,9 @@
                   // exists.  The boards keep the same render, now it is at least stated; the stall
                   // finally draws as the stall its record describes.
                   board: "plane", foodstall: "stall",
+                  // X1a: the ship-handling stand by Moji's ferry berth (a wheel, a binnacle, a dark
+                  // screen); its press opens the Kanmon helm toy.
+                  helm: "helm",
                   // Round 56: the street's own furniture, each given the painter its silhouette
                   // needs. `vending`, `bench`, `rack` and `bin` had been resolving to "box" since
                   // the shapes table was written -- the sizes were the object table's and the
@@ -2430,6 +2439,9 @@
   const CAROUSEL_ROUND = 10;
   const DEMOS = {
     ripple: { hold: 4.5, say: "A stone skipped across the model's basin: the rings widen and are gone." },
+    /* X1b: the strait's tide turn (the pool branch's `tide` block, gone by 7.0 s). */
+    tide: { hold: 7.5, say: "The strait's stream runs east toward the bridge, slackens to nothing, "
+      + "turns and runs west — the Kanmon tide's six-hour turn, played in seven seconds." },
     midway: { hold: 7.0, say: "The midway stall opens: the canvas lifts, the lamp over the counter comes up, and the steam goes off the griddle — the booth's own hour, played once." },
     /* WS-2: the fun row's two turns are rides now, so their pressed sentence is the boarding line
        and `hold` is the ride's own window plus half a second — the rule below, measured from the
@@ -5084,6 +5096,91 @@
           S([P(u - 6, yb + 4, v), P(u - 13, yb + 3 + (fly ? 5 : 0), v),
              P(u - 13, yb + 5 + (fly ? 5 : 0), v), P(u - 6, yb + 6, v)], colD, lit * 0.78);
         });
+      } else if (shape === "helm") {
+        /* X1a: the helm stand by Moji's ferry berth -- the Kanmon Strait Museum's own exhibit made
+           a prop. The museum's strait zone keeps a ship-handling simulator where a visitor takes a
+           wheel and a speed lever and crosses the strait against its stream on a screen
+           (kitakyushulife.jp, 2025-03-06); this is the stand such a thing stands at, and its press
+           opens the toy (js/games.js `helm`). A binnacle column on a low base, a spoked wheel on
+           the side the visitor walks up to, a console with the speed lever, and a screen behind
+           it that is dark and wordless -- a faint chart of two shores and a channel, never a
+           word or a number, because what a real screen says is not ours to write. Static: the
+           stand has no motion of its own, so a still frame stays still. */
+        const along = Math.abs(m.ry) > 45;
+        const dir = along ? (m.x < 0 ? 1 : -1) : -1;
+        const P = (u, v, y) => (along ? [m.x + dir * v, m.y + y, m.z + u] : [m.x + u, m.y + y, m.z + dir * v]);
+        const part = (u0, u1, v0, v1, y0, y1, col, k = 0) => {
+          // a local box: its faces, culled against the eye, in the stand's own frame
+          const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+          const c = P(cu, cv, 0);
+          // facesOf reads w/d as world x/z extents at ry 0; the stand's own turn is already in P
+          facesOf({ ...m, x: c[0], z: c[2], y: m.y + y0, h: y1 - y0,
+                    w: along ? v1 - v0 : u1 - u0, d: along ? u1 - u0 : v1 - v0, ry: 0 })
+            .forEach((f) => {
+              const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                           + f.n[2] * (C.z - f.p[0][2]);
+              if (toward <= 0) return;
+              const q = add(C, f.p, ZERO8, "flat", mix(col, f.k + k + (lit - 0.7) * 0.2));
+              if (q) { q.lit = lit; drawn.push(q); }
+            });
+        };
+        const Q = (pts, col, l, self) => {
+          const q = add(C, pts, ZERO8, "flat", col);
+          if (!q) return;
+          q.lit = l;
+          if (self) { q.nolite = true; q.day = false; }
+          drawn.push(q);
+        };
+        const hw = m.w / 2, hd = m.d / 2;
+        const deskY = Math.min(112, m.h * 0.75);
+        // the base, the binnacle column, the console desk, the screen's housing
+        part(-hw * 0.9, hw * 0.9, -hd * 0.9, hd * 0.9, 0, 8, mix(base, -0.12));
+        part(-15, 15, -12, 15, 8, deskY - 14, base, 0.04);
+        part(-hw, hw, -hd * 0.72, hd * 0.2, deskY - 14, deskY, mix(base, 0.06));
+        const scV = -hd * 0.62;                                  // the screen's front plane
+        part(-hw * 0.94, hw * 0.94, scV - 6, scV, deskY, m.h, mix(base, -0.18));
+        // the glass: dark, lit from inside, a chart with no words on it
+        const g0 = deskY + 5, g1 = m.h - 5, gu = hw * 0.84, gv = scV + 0.8;
+        Q([P(-gu, gv, g0), P(gu, gv, g0), P(gu, gv, g1), P(-gu, gv, g1)], "#0d1a2a", 0.6, true);
+        const midY = (g0 + g1) / 2, span = g1 - g0;
+        [[-0.34, 0.06], [0.30, -0.05]].forEach(([off, tilt]) => {         // the two shores
+          const y = midY + off * span;
+          Q([P(-gu + 3, gv + 0.3, y - tilt * span), P(gu - 3, gv + 0.3, y + tilt * span),
+             P(gu - 3, gv + 0.3, y + tilt * span + 1.6), P(-gu + 3, gv + 0.3, y - tilt * span + 1.6)],
+            "rgba(150,190,210,0.6)", 0.95, true);
+        });
+        Q([P(-3, gv + 0.4, midY - span * 0.26), P(3, gv + 0.4, midY - span * 0.26),
+           P(3, gv + 0.4, midY - span * 0.26 + 5), P(-3, gv + 0.4, midY - span * 0.26 + 5)],
+          "#eef4f7", 1.2, true);                                    // the ferry, at her quay
+        // the speed lever on the desk's right: a quadrant, a handle, a red knob
+        const lu = hw * 0.62;
+        part(lu - 5, lu + 5, -6, 4, deskY, deskY + 5, mix(base, -0.25));
+        Q([P(lu - 1.2, 0, deskY + 5), P(lu + 1.2, 0, deskY + 5), P(lu + 1.2, 3, deskY + 20),
+           P(lu - 1.2, 3, deskY + 20)], "#b9c0c6", lit * 1.05);
+        Q([P(lu - 3, 3.2, deskY + 18), P(lu + 3, 3.2, deskY + 18), P(lu + 3, 3.2, deskY + 24),
+           P(lu - 3, 3.2, deskY + 24)], "#b8443a", lit * 1.1);
+        // the wheel, on the column's open face: rim, spokes running out to handles, a brass hub
+        const vW = 18, hubY = Math.min(100, deskY - 12), R = 30, RH = 38;
+        const at = (r, ang, v = vW) => P(Math.cos(ang) * r, v, hubY + Math.sin(ang) * r);
+        for (let i = 0; i < 16; i++) {
+          const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2;
+          Q([at(R + 1.5, a0), at(R + 1.5, a1), at(R - 2.5, a1), at(R - 2.5, a0)], "#8a5a3a", lit * 1.0);
+        }
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const ox = -Math.sin(ang), oy = Math.cos(ang);
+          const S = (r, w) => [P(Math.cos(ang) * r + ox * w, vW - 0.3, hubY + Math.sin(ang) * r + oy * w),
+                               P(Math.cos(ang) * r - ox * w, vW - 0.3, hubY + Math.sin(ang) * r - oy * w)];
+          const [s0a, s0b] = S(4, 1.2), [s1a, s1b] = S(R - 2, 1.2);
+          Q([s0a, s1a, s1b, s0b], "#7a4e30", lit * 0.95);
+          const [h0a, h0b] = S(R + 1, 1.9), [h1a, h1b] = S(RH, 1.6);
+          Q([h0a, h1a, h1b, h0b], "#6b4429", lit * 0.98);
+        }
+        const hub = [];
+        for (let i = 0; i < 8; i++) hub.push(at(5.5, (i + 0.5) * Math.PI / 4, vW + 0.5));
+        Q(hub, "#c9a24a", lit * 1.15);
+        // the wheel's shaft into the column, so the wheel is mounted, not floating
+        part(-2.5, 2.5, 15, vW, hubY - 2.5, hubY + 2.5, "#8a8f86");
       } else if (shape === "gate") {
         /* Kaminarimon from inside the precinct (round 32): the gate the lane is entered through and
            left by, 11.7 m tall and 11.4 m wide (Sensō-ji; Wikipedia). Its passage carries the great
@@ -6626,7 +6723,55 @@
         // baseline sample two to three seconds in, and a pool whose rings had already died reads
         // as a frame that never changed. Everything is gone by 3.9 s — well before the gate's
         // settle sample at 4.1 s asks the pool to be back at rest.
-        {
+        /* X1b: the strait's own answer is its tide (`demo: "tide"`). The Kanmon's stream runs east
+           or west at up to 9.4 knots and turns about every six hours, with only minutes of slack
+           between (Japan Tourism Agency, mlit.go.jp/tagengo-db/en/R5-00689.html; maritime-forum.jp,
+           "Overview of the Kanmon Kaikyo"). A press plays one turn on the table: pale streaks run
+           east (+x, toward the bridge's side of the hall) on a swell of speed, slow to nothing at
+           slack, turn and run west, and are gone by 7.0 s -- the row holds 7.5. Positions are the
+           integral of the speed, so the streaks decelerate rather than jump; everything reads the
+           press's clock alone, so the turn plays under prefers-reduced-motion too, and with no
+           press this block draws nothing. */
+        if (m.el && m.el.dataset.demo === "tide") {
+          const dAt = m.el.__demoAt;
+          const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+          if (dt >= 0 && dt < 7.0) {
+            const V = 120;                                        // cm/s at the swell's peak
+            // the swell's speed is a half sine over [t0, t1]; `bell` is its integral, the distance
+            const bell = (t, t0, t1) => (t <= t0 ? 0 : t >= t1 ? (t1 - t0) / Math.PI * 2
+              : (t1 - t0) / Math.PI * (1 - Math.cos(Math.PI * (t - t0) / (t1 - t0))));
+            const speed = (t, t0, t1) => (t <= t0 || t >= t1 ? 0 : Math.sin(Math.PI * (t - t0) / (t1 - t0)));
+            const shift = V * (bell(dt, 0.2, 2.8) - bell(dt, 3.4, 6.4));
+            const flow = speed(dt, 0.2, 2.8) - speed(dt, 3.4, 6.4);       // +1 east … -1 west
+            const fade = Math.min(1, dt / 0.3, (7.0 - dt) / 0.6);
+            const alpha = (0.12 + 0.5 * Math.abs(flow)) * fade;
+            const sgn = flow >= 0 ? 1 : -1;
+            const span = m.w - 40, x0 = m.x - span / 2;
+            for (let i = 0; i < 14; i++) {
+              const lane = ((i * 5) % 14 + 0.5) / 14;                // across the channel
+              const zc = m.z - m.d * 0.42 + lane * m.d * 0.84;
+              // mid-channel runs hardest, the edges by the quays least
+              const k = 0.55 + 0.45 * Math.sin(Math.PI * lane);
+              const len = 26 + 30 * Math.abs(flow) * k;
+              const u = (((i * 131.7 + shift * k) % span) + span) % span;
+              const xh = x0 + u, xt = xh - sgn * len;
+              const lo = Math.max(x0, Math.min(xh, xt)), hi = Math.min(x0 + span, Math.max(xh, xt));
+              if (hi - lo < 2) continue;
+              const q = add(C, [[lo, m.y + 2.2, zc - 1.3], [hi, m.y + 2.2, zc - 1.3],
+                                [hi, m.y + 2.2, zc + 1.3], [lo, m.y + 2.2, zc + 1.3]],
+                            ZERO8, "flat", `rgba(214,236,246,${(alpha * k).toFixed(3)})`);
+              if (q) { q.lit = 1.2; q.nolite = true; drawn.push(q); }
+              // the head of each streak is brighter: the eye reads which way the water goes
+              const hx0 = Math.max(x0, Math.min(xh, xh - sgn * 7)), hx1 = Math.min(x0 + span, Math.max(xh, xh - sgn * 7));
+              if (hx1 - hx0 >= 1) {
+                const hq = add(C, [[hx0, m.y + 2.4, zc - 2.0], [hx1, m.y + 2.4, zc - 2.0],
+                                   [hx1, m.y + 2.4, zc + 2.0], [hx0, m.y + 2.4, zc + 2.0]],
+                               ZERO8, "flat", `rgba(238,246,250,${Math.min(0.85, alpha * 1.5).toFixed(3)})`);
+                if (hq) { hq.lit = 1.3; hq.nolite = true; drawn.push(hq); }
+              }
+            }
+          }
+        } else {
           const dAt = m.el && m.el.__demoAt;
           if (dAt) {
             const dt = (performance.now() - dAt) / 1000;
@@ -7990,15 +8135,52 @@
           [["#7fb6c4", -0.44], ["#a8cdd4", -0.06], ["#dce9e8", 0.3]],     // fishmonger
           [["#e0c47a", -0.44], ["#cba85c", -0.06], ["#b8924a", 0.3]],     // cheesemonger
         ];
-        PALETTES[Math.abs(Math.round(m.z)) % PALETTES.length].forEach(([col, cx]) => {
-          const gx = cx * hw;
-          const goodsY = m.h * 0.28;
-          const q = add(C, [P(gx - 8, m.d * 0.16, goodsY), P(gx + 8, m.d * 0.16, goodsY),
-                            P(gx + 6, m.d * 0.16, goodsY + 7), P(gx, m.d * 0.16, goodsY + 10),
-                            P(gx - 6, m.d * 0.16, goodsY + 7)],
-                        new Array(10).fill(0), "flat", col);
-          if (q) { q.lit = lit * 1.15; drawn.push(q); }
-        });
+        if (m.goods === "banana") {
+          /* X1c: Moji's banana board (`goods: "banana"`). The trade the port keeps a monument to
+             sold Taiwan's bunches whole -- green ones for the ripening cellars, ripe ones, and the
+             ones that ripened too far in the hold and went cheapest, spotted -- so the counter
+             carries one bunch of each, fingers fanned up from the crown, laid on the board the
+             seller slaps. No price card and no person: the board is the whole of it. */
+          [[-0.5, "#a6c24e", "#55782a", 0], [-0.08, "#ecc93f", "#7d6a26", 0],
+           [0.34, "#dfae3c", "#5a3c1c", 2]].forEach(([cx, col, tip, spots], b) => {
+            const gx = cx * hw, gy = m.h * 0.27, gv = m.d * 0.16 + b * 0.3;
+            for (let j = 0; j < 5; j++) {
+              const bx = gx + (j - 2) * 3.4, ox = (j - 2) * 4.6, L = 17 - Math.abs(j - 2) * 1.6;
+              const v = gv + j * 0.12;
+              const q = add(C, [P(bx - 1.7, v, gy + 2), P(bx + 1.7, v, gy + 2),
+                                P(bx + 1.7 + ox * 0.6 + 1.6, v, gy + 2 + L * 0.55),
+                                P(bx + ox + 1.5, v, gy + 2 + L), P(bx + ox - 1.5, v, gy + 2 + L),
+                                P(bx - 1.7 + ox * 0.6 - 0.8, v, gy + 2 + L * 0.55)],
+                            new Array(12).fill(0), "flat", mix(col, (j % 2 ? -0.06 : 0.04)));
+              if (q) { q.lit = lit * 1.15; drawn.push(q); }
+              const t = add(C, [P(bx + ox - 1.5, v + 0.05, gy + L - 0.4), P(bx + ox + 1.5, v + 0.05, gy + L - 0.4),
+                                P(bx + ox + 1.5, v + 0.05, gy + 2 + L), P(bx + ox - 1.5, v + 0.05, gy + 2 + L)],
+                            ZERO8, "flat", tip);
+              if (t) { t.lit = lit; drawn.push(t); }
+              for (let k = 0; k < spots; k++) {
+                const sy = gy + 2 + L * (0.3 + k * 0.3), su = bx + ox * (0.3 + k * 0.3);
+                const sp = add(C, [P(su - 0.9, v + 0.06, sy), P(su + 0.9, v + 0.06, sy),
+                                   P(su + 0.9, v + 0.06, sy + 1.6), P(su - 0.9, v + 0.06, sy + 1.6)],
+                               ZERO8, "flat", "#4a2f16");
+                if (sp) { sp.lit = lit; drawn.push(sp); }
+              }
+            }
+            const crown = add(C, [P(gx - 4, gv + 0.7, gy), P(gx + 4, gv + 0.7, gy),
+                                  P(gx + 3, gv + 0.7, gy + 4), P(gx - 3, gv + 0.7, gy + 4)],
+                              ZERO8, "flat", "#6b4b2c");
+            if (crown) { crown.lit = lit; drawn.push(crown); }
+          });
+        } else {
+          PALETTES[Math.abs(Math.round(m.z)) % PALETTES.length].forEach(([col, cx]) => {
+            const gx = cx * hw;
+            const goodsY = m.h * 0.28;
+            const q = add(C, [P(gx - 8, m.d * 0.16, goodsY), P(gx + 8, m.d * 0.16, goodsY),
+                              P(gx + 6, m.d * 0.16, goodsY + 7), P(gx, m.d * 0.16, goodsY + 10),
+                              P(gx - 6, m.d * 0.16, goodsY + 7)],
+                          new Array(10).fill(0), "flat", col);
+            if (q) { q.lit = lit * 1.15; drawn.push(q); }
+          });
+        }
         const fl = (0.75 + openK * 0.25 + (ease ? 0.1 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(2);
         const lampq = add(C, [P(-7, m.d * 0.42, m.h * 0.58), P(7, m.d * 0.42, m.h * 0.58),
                               P(7, m.d * 0.42, m.h * 0.66), P(-7, m.d * 0.42, m.h * 0.66)],

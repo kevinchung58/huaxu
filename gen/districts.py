@@ -832,11 +832,19 @@ DISTRICTS = [
              "hint": "The boat basin the Blue Wing crosses, about 60 m wide, opening north-west onto "
                      "the strait. Nothing is claimed about the tide. Press the water and a toy stone "
                      "skips a ring across the model — the strait's water is the same invitation."},
+            # X1b: the strait answers with its own tide, not a skipped stone. Its stream runs east
+            # or west at up to 9.4 knots and turns about every six hours with minutes of slack;
+            # 650 m across at its narrowest (Hayatomo, under the bridge) and up to 1,000 ships a day
+            # (Japan Tourism Agency, mlit.go.jp/tagengo-db/en/R5-00689.html). The table's +x is the
+            # bridge's side (north-east), so "east" streaks run right. Its tidal signal stations
+            # post a letter, a speed and an arrow (maritime-forum.jp) -- lettering, so never drawn.
             {"id": "pool-strait", "kind": "pool", "x": 0, "z": round(2560 / Z_SCALE, 2), "y": 80, "ry": 0,
-             "w": 720, "h": 2, "d": 90, "demo": "ripple",
+             "w": 720, "h": 2, "d": 90, "demo": "tide",
              "title": "The Kanmon Strait",
-             "hint": "A little over 700 m wide at its narrowest and carrying some 500 ships a day; "
-                     "here it starts at the table's edge and runs on past the far wall."},
+             "hint": "650 m across at its narrowest, under the bridge, with up to a thousand ships a "
+                     "day. Its stream runs east or west at up to 9.4 knots and turns about every six "
+                     "hours; press it and the table plays one turn -- east, slack, west. Here it "
+                     "starts at the table's edge and runs on past the far wall."},
             {"id": "drawbridge-mj", "kind": "drawbridge", "x": 120, "z": round(2498 / Z_SCALE, 2), "y": 80,
              "ry": 0, "w": 157, "h": 6, "d": 7, "leaves": 0.47, "demo": "open",
              "glow": [{"r": 90, "k": 0.3, "dy": 14}],
@@ -905,6 +913,24 @@ DISTRICTS = [
              "hint": "A small booth at the berth's edge: a window, a counter, nothing written "
                      "on it. The ferry's times are spoken by the boat itself. Press it and the "
                      "window slides up on its counter, warm inside, then slides shut."},
+            # X1a (TODO §3 X1; the owner: 「門司港的整個部分包含還有體驗開船」): the helm stand.
+            # The Kanmon Strait Museum on Moji's waterfront (門司区西海岸1-3-3) keeps a ship-handling
+            # simulator in its 2F strait zone -- a visitor takes the wheel and the speed and crosses
+            # the strait on a screen against its stream (kitakyushulife.jp/news/kanmon-museum.html,
+            # 2025-03-06; fashion-press.net/maps/28636). This is that exhibit as a toy, beside the
+            # ferry whose crossing it plays: js/games.js `helm` carries the strait's facts -- the
+            # stream turns about every six hours and runs to 9.4 knots, and the ferries dodge up to
+            # a thousand ships a day (Japan Tourism Agency, mlit.go.jp/tagengo-db/en/R5-00689.html).
+            # In the open floor north of stop 10, east of the berth: 173 cm from that stop at a 22
+            # degree heading, behind its own -160 view, and 54 degrees off the booth walk's -32, so
+            # the walk to the ticket window passes it by (its line keeps ~100 cm west of the stand).
+            {"id": "helm-mj", "kind": "helm", "x": 470, "z": round(2860 / Z_SCALE, 2), "y": 0, "ry": 0,
+             "w": 90, "h": 150, "d": 70, "game": "helm",
+             "title": "The helm stand",
+             "hint": "A toy, not a survey: the Kanmon Strait Museum on Moji's waterfront keeps a "
+                     "ship-handling simulator -- a wheel, a speed lever and the strait on a screen. "
+                     "Press to take the helm: from the Moji quay to the Karato pier against the "
+                     "stream, giving the fairway's big ships their room, and alongside slowly."},
             # Round 51: the bridge gets a door of its own to show its opening — the walk ends at a
             # service door on the quay and pressing it plays the whole lift, leaves up and down on
             # the timetable's own 20-minute crossing, narrated (site.js's demo protocol; the model
@@ -947,6 +973,30 @@ DISTRICTS = [
                      "in Japan named an Important Cultural Property; restored 2012 to 2019, when the front "
                      "canopy it never had was taken off. At 1:25, about 60 m long; the parts' sizes are "
                      "read from photographs and approximate. Press the model and its windows light floor by floor, the way dusk takes this hall, then settle back."},
+            # X1c (TODO §3 X1): the banana board beside the station -- the port's own street trade
+            # as a toy. Taiwan's bananas came in green from Keelung through Moji in quantity from
+            # 1908, and were ripened in the town's cellars; bunches that ripened
+            # too far on the voyage were sold off on the spot with a patter, the price called high
+            # and slapped down, the whole bunch at once (Kitakyushu City, city.kitakyushu.lg.jp/
+            # moji/file_0067.html, 2025-10-29; ja.wikipedia バナナの叩き売り). The monument to it
+            # stands by JR Mojiko Station, and Moji claims the patter began here -- a claim the
+            # hint keeps as the port's, because older accounts place it in Shimonoseki first
+            # (daidogei.at.webry.info/200605/article_2.html).
+            # Life-size, like the strait museum's own Taisho street: the station's model is the
+            # exhibit, the board is the thing you do. South-west of the station's stand, clear of
+            # the A-board and outside stop 1's own heading at the station (the look window there
+            # ends 17 degrees short of it); `reach: 340` so it answers at a stall's distance, not
+            # across the hall. `goods` is what its counter carries (site.js's stall painter).
+            {"id": "foodstall-mj", "kind": "foodstall", "x": -340, "z": round(520 / Z_SCALE, 2), "y": 0, "ry": 90,
+             "w": 170, "h": 210, "d": 80, "leaf": "#6a5138", "game": "banana", "goods": "banana",
+             "reach": 340,
+             "title": "The banana board",
+             "hint": "A toy, not a survey: from 1908 Taiwan's bananas came into Moji green and were "
+                     "ripened in cellars, and the bunches that ripened too far on the voyage were sold "
+                     "off on the spot -- the price called high and slapped down until someone bought. "
+                     "Moji keeps a monument to the patter by its station, and the claim that it began "
+                     "here. Press to play the auction: five bunches, one purse, and buy before "
+                     "another buyer does."},
             {"id": "plinth-customhouse", "kind": "plinth", "x": 339, "z": round(1180 / Z_SCALE, 2), "y": 0,
              "ry": 0, "w": 178, "h": 100, "d": 172, "top": "#8d8a82",
              "glow": [{"r": 140, "k": 0.36, "dy": 116, "tint": "rgba(255,214,170,0.34)"}],
@@ -1122,6 +1172,11 @@ DISTRICTS = [
             # the hall's own data -- a bench glowing for no reason would be a source nobody chose.
             {"x": -400, "y": 560, "z": round(1150 / Z_SCALE, 2), "r": 210, "k": 0.26, "bulb": False,
              "tint": "rgba(232,224,206,0.16)", "of": "bench-moji-w"},
+            # X1: the banana board and the helm stand each keep a downlight, like every exhibit here
+            {"x": -340, "y": 560, "z": round(520 / Z_SCALE, 2), "r": 200, "k": 0.3, "bulb": False,
+             "tint": "rgba(255,226,186,0.18)", "of": "foodstall-mj"},
+            {"x": 470, "y": 560, "z": round(2860 / Z_SCALE, 2), "r": 180, "k": 0.3, "bulb": False,
+             "tint": "rgba(232,224,206,0.16)", "of": "helm-mj"},
             {"x": 400, "y": 560, "z": round(1600 / Z_SCALE, 2), "r": 210, "k": 0.26, "bulb": False,
              "tint": "rgba(232,224,206,0.16)", "of": "bench-moji-e"}],
         "beams": [90, 240, 340],
@@ -1322,6 +1377,12 @@ DISTRICTS = [
                   "crossing the sources give at model speed. The hall's furniture -- the benches, "
                   "the crates, the ladder, the cones, the planters -- is drawn dressing at the sizes "
                   "the object table commits, not a survey of what this or any hall actually owns. "
+                  "Two things here are toys, and say so: the helm stand by the berth plays the Kanmon "
+                  "Strait Museum's ship-handling exhibit with a drawn strait, drawn ships and the toy's "
+                  "own clock, and the banana board beside the station plays the port's banana "
+                  "auction with coins that are no currency -- Moji's claim to be where that patter "
+                  "began is the port's own, not this page's. The strait's pressed tide plays its "
+                  "six-hour turn in seven seconds. "
                   "Nothing here says the owner was in any of these places.",
     },
     {

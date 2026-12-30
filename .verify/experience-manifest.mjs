@@ -31,7 +31,8 @@ export const DEMO_TARGETS = [
   { page: "rooms-goat.html", id: "plunge-w", stop: 1, yaw: -9, pitch: 32, ambient: true },
   { page: "rooms-goat.html", id: "channel-w", stop: 1, yaw: -90, pitch: 32, ambient: true },
   { page: "rooms-goat.html", id: "luna-island", stop: 1, yaw: 180, ambient: true },
-  // Moji's basin, the channel at the table edge, and the model drawbridge.
+  // Moji's basin, the channel at the table edge, and the model drawbridge. The strait's press is
+  // its tide (`demo: "tide"`, X1b): streaks run east, slacken, turn and run west, gone by 7.0 s.
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
   { page: "rooms-fukuoka.html", id: "pool-strait", stop: 11, yaw: -150, ambient: true },
   { page: "rooms-fukuoka.html", id: "drawbridge-mj", stop: 8, yaw: -80, walkTo: true, ambient: true },
@@ -164,6 +165,13 @@ export const GAME_TARGETS = [
   { page: "rooms-niagara.html", id: "sweets-kiosk", stop: 8, yaw: -155, walk: true, walkTo: true,
     walkPlan: [{ yaw: -164, key: "w", steps: 160, untilZ: 8320 },
       { yaw: -90, key: "w", steps: 160, untilX: -880 }, { yaw: -91, key: "w", steps: 0 }] },
+  /* X1: Moji's two toys. Both answer from an authored stop with no walk (measured in jsdom with
+     the page's own lane, tests/helpers/boot.cjs): the banana board stands 268 cm from stop 1
+     (-100, 640) at bearing -116.6 -- a foodstall is a look kind, so its own `reach: 340` is the
+     limit and the station model's window ends ~16 deg short of it at the stop's -47; the helm
+     stand stands 173 cm from stop 10 (405, 2700) at bearing 22.1, inside the 190 cm hand reach. */
+  { page: "rooms-fukuoka.html", id: "foodstall-mj", stop: 1, yaw: -116.6 },
+  { page: "rooms-fukuoka.html", id: "helm-mj", stop: 10, yaw: 22 },
 ];
 
 export const RIDE_TARGETS = [
