@@ -507,7 +507,11 @@ def walk_object(o, lane_half=10 ** 6):
                                          "phase0", "deck", "period",
                                          # Round 58: a brink-built falls, and the tile a slab wears
                                          # Round 63: a block's storeys
-                                         "drop", "tile", "win", "wincol") if k in o))
+                                         "drop", "tile", "win", "wincol",
+                                         # X1c: what a stall's counter carries (`banana`)
+                                         "goods",
+                                         # X0: a crate with its lid left off
+                                         "open") if k in o))
     # `data-states` is the whole interaction contract, in the document rather than in the script: a
     # prop can be done-to only as far as the district said, and the count of stops is the count of
     # presses before it comes round again.
@@ -523,7 +527,14 @@ def walk_object(o, lane_half=10 ** 6):
     # A stall's whole body is the CSS of .walk-stall (its comment: awning, counter, basin — every
     # colour borrowed, no geometry surveyed); the class rides the class list, or the dressed button
     # and the painted prop cannot disagree about what the stall looks like.
-    stall = " walk-stall" if o.get("game") else ""
+    # X1: the costume sits above the canvas (.walk-hits z 3 over the renderer's z 1), so it hides
+    # whatever the lane paints inside the button. Two games keep their painted body instead: a game
+    # whose kind is not a stall at all (the Moji helm console -- an awning and a goldfish basin on a
+    # ship's wheel is a costume no source shows), and a stall whose record names its `goods`, which
+    # the stall painter lays on the counter. Measured before this rule: the banana board's three
+    # bunches left 0 green pixels inside foodstall-mj's 514 x 708 button on the verify-box frame.
+    stall = (" walk-stall" if o.get("game") and o.get("kind") in ("board", "foodstall")
+             and not o.get("goods") else "")
     # Round 54: the record's kind rides the button so the site stops deriving it from the id.
     # An id like `luna-island` was an island only if the prefix heuristic happened to agree; the
     # authored field is the truth, and the shape table reads it directly now.
@@ -688,6 +699,14 @@ def walk_html(d, drawer):
     max_d_attr += f' data-lane-vault="{lane["vault"]}"' if lane.get("vault") else ""
     max_d_attr += ' data-lane-open-back="1"' if lane.get("open_back") else ""
     max_d_attr += ' data-lane-open-end="1"' if lane.get("open_end") else ""
+    # X2: a corner that opens onto a road -- no side wall over `gaps`, no paving over `road` (the
+    # backdrop's asphalt is the ground there), and the two `kerbs` a crossing's signal opens. Scene
+    # centimetres like `max_d`, with edges on the renderer's 60 cm slices from the lane's back.
+    for key in ("gaps", "road"):
+        if lane.get(key):
+            max_d_attr += f" data-lane-{key}='{json.dumps(lane[key], separators=(',', ':'))}'"
+    if lane.get("kerbs"):
+        max_d_attr += f" data-lane-kerbs='{json.dumps([lane['kerbs']], separators=(',', ':'))}'"
     max_d_attr += ' data-lane-under="1"' if lane.get("under") else ""
     max_d_attr += f' data-lane-wallmat="{escape(lane["wallmat"])}"' if lane.get("wallmat") else ""
     # A place may own its ground: the pod walks on dark steel, not the street's concrete.

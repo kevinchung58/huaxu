@@ -79,6 +79,9 @@ OBJ_SIZE = {
     "bank": (520, 60, 150), "bench": (150, 84, 48), "rack": (140, 76, 90),
     # Round 64: the shade over the queue — a square canvas on a mast, and the mast is a post.
     "parasol": (420, 60, 420),
+    # X1a: a ship-handling stand -- binnacle, wheel, console and the screen behind it. A wheel's
+    # rim stands about a metre up and the screen tops out at a standing eye's chin.
+    "helm": (90, 150, 70),
 }
 
 # Props whose ground footprint is physically occupied. The generator stamps these as collision
@@ -94,6 +97,8 @@ WALK_SOLID_KINDS = frozenset({
     # and the crow perch above the floor (y > 0) and their records say solid: False; what
     # they sit on already holds the footprint.
     "komainu", "dog",
+    # X1a: the helm stand is a console on the floor; a body stops at its wheel.
+    "helm",
 })
 EYE = 168                    # the eye is 1.68 m above the floor; 1 px = 1 cm throughout
 Z_SCALE = 2.9                # records are authored in the old 4.3 m lane; the space is 12.4 m

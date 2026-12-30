@@ -17,6 +17,14 @@ Make a place worth moving through. A control is not an experience until the play
 6. Verify the action in real browser input and capture full-size before, active/transit, and settled frames. Check normal and reduced motion, keyboard and touch, walk-away/return, replay, target reach, and console/page errors. Automation is evidence for contracts, not a substitute for visual review.
 7. Run relevant tests/gates, `git diff --check`, and the gate inventory check. Record unresolved visual failures as open work; never call them complete on test-green alone.
 
+## Huaxu toy and kind checklist
+Each line was a failure on the X1 (Moji Port) tree before it was a rule.
+- **A new kind lands whole in one commit:** `OBJ_SIZE` (`gen/world.py`), a `SHAPE` key and its painter branch, `PROP_TINT`, and `WALK_SOLID_KINDS` when a body stands in it (`verify-shapes` fails on a key with no branch). A new record field needs both the `extra_attr` whitelist in `gen/render.py` and the meta mapping in `js/site.js`, or it never reaches the painter. A new demo needs a `DEMOS` row with its own sentence and a painter reading `__demoAt` that still moves under reduced motion.
+- **A costume hides the body.** A game's button wears `.walk-stall` (awning, counter, basin), and `.walk-hits` (z 3) sits over the renderer (z 1), so the costume covers whatever the lane paints inside the button. Before the rule in `gen/render.py`, the banana board's three bunches left 0 green pixels in `foodstall-mj`'s 514 x 708 button, and the helm console would have worn an awning. Only a `board` or `foodstall` game without `goods` wears the costume. Check a new toy body with `verify-box`: the tint branch (`cover 100%`) means the lane's own paint is what the visitor sees.
+- **A toy round is seeded per round, not per machine.** A fixed seed made every helm round the same fairway. Before tuning difficulty, measure it with a scripted pilot over many rounds (X1 helm: a careful pilot docks 18/40, a naive one 1/40; v1 docked 8/8 and was too easy). Every round is bounded by a clock or a count.
+- **Painter locals never reuse a top-level name** (`box`, `a`): `verify-sources` fails, and the shadowing is how one helper starts drawing another's geometry.
+- **A `LOOK_KINDS` kind** (`foodstall`) answers from `FAR`, so its record carries `reach`, and the demos gate keeps its own copy of that list.
+
 ## Huaxu boundaries
 - Source data remains authored and attributable; no invented geographic facts.
 - The player remains in the walkable lane; obstacles are solved by collision and route design, never test-only teleport.

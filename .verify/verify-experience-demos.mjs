@@ -42,7 +42,12 @@ import { DEMO_TARGETS, RIDE_TARGETS } from "./experience-manifest.mjs";
 const src = fs.readFileSync("js/site.js", "utf8");
 const demoMatch = src.match(/const DEMOS = \{([\s\S]*?)\n  \};/);
 if (!demoMatch) { console.error("FATAL: DEMOS block not found in js/site.js"); process.exit(2); }
-const DEMOS = new Function("CAROUSEL_ROUND", `return {${demoMatch[1]}}`)(10.5);
+/* X2: the crossing's row holds for the crossing's own cycle (`hold: CROSS.end + 0.5`), so the
+   cycle is read from the programme too -- the gate keeps no copy of it. */
+const crossMatch = src.match(/const CROSS = (\{[^}]*\});/);
+if (!crossMatch) { console.error("FATAL: CROSS block not found in js/site.js"); process.exit(2); }
+const CROSS = new Function(`return ${crossMatch[1]}`)();
+const DEMOS = new Function("CAROUSEL_ROUND", "CROSS", `return {${demoMatch[1]}}`)(10.5, CROSS);
 
 const LOOK = ["front", "shopbay", "foodstall", "wheel", "carousel", "incline", "pool",
   "island", "falls", "ship", "boat", "drawbridge", "stationfront", "customhouse", "osakashosen",
@@ -352,7 +357,9 @@ for (const t of targets) {
       for (const seg of t.walkPlan) {
         await aim(page, seg.yaw); await park(page, 120);
         for (let i = 0; i < seg.steps; i++) {
-          if (seg.untilZ !== undefined || seg.untilX !== undefined) {
+          // (`untilZAtLeast` was read only when one of the other two was also set, so a plan that
+          // walked away from the camera by depth alone never stopped -- X2, screen-sx-b's route)
+          if (seg.untilZ !== undefined || seg.untilX !== undefined || seg.untilZAtLeast !== undefined) {
             const w = await page.evaluate(() => {
               const v = document.querySelector("[data-walk]").__walk;
               return { x: v.x, z: v.depth };

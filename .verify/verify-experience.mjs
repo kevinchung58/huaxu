@@ -435,8 +435,11 @@ async function rideTarget(t) {
     up, down, replay, lowerReacquired: lowerReach.id, walked: route.walked };
 }
 
+/* `ONLY=a,b` takes a comma list, the same as the demos gate: a scoped run of several targets is one
+   browser launch, not one per target. */
 const ONLY = process.env.ONLY || "";
-const selected = (list) => ONLY ? list.filter((t) => t.id === ONLY) : list;
+const ONLY_IDS = ONLY ? ONLY.split(",").map((s) => s.trim()).filter(Boolean) : [];
+const selected = (list) => ONLY ? list.filter((t) => ONLY_IDS.includes(t.id)) : list;
 async function bridgeDemo() {
   const t = DEMO_TARGETS.find((row) => row.id === "drawbridge-mj");
   const p = await getPage(t.page);
@@ -470,6 +473,94 @@ async function bridgeDemo() {
     boatMovedThroughOpening: true, closure: true, replayable: true, walked: route.walked };
 }
 
+/* X2: the Shibuya scramble, walked the way a pedestrian walks it, with real keys and a real
+   pointer: red holds the body at the near kerb; a press on the post (walked up to, then the reach
+   bar under the mouse or a finger) starts the crossing; on green the diagonal reaches the far pavement; a press on the far post
+   restarts the clock, so its first seconds are red again and the far kerb holds; on the next green
+   the walk back reaches the near pavement. The kerb contract itself is arithmetic in
+   tests/scramble.test.cjs; this is the same contract in the browser, at the browser's own pace. */
+async function scrambleDemo() {
+  const p = await getPage("rooms-shibuya.html");
+  const walk = () => p.evaluate(() => { const w = document.querySelector("[data-walk]").__walk;
+    return { x: w.x, depth: w.depth, yaw: w.yaw, crossing: w.crossing, radius: w.radius }; });
+  const holdKey = async (key, ms) => { await p.keyboard.down(key); await sleep(ms); await p.keyboard.up(key); await sleep(400); };
+  /* A pointer press on a prop's own box only focuses the view (round 71: the picture is not a
+     button); the visitor's press is the reach bar. So each post is pressed the way a visitor
+     presses it: turn to it, walk up to it, and press the bar with the mouse (or a finger). The
+     posts' places are the record's (scene cm: 655 x 2.9, and 4680). */
+  const POSTS = { "signal-sx": [-330, 1899.5], "signal-sx-far": [520, 4680] };
+  const distTo = (st, id) => Math.hypot(POSTS[id][0] - st.x, POSTS[id][1] - st.depth);
+  const facePost = async (id) => {
+    const st = await walk();
+    await aim(p, Math.atan2(POSTS[id][0] - st.x, POSTS[id][1] - st.depth) * 180 / Math.PI);
+  };
+  const pressPost = async (id) => {
+    for (let leg = 0; leg < 3 && distTo(await walk(), id) > 150; leg++) {
+      await facePost(id);
+      await p.keyboard.down("w");
+      const t0 = Date.now();
+      while (Date.now() - t0 < 12000 && distTo(await walk(), id) > 150) await sleep(120);
+      await p.keyboard.up("w"); await sleep(400);
+    }
+    await facePost(id);
+    await sleep(500);
+    const reach = await p.evaluate(() => document.querySelector(".walk-hit.is-reach")?.dataset.obj || null);
+    if (reach !== id) throw new Error(`walked up to ${id} (${distTo(await walk(), id).toFixed(0)} cm) but the bar offers ${reach}`);
+    await barPress(p);
+    await sleep(300);
+    const at = await p.evaluate((oid) => !!document.querySelector(`[data-obj="${oid}"]`).__demoAt, id);
+    if (!at) throw new Error(`the bar press on ${id} did not start the crossing`);
+  };
+  const untilOpen = async (ms) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { if ((await walk()).crossing.open) return true; await sleep(250); }
+    return false;
+  };
+  const walkUntil = async (ok, ms) => {
+    await p.keyboard.down("w");
+    const t0 = Date.now();
+    let s = await walk();
+    while (Date.now() - t0 < ms && !ok(s)) { await sleep(200); s = await walk(); }
+    await p.keyboard.up("w"); await sleep(400);
+    return walk();
+  };
+
+  const a = await arrive(p, 3);
+  if (!a.arrived) throw new Error(`stop 3 not reached: ${a.why || "?"}`);
+  const first = await walk();
+  if (!first.crossing) throw new Error("the lane publishes no crossing");
+  const [k0, k1] = first.crossing.kerbs, r = first.radius;
+  if (first.crossing.open) throw new Error("the crossing starts open");
+  // red: push at the kerb, through the gap between the middle and east bollards (stop 3 stands at
+  // x 150, straight behind the east one, which would hold the body by itself)
+  await aim(p, -10.8);
+  await holdKey("w", 3500);
+  const held = await walk();
+  if (held.depth > k0 - r + 1) throw new Error(`red: the body walked onto the road (${held.depth.toFixed(1)} > ${k0 - r})`);
+  if (held.depth < k0 - r - 40) throw new Error(`red: the body stopped short of the kerb (${held.depth.toFixed(1)}), so the kerb was not what held it`);
+  // the press: the near post, through the bar; then across, a diagonal toward the far east side
+  await pressPost("signal-sx");
+  await aim(p, 30);
+  if (!(await untilOpen(12000))) throw new Error("the panels never went green after the press");
+  const over = await walkUntil((s) => s.depth >= k1 + r + 30, 26000);
+  if (over.depth < k1 + r) throw new Error(`green: the diagonal did not reach the far pavement (${over.depth.toFixed(1)})`);
+  await activeFrame(p, "scramble-far-corner");
+  // the way back: the far post restarts the clock, so the far kerb holds first
+  await pressPost("signal-sx-far");
+  await aim(p, 180);
+  const shut = await walk();
+  if (shut.crossing.open) throw new Error("the far post's press did not begin with the traffic moving");
+  await holdKey("w", 2000);
+  const farHeld = await walk();
+  if (farHeld.depth < k1 + r - 1) throw new Error(`red: the far kerb let the body onto the road (${farHeld.depth.toFixed(1)})`);
+  if (!(await untilOpen(12000))) throw new Error("the far post's crossing never went green");
+  const back = await walkUntil((s) => s.depth <= k0 - r - 30, 26000);
+  if (back.depth > k0 - r) throw new Error(`green: the walk back did not reach the near pavement (${back.depth.toFixed(1)})`);
+  return { id: "scramble", page: "rooms-shibuya.html", kerbs: [k0, k1],
+    redHeldAt: +held.depth.toFixed(1), crossedTo: { x: +over.x.toFixed(1), z: +over.depth.toFixed(1) },
+    farHeldAt: +farHeld.depth.toFixed(1), backTo: +back.depth.toFixed(1), barPress: TOUCH ? "touch" : "mouse" };
+}
+
 for (const t of selected(STATE_TARGETS)) {
   try { const r = await stateTarget(t); results.push(r); console.log("PASS state", t.id, JSON.stringify(r)); }
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL state", t.id, e.message); }
@@ -479,22 +570,28 @@ for (const t of selected(GAME_TARGETS)) {
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL game", t.id, e.message); }
 }
 const rideEntries = ONLY
-  ? RIDE_TARGETS.filter((t) => t.id === ONLY || (t.direction === "up"
-      && RIDE_TARGETS.some((r) => r.id === ONLY && r.direction === "down")))
+  ? RIDE_TARGETS.filter((t) => ONLY_IDS.includes(t.id) || (t.direction === "up"
+      && RIDE_TARGETS.some((r) => ONLY_IDS.includes(r.id) && r.direction === "down")))
   : RIDE_TARGETS.filter((t) => t.direction === "up" || t.flat || t.loop);
 for (const t of rideEntries) {
   try { const r = await rideTarget(t); results.push(r); console.log("PASS ride", t.id, JSON.stringify(r)); }
   catch (e) { failures.push({ id: t.id, error: e.message }); console.log("FAIL ride", t.id, e.message); }
 }
-if (!ONLY || ONLY === "drawbridge-mj") {
+if (!ONLY || ONLY_IDS.includes("drawbridge-mj")) {
   try { const r = await bridgeDemo(); results.push(r); console.log("PASS linked port scene", JSON.stringify(r)); }
   catch (e) { failures.push({ id: "drawbridge-mj + ship-mj", error: e.message }); console.log("FAIL linked port scene", e.message); }
 }
+if (!ONLY || ONLY_IDS.includes("scramble")) {
+  try { const r = await scrambleDemo(); results.push(r); console.log("PASS scramble", JSON.stringify(r)); }
+  catch (e) { failures.push({ id: "scramble", error: e.message }); console.log("FAIL scramble", e.message); }
+}
 await browser.close();
 fs.writeFileSync(`${OUT}/audit.json`, JSON.stringify({ results, failures }, null, 2));
-const targetResults = results.filter((r) => r.id !== "drawbridge-mj + ship-mj");
+const targetResults = results.filter((r) => r.id !== "drawbridge-mj + ship-mj" && r.id !== "scramble");
 const covered = targetResults.reduce((n, r) => n + (r.alsoCovers ? 2 : 1), 0);
 const total = ONLY ? covered : STATE_TARGETS.length + GAME_TARGETS.length + RIDE_TARGETS.length;
 const linked = results.some((r) => r.id === "drawbridge-mj + ship-mj");
-console.log(`\nexperience audit: ${covered}/${total} non-demo targets; linked bridge/boat check ${linked ? "pass" : "not selected"}; ${failures.length} failures`);
+const crossed = results.some((r) => r.id === "scramble");
+console.log(`\nexperience audit: ${covered}/${total} non-demo targets; linked bridge/boat check ${linked ? "pass" : "not selected"}; `
+  + `scramble walk ${crossed ? "pass" : "not selected"}; ${failures.length} failures`);
 process.exit(failures.length ? 1 : 0);

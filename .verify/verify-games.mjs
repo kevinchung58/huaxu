@@ -71,8 +71,20 @@ function boot(markup, url) {
   ok("the street carries the shared dialog, hidden until pressed",
      /class="walk-game" data-walk-game role="dialog" aria-modal="true" hidden/.test(street));
   const fuk = fs.readFileSync("rooms-fukuoka.html", "utf8");
+  /* X1 gave Moji two toys, so the lane that proves "no stalls, no dialog" is one that has none:
+     the Toronto model hall declares no game and must ship no panel. */
+  const tor = fs.readFileSync("rooms-toronto.html", "utf8");
   ok("a lane without stalls ships no dialog and the script no-ops on it",
-     !/walk-game/.test(fuk));
+     !/data-game=/.test(tor) && !/walk-game/.test(tor));
+  ok("Moji carries the helm stand and the banana board, and the dialog they open",
+     /data-obj="helm-mj"[^>]*data-game="helm"/.test(fuk)
+     && /data-obj="foodstall-mj"[^>]*data-game="banana"/.test(fuk)
+     && /class="walk-game" data-walk-game role="dialog" aria-modal="true" hidden/.test(fuk));
+  ok("each of Moji's toys says out loud that it is a toy, not the record",
+     ["helm-mj", "foodstall-mj"].every((id) => {
+       const m = fuk.match(new RegExp(`data-obj="${id}"[^>]*>`));
+       return m && /A toy, not a survey/.test(m[0]);
+     }));
   ok("games.js rides the page as a classic defer script, versioned like its siblings",
      /<script src="js\/games\.js\?v=[0-9a-f]{10}" defer><\/script>/.test(street));
   ok("the falls carry the rapids shed, and its dialog was generated the same way",
@@ -89,9 +101,9 @@ function boot(markup, url) {
        const m = nia.match(new RegExp(`data-obj="${id}"[^>]*>`));
        return m && /A toy, not a survey/.test(m[0]);
      }));
-  ok("the basins and the Blue Wing answer a press — demonstrations, not the record's schedule",
-     (fuk.match(/data-demo="ripple"/g) || []).length === 2 && /data-demo="open"/.test(fuk)
-     && /the real bridge keeps its/.test(fuk));
+  ok("the basin, the strait and the Blue Wing answer a press — demonstrations, not the record's schedule",
+     (fuk.match(/data-demo="ripple"/g) || []).length === 1 && /data-obj="pool-strait"[^>]*data-demo="tide"/.test(fuk)
+     && /data-demo="open"/.test(fuk) && /the real bridge keeps its/.test(fuk));
 }
 
 /* ---- 2. the press: the stall opens its own toy over the lane --------------------------------- */
@@ -116,6 +128,29 @@ function boot(markup, url) {
      panel.hidden === true);
   ok("a lane that declares nothing refuses politely instead of half-opening",
      w.huaxuStalls.open("nonsense") === false);
+  /* X1: a held pointer is held until it lifts. The frame resets `hold` to the keyboard after every
+     step, so a pointerdown that only set it once dipped the net for one frame: the paper sank 1.6 %
+     of the way and came straight back up, and a visitor with a mouse or a finger could not catch a
+     goldfish at all (a catch needs the net 34 % under). Read off the toy's own paper: its radius is
+     16 * (1 - 0.18 * dip), so 13.7 px is a net 80 % under and 16 px is a net at the surface. */
+  {
+    w.huaxuStalls.open("kingyo", stall);
+    const cv = panel.querySelector("canvas");
+    const radii = [];
+    cv.__c.arc = (x, y, r) => { if (r < 16.5) radii.push(r); };
+    cv.dispatchEvent(new w.MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    await sleep(800);
+    const heldR = radii.length ? radii[radii.length - 1] : 16;
+    const dipHeld = (1 - heldR / 16) / 0.18;
+    cv.dispatchEvent(new w.MouseEvent("pointerup", { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    await sleep(700);
+    const upR = radii.length ? radii[radii.length - 1] : 16;
+    const dipUp = (1 - upR / 16) / 0.18;
+    ok("a held pointer keeps the net under the water until it lifts, then it comes up",
+       radii.length > 20 && dipHeld > 0.34 && dipUp < 0.05,
+       `dip held ${dipHeld.toFixed(2)}, after lift ${dipUp.toFixed(2)}, frames ${radii.length}`);
+    w.huaxuStalls.close();
+  }
   w.close();
 }
 
@@ -154,9 +189,12 @@ function boot(markup, url) {
   /* the fun row's five (WS-3): same contract — a machine exists, a scripted visitor plays it to
      a close, the score is a number the page can read, and the message is never empty. Each round
      is resource-bounded (darts, rings, balls, swings), so any honest input closes it. */
-  for (const id of ["darts", "rings", "bottles", "hoops", "whack"]) {
+  /* X1's two Moji machines keep the same contract: the helm's minute and the board's five bunches
+     bound each round, so the scripted visitor closes both. */
+  for (const id of ["darts", "rings", "bottles", "hoops", "whack", "helm", "banana"]) {
     const gm = w.huaxuStalls.machine(id);
-    ok(`the fun row's ${id} machine exists`,
+    const where = id === "helm" || id === "banana" ? "Moji's" : "the fun row's";
+    ok(`${where} ${id} machine exists`,
        !!gm && typeof gm.step === "function" && typeof gm.over === "function");
     if (!gm) continue;
     for (let i = 0; i < 1400 && !gm.over(); i++)

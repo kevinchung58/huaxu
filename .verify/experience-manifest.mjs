@@ -31,7 +31,8 @@ export const DEMO_TARGETS = [
   { page: "rooms-goat.html", id: "plunge-w", stop: 1, yaw: -9, pitch: 32, ambient: true },
   { page: "rooms-goat.html", id: "channel-w", stop: 1, yaw: -90, pitch: 32, ambient: true },
   { page: "rooms-goat.html", id: "luna-island", stop: 1, yaw: 180, ambient: true },
-  // Moji's basin, the channel at the table edge, and the model drawbridge.
+  // Moji's basin, the channel at the table edge, and the model drawbridge. The strait's press is
+  // its tide (`demo: "tide"`, X1b): streaks run east, slacken, turn and run west, gone by 7.0 s.
   { page: "rooms-fukuoka.html", id: "pool-moji", stop: 6, yaw: -4, ambient: true },
   { page: "rooms-fukuoka.html", id: "pool-strait", stop: 11, yaw: -150, ambient: true },
   { page: "rooms-fukuoka.html", id: "drawbridge-mj", stop: 8, yaw: -80, walkTo: true, ambient: true },
@@ -59,6 +60,14 @@ export const DEMO_TARGETS = [
   // pools and the machines ride branches that already existed.
   { page: "rooms-shibuya.html", id: "vend-sx", stop: 3, yaw: 92.9 },
   { page: "rooms-shibuya.html", id: "signal-sx", stop: 3, yaw: -87.4, walkTo: true },
+  /* X2: the far corner's post and screen, from the far stop (0, 5160 cm). The post is an authored
+     walk: the generic walk-to once ended with nothing in reach (one batch in three). Down its
+     bearing to z 4800, where it stands 177 cm off, straight ahead. The screen hangs at the near
+     screens' 250 cm, so the walk-to that reaches those reaches it (at 330 it stood over the head
+     and out of frame at arm's length: "no changed rendered frame"). */
+  { page: "rooms-shibuya.html", id: "signal-sx-far", stop: 4, yaw: 132.7,
+    walkPlan: [{ yaw: 132.7, key: "w", steps: 60, untilZ: 4800 }, { yaw: 132.7, key: "w", steps: 0 }] },
+  { page: "rooms-shibuya.html", id: "screen-sx-far", stop: 4, yaw: -41.8, walkTo: true },
   { page: "rooms-tokyo-tower.html", id: "lift-tt", stop: 2, yaw: 78.7, walkTo: true },
   { page: "rooms-tokyo-tower.html", id: "vend-tt", stop: 0, yaw: -84.7 },
   { page: "rooms-yufuin.html", id: "shopbay-yf-a", stop: 0, yaw: 68.2 },
@@ -71,7 +80,12 @@ export const DEMO_TARGETS = [
   { page: "rooms-nakasu.html", id: "yatai-nk-a", stop: 1, yaw: -92.4 },
   { page: "rooms-nakasu.html", id: "yatai-nk-b", stop: 2, yaw: -87.6 },
   { page: "rooms-shibuya.html", id: "screen-sx-a", stop: 1, yaw: null, walkTo: true },
-  { page: "rooms-shibuya.html", id: "screen-sx-b", stop: 1, yaw: null, walkTo: true },
+  /* X2: the straight walk to the second screen passes the bronze dog (372, 754 cm), and one batch
+     run in four handed the bar to dog-sx ("reach failed: pool=dog-sx"). The route goes west of the
+     dog to (250, 1000) and turns back to the screen (408, 928): 174 cm off at 114.5 degrees, with
+     the dog 275 cm off and 39 degrees aside, so the pool's nearest is the screen. */
+  { page: "rooms-shibuya.html", id: "screen-sx-b", stop: 1, yaw: 114.5,
+    walkPlan: [{ yaw: 30, key: "w", steps: 40, untilZAtLeast: 1000 }, { yaw: 114.5, key: "w", steps: 0 }] },
   { page: "rooms-tokyo-tower.html", id: "front-tt", stop: 1, yaw: null, walkTo: true },
   { page: "rooms-yufuin.html", id: "postbox-yf", stop: 1, yaw: null, walkTo: true },
   /* Round 87: the Tokyo characters (站主 2026-12-24). Every one is a touch-reach prop
@@ -86,7 +100,11 @@ export const DEMO_TARGETS = [
   { page: "rooms.html", id: "komainu-a", stop: 5, yaw: -15.6, walkTo: true },
   { page: "rooms.html", id: "komainu-b", stop: 5, yaw: 15.6, walkTo: true },
   { page: "rooms.html", id: "cat-nakamise", stop: 1, yaw: -92.3, walkTo: true },
-  { page: "rooms-shibuya.html", id: "dog-sx", stop: 1, yaw: 85.6, walkTo: true },
+  /* X2: the dog and the second screen stand 177 cm apart on the east wall, and the generic walk to
+     the dog once handed the bar to screen-sx-b. An authored walk: down the dog's bearing from stop
+     1 (63.2 deg) to z 680, where the dog is 119 cm off and straight ahead and the screen 235. */
+  { page: "rooms-shibuya.html", id: "dog-sx", stop: 1, yaw: 63.2,
+    walkPlan: [{ yaw: 63.2, key: "w", steps: 30, untilZAtLeast: 680 }, { yaw: 63.2, key: "w", steps: 0 }] },
   { page: "rooms-tokyo-tower.html", id: "crow-tt", stop: 3, yaw: -85, walkTo: true },
   /* Canadian Niagara completion: the two stalls that stood idle in the document.
      `midway` is a demo on a branch that already existed (the stall's openK 6.5 s), so hold is
@@ -164,6 +182,13 @@ export const GAME_TARGETS = [
   { page: "rooms-niagara.html", id: "sweets-kiosk", stop: 8, yaw: -155, walk: true, walkTo: true,
     walkPlan: [{ yaw: -164, key: "w", steps: 160, untilZ: 8320 },
       { yaw: -90, key: "w", steps: 160, untilX: -880 }, { yaw: -91, key: "w", steps: 0 }] },
+  /* X1: Moji's two toys. Both answer from an authored stop with no walk (measured in jsdom with
+     the page's own lane, tests/helpers/boot.cjs): the banana board stands 268 cm from stop 1
+     (-100, 640) at bearing -116.6 -- a foodstall is a look kind, so its own `reach: 340` is the
+     limit and the station model's window ends ~16 deg short of it at the stop's -47; the helm
+     stand stands 173 cm from stop 10 (405, 2700) at bearing 22.1, inside the 190 cm hand reach. */
+  { page: "rooms-fukuoka.html", id: "foodstall-mj", stop: 1, yaw: -116.6 },
+  { page: "rooms-fukuoka.html", id: "helm-mj", stop: 10, yaw: 22 },
 ];
 
 export const RIDE_TARGETS = [

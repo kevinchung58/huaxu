@@ -208,6 +208,43 @@
     for (const w of WPSEGS) if (z >= w[0] && z <= w[1]) h = Math.max(h, w[2]);
     return Math.max(h, halfAt(z));
   };
+  /* X2: a lane whose street opens onto a road. `gaps` are depths with no side wall (the corner
+     gives onto the crossing and the roads leaving it), `road` the depths where the lane lays no
+     paving of its own (the backdrop's asphalt and stripes are the ground there), and `kerbs` the
+     two kerb lines of a crossing the body may enter only while its signal gives it (see
+     `crossPhase`). All three are authored on the record's `lane` in scene centimetres. */
+  const zRanges = (name) => {
+    try { const a = JSON.parse(layer.getAttribute(name) || "[]");
+          return Array.isArray(a) ? a.filter((r) => Array.isArray(r) && r.length >= 2) : []; }
+    catch (_) { return []; }
+  };
+  const GAPS = zRanges("data-lane-gaps"), ROAD = zRanges("data-lane-road");
+  const inRanges = (list, z0, z1) => list.some((r) => z0 >= r[0] - 0.01 && z1 <= r[1] + 0.01);
+  const KERBS = (() => {
+    const k = zRanges("data-lane-kerbs")[0];
+    return k && k[1] > k[0] ? [Number(k[0]), Number(k[1])] : null;
+  })();
+  /* X2: the scramble's cycle as the model plays it, from a press on either signal (the press stands
+     for the wait at a crossing that cycles on its own). The vehicle lamps run green, amber, red;
+     after a second of all-red every corner's panel goes green at once and the kerbs open; the panels
+     flash for the last seconds -- nobody starts across on a flashing panel, but a body already on
+     the crossing finishes -- and then everything holds red again. 30 s of green is the model's
+     compression: the sources give 37 to 50 s of walk in a cycle of about 140 s (Shibuya record). */
+  const CROSS = { amber: 1.5, red: 3.5, walk: 4.5, flash: 34.5, done: 38.5, end: 40 };
+  const crossPhase = (t) => {
+    if (!(t >= 0) || t >= CROSS.end) return { veh: "r", ped: "off", open: false, t: -1 };
+    return { veh: t < CROSS.amber ? "g" : t < CROSS.red ? "a" : "r",
+             ped: t < CROSS.walk ? "off" : t < CROSS.flash ? "on" : t < CROSS.done ? "flash" : "off",
+             open: t >= CROSS.walk && t < CROSS.flash, t };
+  };
+  let signalEls = null;
+  const signalT = () => {
+    if (!signalEls) signalEls = Array.from(layer.querySelectorAll('[data-demo="signal"]'));
+    let at = -Infinity;
+    for (const el of signalEls) if (el.__demoAt && el.__demoAt > at) at = el.__demoAt;
+    return at > -Infinity ? (performance.now() - at) / 1000 : -1;
+  };
+  let crossOpen = !KERBS;    // refreshed at the top of every tick
   const MIN_D = -30, REACH = 190, MAX_PITCH_UP = 24, MAX_PITCH_DOWN = 34;
   const clampPitch = (value) => clamp(value, -MAX_PITCH_UP, MAX_PITCH_DOWN);
   const MAX_HEIGHT = Math.max(0, CEIL - EYE - HEAD_CLEARANCE);
@@ -1521,6 +1558,11 @@
   const meta = objs.map((el) => ({
     el, kind: el.dataset.kind || el.dataset.obj, leaf: el.dataset.leaf || null, top: el.dataset.top || null,
     awn: el.dataset.awn || null, noren: el.dataset.noren || null, fascia: el.dataset.fascia || null,
+    // X1c: what a stall's counter carries when the record says (`goods`). Absent, the stall keeps
+    // the market's palette rule below; Moji's banana board says "banana".
+    goods: el.dataset.goods || null,
+    // X0: a crate with its lid left off (`open: true`) shows its dark inside, as its record says.
+    open: el.dataset.open === "true",
     // Round 32: what a real place needed that the street's kit never did -- a shop bay's mural ground
     // and posts, a skyline's named towers, a bascule's split, a harbour boat's run. Record data on
     // the element, like an awning colour, or the renderer never sees it (lane-prop section 7).
@@ -1628,7 +1670,18 @@
   // Use the distance from the body circle to the prop's rotated rectangle, rather than colliding
   // with its radius-expanded bounding *box*. The box clipped corners and made a visitor touching a
   // prop's front face unable to slide along it; a circle/OBB test preserves the real clearance.
-  const collidesAt = (px, pz) => colliders.some((b) => {
+  /* X2: a shut crossing is a solid for a body that is not already on it. A body caught on the
+     stripes when the panels stop being green walks on and finishes, the way a pedestrian does; one
+     on either pavement waits at the kerb. The planners, the wedge probes and the gates all ask
+     `collidesAt`, so they all see the same kerb the body does. The one exception is the stop
+     rail's glide: a stop is a bookmark and always arrives (verify-collision, "stranded x0"), so the
+     glide does not wait for the signal; on foot, the kerb holds. */
+  const gateShut = (pz) => {
+    if (!KERBS || crossOpen || gliding) return false;
+    const k0 = KERBS[0] - PLAYER_RADIUS, k1 = KERBS[1] + PLAYER_RADIUS;
+    return !(depth > k0 && depth < k1) && pz > k0 && pz < k1;
+  };
+  const collidesAt = (px, pz) => gateShut(pz) || colliders.some((b) => {
     const dx = px - b.x, dz = pz - b.z;
     const localX = dx * b.c + dz * b.s, localD = -dx * b.s + dz * b.c;
     const outX = Math.max(Math.abs(localX) - b.w / 2, 0);
@@ -1841,7 +1894,10 @@
                   // Granite for the guardian pair, a dark street tabby, bronze for the station's
                   // dog, crow-black for the park's bird; each branch below paints its own shade
                   // variety over these, because a one-tone animal reads as a card.
-                  komainu: "#9a958a", cat: "#4a4238", dog: "#6f6046", crow: "#1e2027" };
+                  komainu: "#9a958a", cat: "#4a4238", dog: "#6f6046", crow: "#1e2027",
+                  // X1a: the strait museum's helm stand -- a dark steel console; the wheel's wood
+                  // and brass are the branch's own colours.
+                  helm: "#3c4656" };
   /* Props are named `kind`, `kind-2`, `kind-left`, `kind-s1`… and the shape/tint tables were keyed
      by the *whole* id — so `front-a` was a flat plane while `front` was a painted recess, and whole
      families of props (banners, crates, snow banks, stall curtains) lost their bodies to a fallback.
@@ -1895,6 +1951,9 @@
                   // exists.  The boards keep the same render, now it is at least stated; the stall
                   // finally draws as the stall its record describes.
                   board: "plane", foodstall: "stall",
+                  // X1a: the ship-handling stand by Moji's ferry berth (a wheel, a binnacle, a dark
+                  // screen); its press opens the Kanmon helm toy.
+                  helm: "helm",
                   // Round 56: the street's own furniture, each given the painter its silhouette
                   // needs. `vending`, `bench`, `rack` and `bin` had been resolving to "box" since
                   // the shapes table was written -- the sizes were the object table's and the
@@ -2430,6 +2489,9 @@
   const CAROUSEL_ROUND = 10;
   const DEMOS = {
     ripple: { hold: 4.5, say: "A stone skipped across the model's basin: the rings widen and are gone." },
+    /* X1b: the strait's tide turn (the pool branch's `tide` block, gone by 7.0 s). */
+    tide: { hold: 7.5, say: "The strait's stream runs east toward the bridge, slackens to nothing, "
+      + "turns and runs west — the Kanmon tide's six-hour turn, played in seven seconds." },
     midway: { hold: 7.0, say: "The midway stall opens: the canvas lifts, the lamp over the counter comes up, and the steam goes off the griddle — the booth's own hour, played once." },
     /* WS-2: the fun row's two turns are rides now, so their pressed sentence is the boarding line
        and `hold` is the ride's own window plus half a second — the rule below, measured from the
@@ -2472,8 +2534,9 @@
     /* The four child spaces' own demonstrations (their records). Every row rides a branch that
        already existed except the crossing's signal — that one is a shape of its own, written with
        the row — and hold is the branch's window plus half a second, the rule the rows keep. */
-    signal: { hold: 6.5, say: "The crossing's signals change: the vehicle lamps run their cycle and "
-      + "the crossing's own panel comes up green — the minute the light gives the crossing, played once." },
+    signal: { hold: CROSS.end + 0.5, say: "The crossing's signals change: the vehicle lamps run to red and "
+      + "every corner's panel comes up green at once — the kerb is open. The model gives the crossing "
+      + "30 seconds of green; the real phase runs 37 to 50." },
     lift: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down to this landing, "
       + "holds for a breath, and the doors meet again." },
     spring: { hold: 4.5, say: "The spring comes up under the water: rings leave the vent, widen, "
@@ -3696,6 +3759,7 @@
       const Wq = halfAt(zc);
       [-1, 1].forEach((side) => {
         if (surfaces.length && cladCovers(side, z, z1)) return;
+        if (GAPS.length && inRanges(GAPS, z, z1)) return;     // X2: the corner opens onto the roads
         const px = side * Wq;
         const q = add(C, [[px, 0, z], [px, 0, z1], [px, WALL_TOP, z1], [px, WALL_TOP, z]],
                       [z * DPM, 0, z1 * DPM, 0, z1 * DPM, -WALL_TOP * DPM, z * DPM, -WALL_TOP * DPM],
@@ -3705,7 +3769,8 @@
       });
       const hole = holes.find((h) => h.z0 < z1 && h.z1 > z);
       const P = pavedAt(zc);            // what is paved: the walk, or the square's whole floor
-      if (!hole) floorPiece(-P, P, z, z1, zc);
+      if (ROAD.length && inRanges(ROAD, z, z1)) { /* X2: the road's own asphalt is the ground */ }
+      else if (!hole) floorPiece(-P, P, z, z1, zc);
       else {
         const ha = Math.max(z, hole.z0), hb = Math.min(z1, hole.z1);
         floorPiece(-P, P, z, ha, zc);
@@ -4077,6 +4142,50 @@
               : add(C, f.p, ZERO8, "flat", mix(base, f.k + (lit - 0.7) * 0.24));
           if (q) { q.lit = tile ? lit * (1 + f.k * 0.35) : lit; drawn.push(q); }
         });
+        /* X0: a packing crate is its boards. The `wood` tile alone measured sd 10.5 and 11.3 on the
+           Moji hall's two stacked crates (audit-all, day, stop 6): one brown block, plank bands
+           82..101 in luma. A textured face gets no face shade here -- `lit` only warms a colour, and
+           a hall's hemisphere light is one colour above and below -- so what has to make a crate
+           read is what a crate is made of: the frame nailed round each side (two rails, two stiles
+           and a brace from corner to corner) standing proud of the slats, dark gaps between the
+           slats, and two battens across the lid. Flat boards take the face shade a tile cannot.
+           A record that says `open` shows its dark inside instead of a lid. */
+        if ((m.kind || kind) === "crate") {
+          const lerp3 = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t,
+                                        p0[2] + (p1[2] - p0[2]) * t];
+          facesOf(m).forEach((f) => {
+            const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                         + f.n[2] * (C.z - f.p[0][2]);
+            if (toward <= 0) return;
+            const at = (u, v, out) => {
+              const p = lerp3(lerp3(f.p[0], f.p[1], u), lerp3(f.p[3], f.p[2], u), v);
+              return [p[0] + out * f.n[0], p[1] + out * f.n[1], p[2] + out * f.n[2]];
+            };
+            const slat = (uv, col, out, l) => {
+              const q = add(C, uv.map(([u, v]) => at(u, v, out)), new Array(uv.length * 2).fill(0), "flat", col);
+              if (q) { q.lit = lit * l; drawn.push(q); }
+            };
+            /* Calibrated on the frame, not the hex: a flat colour lands far darker on screen than
+               its hex reads (battens of #9a744b measured sd 8.9 at stop 6, #d0aa78 14.3; this pale
+               pine with three gaps 23.0 and 22.2, and a full face shade on it 18.9 -- the side
+               face's frame sinks into its slats). Packing crates are pale pine, so the frame is
+               pale; the gaps are the dark inside showing through. */
+            const batten = mix("#e2c393", f.k * 0.3), gap = "#0e0905";
+            if (f.n[1] === 1) {
+              if (m.open) { slat([[0.07, 0.07], [0.93, 0.07], [0.93, 0.93], [0.07, 0.93]], gap, 0.6, 0.6); return; }
+              slat([[0, 0], [1, 0], [1, 0.13], [0, 0.13]], batten, 1.5, 1);
+              slat([[0, 0.87], [1, 0.87], [1, 1], [0, 1]], batten, 1.5, 1);
+              return;
+            }
+            [0.32, 0.5, 0.68].forEach((v) => slat([[0.1, v - 0.025], [0.9, v - 0.025], [0.9, v + 0.025],
+                                                    [0.1, v + 0.025]], gap, 0.8, 0.7));
+            slat([[0, 0], [1, 0], [1, 0.14], [0, 0.14]], batten, 2, 1);
+            slat([[0, 0.86], [1, 0.86], [1, 1], [0, 1]], batten, 2, 1);
+            slat([[0, 0.14], [0.1, 0.14], [0.1, 0.86], [0, 0.86]], batten, 2, 0.95);
+            slat([[0.9, 0.14], [1, 0.14], [1, 0.86], [0.9, 0.86]], batten, 2, 0.95);
+            slat([[0.1, 0.14], [0.24, 0.14], [0.9, 0.72], [0.9, 0.86], [0.76, 0.86], [0.1, 0.28]], batten, 1.6, 0.9);
+          });
+        }
         /* Round 63: a block is a building, so it has storeys.
            Six of these stand behind the strip's fronts and every one of them came out as a plain
            crate: a 4 m face of brick with nothing on it, seen over the awnings from the whole
@@ -4999,11 +5108,15 @@
           const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; drawn.push(q); }
         };
-        const dAt = m.el && m.el.__demoAt;
-        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
-        const cyc = dt >= 0 && dt < 6;                 // 6 s of the row's 6.5, then held again
-        const veh = cyc ? (dt < 0.8 ? "g" : dt < 1.2 ? "a" : "r") : "r";   // held: red up
-        const ped = cyc && dt >= 1.2 && dt < 5.4;      // the crossing's own minute
+        /* X2: every signal on the corner runs the one crossing clock (`crossPhase`), so a press on
+           either post changes both: the near post's panel faces the far kerb and the far post's
+           faces this one, the way a crossing's pedestrian lamps face the people waiting for them.
+           The flashing end blinks once a second, and holds steady under reduced motion. */
+        const dt = signalT();
+        const cph = crossPhase(dt);
+        const veh = cph.veh;
+        const ped = cph.ped === "on"
+          || (cph.ped === "flash" && (!ease || Math.floor(dt * 2) % 2 === 0));
         const LAMP = { r: ["#ff5346", 1.9], a: ["#ffb347", 1.75], g: ["#4ade80", 1.9],
                        off: ["#241d22", 0.18] };
         const poleH = m.h * 0.64, headH = m.h - poleH;
@@ -5049,12 +5162,14 @@
            ease-gated like every NPC's idle, so a still picture stays still. */
         const S = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; } };
-        [[190, 4, 0], [330, 16, 2.1], [460, 2, 4.2]].forEach(([bv, bu, ph]) => {
+        // X2: the flock pecks at the waiting line on the near kerb only; the far post stands alone.
+        if (!KERBS || m.z < KERBS[0]) [[190, 4, 0], [330, 16, 2.1], [460, 2, 4.2]].forEach(([bv, bu, ph]) => {
           const restU = bu, restV = bv;
-          // Flight: crouch at 1.2, spring at 1.4, one out-and-back circle, landed by 5.6.
-          const fly = dt >= 1.4 && dt < 5.4;
-          const p = fly ? (dt - 1.4) / 4 : 0;
-          const crouch = dt >= 1.2 && dt < 1.4 ? 1 - (dt - 1.2) / 0.2 : 0;
+          // Flight: crouch as the panels go green, spring 0.2 s later, one out-and-back circle in 4 s.
+          const w0 = CROSS.walk;
+          const fly = dt >= w0 + 0.2 && dt < w0 + 4.2;
+          const p = fly ? (dt - w0 - 0.2) / 4 : 0;
+          const crouch = dt >= w0 && dt < w0 + 0.2 ? 1 - (dt - w0) / 0.2 : 0;
           const u = restU + (fly ? Math.sin(Math.PI * p) * 430 : 0);
           const v = restV + (fly ? Math.sin(2 * Math.PI * p) * 90 : 0);
           const yb = m.y + 2 + (fly ? Math.sin(Math.PI * p) * 150 : 0) - crouch * 2;
@@ -5084,6 +5199,91 @@
           S([P(u - 6, yb + 4, v), P(u - 13, yb + 3 + (fly ? 5 : 0), v),
              P(u - 13, yb + 5 + (fly ? 5 : 0), v), P(u - 6, yb + 6, v)], colD, lit * 0.78);
         });
+      } else if (shape === "helm") {
+        /* X1a: the helm stand by Moji's ferry berth -- the Kanmon Strait Museum's own exhibit made
+           a prop. The museum's strait zone keeps a ship-handling simulator where a visitor takes a
+           wheel and a speed lever and crosses the strait against its stream on a screen
+           (kitakyushulife.jp, 2025-03-06); this is the stand such a thing stands at, and its press
+           opens the toy (js/games.js `helm`). A binnacle column on a low base, a spoked wheel on
+           the side the visitor walks up to, a console with the speed lever, and a screen behind
+           it that is dark and wordless -- a faint chart of two shores and a channel, never a
+           word or a number, because what a real screen says is not ours to write. Static: the
+           stand has no motion of its own, so a still frame stays still. */
+        const along = Math.abs(m.ry) > 45;
+        const dir = along ? (m.x < 0 ? 1 : -1) : -1;
+        const P = (u, v, y) => (along ? [m.x + dir * v, m.y + y, m.z + u] : [m.x + u, m.y + y, m.z + dir * v]);
+        const part = (u0, u1, v0, v1, y0, y1, col, k = 0) => {
+          // a local box: its faces, culled against the eye, in the stand's own frame
+          const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+          const c = P(cu, cv, 0);
+          // facesOf reads w/d as world x/z extents at ry 0; the stand's own turn is already in P
+          facesOf({ ...m, x: c[0], z: c[2], y: m.y + y0, h: y1 - y0,
+                    w: along ? v1 - v0 : u1 - u0, d: along ? u1 - u0 : v1 - v0, ry: 0 })
+            .forEach((f) => {
+              const toward = f.n[0] * (C.x - f.p[0][0]) + f.n[1] * (C.eye - f.p[0][1])
+                           + f.n[2] * (C.z - f.p[0][2]);
+              if (toward <= 0) return;
+              const q = add(C, f.p, ZERO8, "flat", mix(col, f.k + k + (lit - 0.7) * 0.2));
+              if (q) { q.lit = lit; drawn.push(q); }
+            });
+        };
+        const Q = (pts, col, l, self) => {
+          const q = add(C, pts, ZERO8, "flat", col);
+          if (!q) return;
+          q.lit = l;
+          if (self) { q.nolite = true; q.day = false; }
+          drawn.push(q);
+        };
+        const hw = m.w / 2, hd = m.d / 2;
+        const deskY = Math.min(112, m.h * 0.75);
+        // the base, the binnacle column, the console desk, the screen's housing
+        part(-hw * 0.9, hw * 0.9, -hd * 0.9, hd * 0.9, 0, 8, mix(base, -0.12));
+        part(-15, 15, -12, 15, 8, deskY - 14, base, 0.04);
+        part(-hw, hw, -hd * 0.72, hd * 0.2, deskY - 14, deskY, mix(base, 0.06));
+        const scV = -hd * 0.62;                                  // the screen's front plane
+        part(-hw * 0.94, hw * 0.94, scV - 6, scV, deskY, m.h, mix(base, -0.18));
+        // the glass: dark, lit from inside, a chart with no words on it
+        const g0 = deskY + 5, g1 = m.h - 5, gu = hw * 0.84, gv = scV + 0.8;
+        Q([P(-gu, gv, g0), P(gu, gv, g0), P(gu, gv, g1), P(-gu, gv, g1)], "#0d1a2a", 0.6, true);
+        const midY = (g0 + g1) / 2, span = g1 - g0;
+        [[-0.34, 0.06], [0.30, -0.05]].forEach(([off, tilt]) => {         // the two shores
+          const y = midY + off * span;
+          Q([P(-gu + 3, gv + 0.3, y - tilt * span), P(gu - 3, gv + 0.3, y + tilt * span),
+             P(gu - 3, gv + 0.3, y + tilt * span + 1.6), P(-gu + 3, gv + 0.3, y - tilt * span + 1.6)],
+            "rgba(150,190,210,0.6)", 0.95, true);
+        });
+        Q([P(-3, gv + 0.4, midY - span * 0.26), P(3, gv + 0.4, midY - span * 0.26),
+           P(3, gv + 0.4, midY - span * 0.26 + 5), P(-3, gv + 0.4, midY - span * 0.26 + 5)],
+          "#eef4f7", 1.2, true);                                    // the ferry, at her quay
+        // the speed lever on the desk's right: a quadrant, a handle, a red knob
+        const lu = hw * 0.62;
+        part(lu - 5, lu + 5, -6, 4, deskY, deskY + 5, mix(base, -0.25));
+        Q([P(lu - 1.2, 0, deskY + 5), P(lu + 1.2, 0, deskY + 5), P(lu + 1.2, 3, deskY + 20),
+           P(lu - 1.2, 3, deskY + 20)], "#b9c0c6", lit * 1.05);
+        Q([P(lu - 3, 3.2, deskY + 18), P(lu + 3, 3.2, deskY + 18), P(lu + 3, 3.2, deskY + 24),
+           P(lu - 3, 3.2, deskY + 24)], "#b8443a", lit * 1.1);
+        // the wheel, on the column's open face: rim, spokes running out to handles, a brass hub
+        const vW = 18, hubY = Math.min(100, deskY - 12), R = 30, RH = 38;
+        const at = (r, ang, v = vW) => P(Math.cos(ang) * r, v, hubY + Math.sin(ang) * r);
+        for (let i = 0; i < 16; i++) {
+          const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2;
+          Q([at(R + 1.5, a0), at(R + 1.5, a1), at(R - 2.5, a1), at(R - 2.5, a0)], "#8a5a3a", lit * 1.0);
+        }
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const ox = -Math.sin(ang), oy = Math.cos(ang);
+          const S = (r, w) => [P(Math.cos(ang) * r + ox * w, vW - 0.3, hubY + Math.sin(ang) * r + oy * w),
+                               P(Math.cos(ang) * r - ox * w, vW - 0.3, hubY + Math.sin(ang) * r - oy * w)];
+          const [s0a, s0b] = S(4, 1.2), [s1a, s1b] = S(R - 2, 1.2);
+          Q([s0a, s1a, s1b, s0b], "#7a4e30", lit * 0.95);
+          const [h0a, h0b] = S(R + 1, 1.9), [h1a, h1b] = S(RH, 1.6);
+          Q([h0a, h1a, h1b, h0b], "#6b4429", lit * 0.98);
+        }
+        const hub = [];
+        for (let i = 0; i < 8; i++) hub.push(at(5.5, (i + 0.5) * Math.PI / 4, vW + 0.5));
+        Q(hub, "#c9a24a", lit * 1.15);
+        // the wheel's shaft into the column, so the wheel is mounted, not floating
+        part(-2.5, 2.5, 15, vW, hubY - 2.5, hubY + 2.5, "#8a8f86");
       } else if (shape === "gate") {
         /* Kaminarimon from inside the precinct (round 32): the gate the lane is entered through and
            left by, 11.7 m tall and 11.4 m wide (Sensō-ji; Wikipedia). Its passage carries the great
@@ -6626,7 +6826,55 @@
         // baseline sample two to three seconds in, and a pool whose rings had already died reads
         // as a frame that never changed. Everything is gone by 3.9 s — well before the gate's
         // settle sample at 4.1 s asks the pool to be back at rest.
-        {
+        /* X1b: the strait's own answer is its tide (`demo: "tide"`). The Kanmon's stream runs east
+           or west at up to 9.4 knots and turns about every six hours, with only minutes of slack
+           between (Japan Tourism Agency, mlit.go.jp/tagengo-db/en/R5-00689.html; maritime-forum.jp,
+           "Overview of the Kanmon Kaikyo"). A press plays one turn on the table: pale streaks run
+           east (+x, toward the bridge's side of the hall) on a swell of speed, slow to nothing at
+           slack, turn and run west, and are gone by 7.0 s -- the row holds 7.5. Positions are the
+           integral of the speed, so the streaks decelerate rather than jump; everything reads the
+           press's clock alone, so the turn plays under prefers-reduced-motion too, and with no
+           press this block draws nothing. */
+        if (m.el && m.el.dataset.demo === "tide") {
+          const dAt = m.el.__demoAt;
+          const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
+          if (dt >= 0 && dt < 7.0) {
+            const V = 120;                                        // cm/s at the swell's peak
+            // the swell's speed is a half sine over [t0, t1]; `bell` is its integral, the distance
+            const bell = (t, t0, t1) => (t <= t0 ? 0 : t >= t1 ? (t1 - t0) / Math.PI * 2
+              : (t1 - t0) / Math.PI * (1 - Math.cos(Math.PI * (t - t0) / (t1 - t0))));
+            const speed = (t, t0, t1) => (t <= t0 || t >= t1 ? 0 : Math.sin(Math.PI * (t - t0) / (t1 - t0)));
+            const shift = V * (bell(dt, 0.2, 2.8) - bell(dt, 3.4, 6.4));
+            const flow = speed(dt, 0.2, 2.8) - speed(dt, 3.4, 6.4);       // +1 east … -1 west
+            const fade = Math.min(1, dt / 0.3, (7.0 - dt) / 0.6);
+            const alpha = (0.12 + 0.5 * Math.abs(flow)) * fade;
+            const sgn = flow >= 0 ? 1 : -1;
+            const span = m.w - 40, x0 = m.x - span / 2;
+            for (let i = 0; i < 14; i++) {
+              const lane = ((i * 5) % 14 + 0.5) / 14;                // across the channel
+              const zc = m.z - m.d * 0.42 + lane * m.d * 0.84;
+              // mid-channel runs hardest, the edges by the quays least
+              const k = 0.55 + 0.45 * Math.sin(Math.PI * lane);
+              const len = 26 + 30 * Math.abs(flow) * k;
+              const u = (((i * 131.7 + shift * k) % span) + span) % span;
+              const xh = x0 + u, xt = xh - sgn * len;
+              const lo = Math.max(x0, Math.min(xh, xt)), hi = Math.min(x0 + span, Math.max(xh, xt));
+              if (hi - lo < 2) continue;
+              const q = add(C, [[lo, m.y + 2.2, zc - 1.3], [hi, m.y + 2.2, zc - 1.3],
+                                [hi, m.y + 2.2, zc + 1.3], [lo, m.y + 2.2, zc + 1.3]],
+                            ZERO8, "flat", `rgba(214,236,246,${(alpha * k).toFixed(3)})`);
+              if (q) { q.lit = 1.2; q.nolite = true; drawn.push(q); }
+              // the head of each streak is brighter: the eye reads which way the water goes
+              const hx0 = Math.max(x0, Math.min(xh, xh - sgn * 7)), hx1 = Math.min(x0 + span, Math.max(xh, xh - sgn * 7));
+              if (hx1 - hx0 >= 1) {
+                const hq = add(C, [[hx0, m.y + 2.4, zc - 2.0], [hx1, m.y + 2.4, zc - 2.0],
+                                   [hx1, m.y + 2.4, zc + 2.0], [hx0, m.y + 2.4, zc + 2.0]],
+                               ZERO8, "flat", `rgba(238,246,250,${Math.min(0.85, alpha * 1.5).toFixed(3)})`);
+                if (hq) { hq.lit = 1.3; hq.nolite = true; drawn.push(hq); }
+              }
+            }
+          }
+        } else {
           const dAt = m.el && m.el.__demoAt;
           if (dAt) {
             const dt = (performance.now() - dAt) / 1000;
@@ -7990,15 +8238,52 @@
           [["#7fb6c4", -0.44], ["#a8cdd4", -0.06], ["#dce9e8", 0.3]],     // fishmonger
           [["#e0c47a", -0.44], ["#cba85c", -0.06], ["#b8924a", 0.3]],     // cheesemonger
         ];
-        PALETTES[Math.abs(Math.round(m.z)) % PALETTES.length].forEach(([col, cx]) => {
-          const gx = cx * hw;
-          const goodsY = m.h * 0.28;
-          const q = add(C, [P(gx - 8, m.d * 0.16, goodsY), P(gx + 8, m.d * 0.16, goodsY),
-                            P(gx + 6, m.d * 0.16, goodsY + 7), P(gx, m.d * 0.16, goodsY + 10),
-                            P(gx - 6, m.d * 0.16, goodsY + 7)],
-                        new Array(10).fill(0), "flat", col);
-          if (q) { q.lit = lit * 1.15; drawn.push(q); }
-        });
+        if (m.goods === "banana") {
+          /* X1c: Moji's banana board (`goods: "banana"`). The trade the port keeps a monument to
+             sold Taiwan's bunches whole -- green ones for the ripening cellars, ripe ones, and the
+             ones that ripened too far in the hold and went cheapest, spotted -- so the counter
+             carries one bunch of each, fingers fanned up from the crown, laid on the board the
+             seller slaps. No price card and no person: the board is the whole of it. */
+          [[-0.5, "#a6c24e", "#55782a", 0], [-0.08, "#ecc93f", "#7d6a26", 0],
+           [0.34, "#dfae3c", "#5a3c1c", 2]].forEach(([cx, col, tip, spots], b) => {
+            const gx = cx * hw, gy = m.h * 0.27, gv = m.d * 0.16 + b * 0.3;
+            for (let j = 0; j < 5; j++) {
+              const bx = gx + (j - 2) * 3.4, ox = (j - 2) * 4.6, L = 17 - Math.abs(j - 2) * 1.6;
+              const v = gv + j * 0.12;
+              const q = add(C, [P(bx - 1.7, v, gy + 2), P(bx + 1.7, v, gy + 2),
+                                P(bx + 1.7 + ox * 0.6 + 1.6, v, gy + 2 + L * 0.55),
+                                P(bx + ox + 1.5, v, gy + 2 + L), P(bx + ox - 1.5, v, gy + 2 + L),
+                                P(bx - 1.7 + ox * 0.6 - 0.8, v, gy + 2 + L * 0.55)],
+                            new Array(12).fill(0), "flat", mix(col, (j % 2 ? -0.06 : 0.04)));
+              if (q) { q.lit = lit * 1.15; drawn.push(q); }
+              const t = add(C, [P(bx + ox - 1.5, v + 0.05, gy + L - 0.4), P(bx + ox + 1.5, v + 0.05, gy + L - 0.4),
+                                P(bx + ox + 1.5, v + 0.05, gy + 2 + L), P(bx + ox - 1.5, v + 0.05, gy + 2 + L)],
+                            ZERO8, "flat", tip);
+              if (t) { t.lit = lit; drawn.push(t); }
+              for (let k = 0; k < spots; k++) {
+                const sy = gy + 2 + L * (0.3 + k * 0.3), su = bx + ox * (0.3 + k * 0.3);
+                const sp = add(C, [P(su - 0.9, v + 0.06, sy), P(su + 0.9, v + 0.06, sy),
+                                   P(su + 0.9, v + 0.06, sy + 1.6), P(su - 0.9, v + 0.06, sy + 1.6)],
+                               ZERO8, "flat", "#4a2f16");
+                if (sp) { sp.lit = lit; drawn.push(sp); }
+              }
+            }
+            const crown = add(C, [P(gx - 4, gv + 0.7, gy), P(gx + 4, gv + 0.7, gy),
+                                  P(gx + 3, gv + 0.7, gy + 4), P(gx - 3, gv + 0.7, gy + 4)],
+                              ZERO8, "flat", "#6b4b2c");
+            if (crown) { crown.lit = lit; drawn.push(crown); }
+          });
+        } else {
+          PALETTES[Math.abs(Math.round(m.z)) % PALETTES.length].forEach(([col, cx]) => {
+            const gx = cx * hw;
+            const goodsY = m.h * 0.28;
+            const q = add(C, [P(gx - 8, m.d * 0.16, goodsY), P(gx + 8, m.d * 0.16, goodsY),
+                              P(gx + 6, m.d * 0.16, goodsY + 7), P(gx, m.d * 0.16, goodsY + 10),
+                              P(gx - 6, m.d * 0.16, goodsY + 7)],
+                          new Array(10).fill(0), "flat", col);
+            if (q) { q.lit = lit * 1.15; drawn.push(q); }
+          });
+        }
         const fl = (0.75 + openK * 0.25 + (ease ? 0.1 * Math.sin(T * 5.2 + m.z * 0.1) : 0)).toFixed(2);
         const lampq = add(C, [P(-7, m.d * 0.42, m.h * 0.58), P(7, m.d * 0.42, m.h * 0.58),
                               P(7, m.d * 0.42, m.h * 0.66), P(-7, m.d * 0.42, m.h * 0.66)],
@@ -9628,6 +9913,7 @@
     raf = 0;
     const tickT0 = performance.now();
     tickCount++;
+    if (KERBS) crossOpen = crossPhase(signalT()).open;
     /* Round 56, and this one was the difference between "slow" and "broken": the simulation used
        to throw away every part of a frame longer than 120 ms. A frame longer than 120 ms is exactly
        what a software rasteriser produces (measured here: 250 ms at 1024×640), so the body moved at
@@ -10451,6 +10737,9 @@
                       mistake `_aim.mjs` made until round 72). The state is exposed so a probe can ask
                       the lane whether it has finished rather than watch for it to sit still. */
                    get glide() { return gliding ? { z: gliding.to, x: gliding.x } : null; },
+                   // X2: the crossing's kerbs and where its clock stands (null on a lane without one)
+                   get crossing() { return KERBS ? { kerbs: KERBS.slice(), open: crossOpen,
+                                                     ...crossPhase(signalT()) } : null; },
                    get drawQuads() { return quads; },
                    get wallHalf() { return WALL; }, get radius() { return PLAYER_RADIUS; },
                    get halfWidth() { return HALF; },
