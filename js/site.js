@@ -208,6 +208,43 @@
     for (const w of WPSEGS) if (z >= w[0] && z <= w[1]) h = Math.max(h, w[2]);
     return Math.max(h, halfAt(z));
   };
+  /* X2: a lane whose street opens onto a road. `gaps` are depths with no side wall (the corner
+     gives onto the crossing and the roads leaving it), `road` the depths where the lane lays no
+     paving of its own (the backdrop's asphalt and stripes are the ground there), and `kerbs` the
+     two kerb lines of a crossing the body may enter only while its signal gives it (see
+     `crossPhase`). All three are authored on the record's `lane` in scene centimetres. */
+  const zRanges = (name) => {
+    try { const a = JSON.parse(layer.getAttribute(name) || "[]");
+          return Array.isArray(a) ? a.filter((r) => Array.isArray(r) && r.length >= 2) : []; }
+    catch (_) { return []; }
+  };
+  const GAPS = zRanges("data-lane-gaps"), ROAD = zRanges("data-lane-road");
+  const inRanges = (list, z0, z1) => list.some((r) => z0 >= r[0] - 0.01 && z1 <= r[1] + 0.01);
+  const KERBS = (() => {
+    const k = zRanges("data-lane-kerbs")[0];
+    return k && k[1] > k[0] ? [Number(k[0]), Number(k[1])] : null;
+  })();
+  /* X2: the scramble's cycle as the model plays it, from a press on either signal (the press stands
+     for the wait at a crossing that cycles on its own). The vehicle lamps run green, amber, red;
+     after a second of all-red every corner's panel goes green at once and the kerbs open; the panels
+     flash for the last seconds -- nobody starts across on a flashing panel, but a body already on
+     the crossing finishes -- and then everything holds red again. 30 s of green is the model's
+     compression: the sources give 37 to 50 s of walk in a cycle of about 140 s (Shibuya record). */
+  const CROSS = { amber: 1.5, red: 3.5, walk: 4.5, flash: 34.5, done: 38.5, end: 40 };
+  const crossPhase = (t) => {
+    if (!(t >= 0) || t >= CROSS.end) return { veh: "r", ped: "off", open: false, t: -1 };
+    return { veh: t < CROSS.amber ? "g" : t < CROSS.red ? "a" : "r",
+             ped: t < CROSS.walk ? "off" : t < CROSS.flash ? "on" : t < CROSS.done ? "flash" : "off",
+             open: t >= CROSS.walk && t < CROSS.flash, t };
+  };
+  let signalEls = null;
+  const signalT = () => {
+    if (!signalEls) signalEls = Array.from(layer.querySelectorAll('[data-demo="signal"]'));
+    let at = -Infinity;
+    for (const el of signalEls) if (el.__demoAt && el.__demoAt > at) at = el.__demoAt;
+    return at > -Infinity ? (performance.now() - at) / 1000 : -1;
+  };
+  let crossOpen = !KERBS;    // refreshed at the top of every tick
   const MIN_D = -30, REACH = 190, MAX_PITCH_UP = 24, MAX_PITCH_DOWN = 34;
   const clampPitch = (value) => clamp(value, -MAX_PITCH_UP, MAX_PITCH_DOWN);
   const MAX_HEIGHT = Math.max(0, CEIL - EYE - HEAD_CLEARANCE);
@@ -1633,7 +1670,18 @@
   // Use the distance from the body circle to the prop's rotated rectangle, rather than colliding
   // with its radius-expanded bounding *box*. The box clipped corners and made a visitor touching a
   // prop's front face unable to slide along it; a circle/OBB test preserves the real clearance.
-  const collidesAt = (px, pz) => colliders.some((b) => {
+  /* X2: a shut crossing is a solid for a body that is not already on it. A body caught on the
+     stripes when the panels stop being green walks on and finishes, the way a pedestrian does; one
+     on either pavement waits at the kerb. The planners, the wedge probes and the gates all ask
+     `collidesAt`, so they all see the same kerb the body does. The one exception is the stop
+     rail's glide: a stop is a bookmark and always arrives (verify-collision, "stranded x0"), so the
+     glide does not wait for the signal; on foot, the kerb holds. */
+  const gateShut = (pz) => {
+    if (!KERBS || crossOpen || gliding) return false;
+    const k0 = KERBS[0] - PLAYER_RADIUS, k1 = KERBS[1] + PLAYER_RADIUS;
+    return !(depth > k0 && depth < k1) && pz > k0 && pz < k1;
+  };
+  const collidesAt = (px, pz) => gateShut(pz) || colliders.some((b) => {
     const dx = px - b.x, dz = pz - b.z;
     const localX = dx * b.c + dz * b.s, localD = -dx * b.s + dz * b.c;
     const outX = Math.max(Math.abs(localX) - b.w / 2, 0);
@@ -2486,8 +2534,9 @@
     /* The four child spaces' own demonstrations (their records). Every row rides a branch that
        already existed except the crossing's signal — that one is a shape of its own, written with
        the row — and hold is the branch's window plus half a second, the rule the rows keep. */
-    signal: { hold: 6.5, say: "The crossing's signals change: the vehicle lamps run their cycle and "
-      + "the crossing's own panel comes up green — the minute the light gives the crossing, played once." },
+    signal: { hold: CROSS.end + 0.5, say: "The crossing's signals change: the vehicle lamps run to red and "
+      + "every corner's panel comes up green at once — the kerb is open. The model gives the crossing "
+      + "30 seconds of green; the real phase runs 37 to 50." },
     lift: { hold: 6.5, say: "The lift doors part on the lit cab: the car came down to this landing, "
       + "holds for a breath, and the doors meet again." },
     spring: { hold: 4.5, say: "The spring comes up under the water: rings leave the vent, widen, "
@@ -3710,6 +3759,7 @@
       const Wq = halfAt(zc);
       [-1, 1].forEach((side) => {
         if (surfaces.length && cladCovers(side, z, z1)) return;
+        if (GAPS.length && inRanges(GAPS, z, z1)) return;     // X2: the corner opens onto the roads
         const px = side * Wq;
         const q = add(C, [[px, 0, z], [px, 0, z1], [px, WALL_TOP, z1], [px, WALL_TOP, z]],
                       [z * DPM, 0, z1 * DPM, 0, z1 * DPM, -WALL_TOP * DPM, z * DPM, -WALL_TOP * DPM],
@@ -3719,7 +3769,8 @@
       });
       const hole = holes.find((h) => h.z0 < z1 && h.z1 > z);
       const P = pavedAt(zc);            // what is paved: the walk, or the square's whole floor
-      if (!hole) floorPiece(-P, P, z, z1, zc);
+      if (ROAD.length && inRanges(ROAD, z, z1)) { /* X2: the road's own asphalt is the ground */ }
+      else if (!hole) floorPiece(-P, P, z, z1, zc);
       else {
         const ha = Math.max(z, hole.z0), hb = Math.min(z1, hole.z1);
         floorPiece(-P, P, z, ha, zc);
@@ -5057,11 +5108,15 @@
           const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; drawn.push(q); }
         };
-        const dAt = m.el && m.el.__demoAt;
-        const dt = dAt ? (performance.now() - dAt) / 1000 : -1;
-        const cyc = dt >= 0 && dt < 6;                 // 6 s of the row's 6.5, then held again
-        const veh = cyc ? (dt < 0.8 ? "g" : dt < 1.2 ? "a" : "r") : "r";   // held: red up
-        const ped = cyc && dt >= 1.2 && dt < 5.4;      // the crossing's own minute
+        /* X2: every signal on the corner runs the one crossing clock (`crossPhase`), so a press on
+           either post changes both: the near post's panel faces the far kerb and the far post's
+           faces this one, the way a crossing's pedestrian lamps face the people waiting for them.
+           The flashing end blinks once a second, and holds steady under reduced motion. */
+        const dt = signalT();
+        const cph = crossPhase(dt);
+        const veh = cph.veh;
+        const ped = cph.ped === "on"
+          || (cph.ped === "flash" && (!ease || Math.floor(dt * 2) % 2 === 0));
         const LAMP = { r: ["#ff5346", 1.9], a: ["#ffb347", 1.75], g: ["#4ade80", 1.9],
                        off: ["#241d22", 0.18] };
         const poleH = m.h * 0.64, headH = m.h - poleH;
@@ -5107,12 +5162,14 @@
            ease-gated like every NPC's idle, so a still picture stays still. */
         const S = (pts, col, l) => { const q = add(C, pts, ZERO8, "flat", col);
           if (q) { q.lit = l; } };
-        [[190, 4, 0], [330, 16, 2.1], [460, 2, 4.2]].forEach(([bv, bu, ph]) => {
+        // X2: the flock pecks at the waiting line on the near kerb only; the far post stands alone.
+        if (!KERBS || m.z < KERBS[0]) [[190, 4, 0], [330, 16, 2.1], [460, 2, 4.2]].forEach(([bv, bu, ph]) => {
           const restU = bu, restV = bv;
-          // Flight: crouch at 1.2, spring at 1.4, one out-and-back circle, landed by 5.6.
-          const fly = dt >= 1.4 && dt < 5.4;
-          const p = fly ? (dt - 1.4) / 4 : 0;
-          const crouch = dt >= 1.2 && dt < 1.4 ? 1 - (dt - 1.2) / 0.2 : 0;
+          // Flight: crouch as the panels go green, spring 0.2 s later, one out-and-back circle in 4 s.
+          const w0 = CROSS.walk;
+          const fly = dt >= w0 + 0.2 && dt < w0 + 4.2;
+          const p = fly ? (dt - w0 - 0.2) / 4 : 0;
+          const crouch = dt >= w0 && dt < w0 + 0.2 ? 1 - (dt - w0) / 0.2 : 0;
           const u = restU + (fly ? Math.sin(Math.PI * p) * 430 : 0);
           const v = restV + (fly ? Math.sin(2 * Math.PI * p) * 90 : 0);
           const yb = m.y + 2 + (fly ? Math.sin(Math.PI * p) * 150 : 0) - crouch * 2;
@@ -9856,6 +9913,7 @@
     raf = 0;
     const tickT0 = performance.now();
     tickCount++;
+    if (KERBS) crossOpen = crossPhase(signalT()).open;
     /* Round 56, and this one was the difference between "slow" and "broken": the simulation used
        to throw away every part of a frame longer than 120 ms. A frame longer than 120 ms is exactly
        what a software rasteriser produces (measured here: 250 ms at 1024×640), so the body moved at
@@ -10679,6 +10737,9 @@
                       mistake `_aim.mjs` made until round 72). The state is exposed so a probe can ask
                       the lane whether it has finished rather than watch for it to sit still. */
                    get glide() { return gliding ? { z: gliding.to, x: gliding.x } : null; },
+                   // X2: the crossing's kerbs and where its clock stands (null on a lane without one)
+                   get crossing() { return KERBS ? { kerbs: KERBS.slice(), open: crossOpen,
+                                                     ...crossPhase(signalT()) } : null; },
                    get drawQuads() { return quads; },
                    get wallHalf() { return WALL; }, get radius() { return PLAYER_RADIUS; },
                    get halfWidth() { return HALF; },

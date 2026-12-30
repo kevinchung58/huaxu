@@ -87,6 +87,11 @@ Dressing fails in one of two ways and both are boring to fix late:
 - **The object at the wrong height.** A deck authored at the waterline is *under* the water and
   draws nothing at all — Moji's closed drawbridge was a plane below the surface at `y:80` and is at
   `y:92`. Whenever a prop is invisible, suspect its `y` before suspecting the renderer.
+- **`ry: 180` is a side wall.** Painters read `|ry| > 45` as wall-mounted and run the width down
+  the lane. Four child-room exits authored at 180 were drawn edge-on, a sliver from the lane:
+  `verify-box` found 2 px of `door-back-sx` from Shibuya's far stop, and from stop 0 a fill of 3 %.
+  A door that faces down the lane is `ry: 0`, like every other way back. Only a stop that looks
+  back shows this, so look back from the farthest stop when a lane grows.
 - **The textured block.** A `box` whose faces wear a tile (`MATS`: crate, planter, bench, parapet,
   deckwall; or a record `tile`) gets no face shade in a hall. `q.lit` only warms a colour in the
   shader (`laneWarm`), and a hall's hemisphere light is one colour above and below, so the three

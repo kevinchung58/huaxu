@@ -418,6 +418,28 @@ each step as `ix.hold = ix.hold || !!keys.space || pdown`.
   answer is a press (the banana board before X1c drew its coin cursor) fails there, and a visitor
   with a mouse sees a dead panel until they click.
 
+## 6e. A kerb that opens: a solid with a clock
+
+X2 made the Shibuya scramble walkable only on green. The gate is a dynamic solid in `collidesAt`
+itself (`gateShut`), not a clamp in `moveStep`. While the crossing's clock (`crossPhase`, started by
+the reach-bar press on either signal) is not on green, the band between the two `kerbs` collides for
+a body that is not already on it. Every planner, wedge probe and gate asks `collidesAt`, so they all
+see the kerb the body sees. A clamp only in the step would read as "freeze with an exit" to
+`verify-collision`. Three rules came with it:
+
+- **A body caught on the band finishes.** The test is "is the body on it now", not "is it red";
+  flashing green shuts the kerbs to new walkers only.
+- **The stop rail's glide is exempt.** A stop is a bookmark and always arrives (`verify-collision`
+  "stranded x0"). Behind a kerb that the glide had to respect, the far stop ended at the near kerb.
+- **A gate presses through the bar, never through a prop's box.** A pointer click on a `.walk-hit`
+  only focuses the view (round 71). X2's first browser check clicked the post's box, and nothing
+  started. `verify-experience`'s scramble walk turns to the post, walks into reach and clicks
+  `[data-walk-open]`.
+
+Instruments: `tests/scramble.test.cjs` (jsdom, the clock back-dated through `__demoAt`). With the
+gate removed it fails at "held at the near kerb (2348.1 <= 2016)". `ONLY=scramble` in
+`verify-experience` walks the same contract with real keys, the mouse or `TOUCH=1`.
+
 ## 7. Order of work for a change like this
 
 1. Write or extend the probe **first** (`_popup-audit`, `_turnprobe`, `_census` for what is pressable

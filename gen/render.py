@@ -699,6 +699,14 @@ def walk_html(d, drawer):
     max_d_attr += f' data-lane-vault="{lane["vault"]}"' if lane.get("vault") else ""
     max_d_attr += ' data-lane-open-back="1"' if lane.get("open_back") else ""
     max_d_attr += ' data-lane-open-end="1"' if lane.get("open_end") else ""
+    # X2: a corner that opens onto a road -- no side wall over `gaps`, no paving over `road` (the
+    # backdrop's asphalt is the ground there), and the two `kerbs` a crossing's signal opens. Scene
+    # centimetres like `max_d`, with edges on the renderer's 60 cm slices from the lane's back.
+    for key in ("gaps", "road"):
+        if lane.get(key):
+            max_d_attr += f" data-lane-{key}='{json.dumps(lane[key], separators=(',', ':'))}'"
+    if lane.get("kerbs"):
+        max_d_attr += f" data-lane-kerbs='{json.dumps([lane['kerbs']], separators=(',', ':'))}'"
     max_d_attr += ' data-lane-under="1"' if lane.get("under") else ""
     max_d_attr += f' data-lane-wallmat="{escape(lane["wallmat"])}"' if lane.get("wallmat") else ""
     # A place may own its ground: the pod walks on dark steel, not the street's concrete.

@@ -19,7 +19,7 @@
   **合併要站主授權或明確交辦**（PR #22 是站主 2026-11-17 把「要不要合併」交給代理的那一次；
   PR #34（rounds 0–3：midway-a 修復＋environment-loop E1–E15＋閘門真 bug 修復）於 2026-12-28
   站主交辦後合併）。
-- **三層驗證**：`node --test`（26 支、`# tests 196`，約 83 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
+- **三層驗證**：`node --test`（27 支、`# tests 198`，約 110 s；其中幾條會開 Chromium）→ `.verify/` 閘門 38 支
   （§2.3 的清單就是「有沒有跑」的判準；整段用 `python3 bin/gate-all.py` 跑，讀的就是那份清單，現在 47 條命令）
   → 量具（§2.4，只在需要數字時跑）。效能看 `tools/bench.mjs`（§5.6）。skills 32 個（`verify-skills` 160/160）。
 - **可玩移動**：步行 165 cm/s、Shift 加速 1.55×（run 上限 256 cm/s）；可切換自行車（B／HUD 按鈕），
@@ -85,9 +85,9 @@ node 自報 96 s），所以排時間看上一行的分鐘數，不要看牆鐘�
 ```sh
 sh bin/restore-env && sh bin/preview          # 環境 + 伺服器（0.0.0.0:8080）
 # ── 不開瀏覽器（秒級）──
-node --test                                    # `# tests 196`（26 支，約 85 s；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
-node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄（2026-12-30 全 12 頁跑過：11 頁 +0；fukuoka 因 helm＋香蕉攤、再加 X0 木箱框，rooms 因木箱框，只重錄那兩列：`BASELINE=/tmp/x.json PAGES=… --write` 再併回）
-node .verify/verify-shapes.mjs                 # 316 個 prop 都有形（2026-12-30：+helm-mj、+foodstall-mj）
+node --test                                    # `# tests 198`（27 支，約 110 s；含 `scramble` 的路口契約；jsdom 巷道——含 3 條 `idle-pulse` 假時鐘——、環境、`page-refs` 讀產出的頁面：id 不重複、aria 指到的 id 在、連到的檔案與錨點在；其餘讀檔案或開瀏覽器）
+node tools/bench.mjs                           # 效能基準（§5.6）；`--check` 是預設，`--write` 重錄（2026-12-30 全 12 頁跑過：11 頁 +0；fukuoka 因 helm＋香蕉攤、再加 X0 木箱框，rooms 因木箱框，shibuya 因對角（+46 quads／+2 calls），只重錄那三列：`BASELINE=/tmp/x.json PAGES=… --write` 再併回）
+node .verify/verify-shapes.mjs                 # 318 個 prop 都有形（2026-12-30：+helm-mj、+foodstall-mj、+signal-sx-far、+screen-sx-far）
 node .verify/verify-geometry.mjs
 node .verify/verify-clash.mjs
 node .verify/verify-tables.mjs
@@ -95,13 +95,13 @@ node .verify/verify-chain.mjs
 node .verify/verify-games.mjs                  # 42/42（含 kingyo 的指標按住：拿掉 `|| pdown` 就 41/42）
 node .verify/shader-lits.mjs                   # 6 個 shader program 完整
 node .verify/verify-walk.mjs                   # 213/213
-node .verify/verify-sources.mjs                # 11/11（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字、串接可 parse、每個頂層名字全程式單義=0/362 深層重用）
+node .verify/verify-sources.mjs                # 11/11（4 支組成的頁面程式：順序、?v= 同一顆、沒有重複頂層名字、串接可 parse、每個頂層名字全程式單義=0/372 深層重用）
 node .verify/verify-csslive.mjs                # 546 條選擇器：LIVE 400／RUNTIME 123／DORMANT 5／DEAD 0
 node .verify/verify-ux.mjs                     # 72/72（按壓的動詞表、文字只給 read）
 node .verify/verify-overlay.mjs                # 98/98（什麼可以蓋在走頁上、由哪個手勢；2026-12-30）
 node .verify/verify-exit.mjs                   # 93/93（每一種進去都有訪客認得的出口；收合後焦點落在畫得出來的東西上）
 node .verify/verify-rooms-e2e.cjs              # 72/72（0 failures）
-node .verify/verify-body.mjs                   # 99/99
+node .verify/verify-body.mjs                   # 100/100
 node .verify/verify-story.mjs                  # 27/27
 node .verify/verify-skills.mjs                 # 160/160（32 個 skill 都註冊、都有路由）
 node .verify/verify-gen.mjs                    # 7/7（無孤兒模組、名字不重複、閘門讀得到全部、
@@ -113,9 +113,9 @@ md5sum *.html > /tmp/a && python3 _gen_html.py && md5sum *.html > /tmp/b && diff
 sh bin/gate node .verify/verify-feel.mjs          # 15/15（獨佔；轉速讀 `__walk.turnRate`，帳本兩條）
 sh bin/gate node .verify/verify-look.mjs          # 5 張桌子都量到
 sh bin/gate node .verify/verify-nowebgl.mjs       # 35/35
-sh bin/gate node .verify/verify-island.cjs        # 75 站都看得到東西（門檻：empty ≤ 60 %；約 8 分鐘；2026-12-24 重測，57 是舊站數）
+sh bin/gate node .verify/verify-island.cjs        # 76 站都看得到東西（門檻：empty ≤ 60 %；約 8 分鐘；2026-12-30 +澀谷 stop 4，只跑 `PAGES=rooms-shibuya.html`：5/5，stop 4 empty 6.7 %）
 sh bin/gate node .verify/verify-mirror.mjs        # 看到的就是按到的（框與鏡像框各自碰到的暖色塊，整塊算）
-sh bin/gate node .verify/verify-box.mjs           # 76/76 框坐在自己畫素上、23/23 按壓（5 頁；2026-12-24 合併後重測；`SHIFT=40` 是反測；2026-12-30 只跑 `PAGES=` fukuoka s10/s1/s2：32/32、15/15）
+sh bin/gate node .verify/verify-box.mjs           # 76/76 框坐在自己畫素上、23/23 按壓（5 頁；2026-12-24 合併後重測；`SHIFT=40` 是反測；2026-12-30 只跑 `PAGES=` fukuoka s10/s1/s2：32/32、15/15；shibuya s4/s0/s3＋三個子房間回程門：32/32、17/17）
 sh bin/gate node .verify/verify-motion.mjs
 sh bin/gate node .verify/verify-wheel.cjs         # 三張取最大（15 車廂）
 sh bin/gate node .verify/verify-hotel.cjs
@@ -124,15 +124,15 @@ sh bin/gate node .verify/verify-objects.mjs
 sh bin/gate node .verify/verify-floor.mjs         # 8 頁的鋪面 uv：一 tile = 64 × period，且畫出來的石頭數與公分＝`FLOOR_STONE`（14/14）
 sh bin/gate node .verify/verify-hour.mjs          # 25/25 一個時刻只有一張畫面：按鈕切到的夜＝開頁就是夜的夜，白天亦然；再按六次 renderer 的 texture 數不變（有時刻鈕的 6 頁，約 6 分鐘；`PAGES=` 可指定頁:站；2026-12-30 只跑 fukuoka s1、s10：9/9）
 sh bin/gate node .verify/verify-demo.mjs          # 20/20 按下去的東西說自己的話、把記錄列還回來；Falls Incline 上得去下得來；提示列用真滑鼠、真觸控按得開
-sh bin/gate node .verify/verify-experience-demos.mjs # 51/51 targets 到達、可見 bar、場景回應、閉環與重播（2026-12-24 合併後重測：東京五 NPC 與 Niagara 攤位併；2026-12-30 只跑 fukuoka 九列：9/9）；支持 TOUCH=1
-sh bin/gate node .verify/verify-experience.mjs      # 23 個目標（2026-12-30 +helm-mj、+foodstall-mj；只跑 `ONLY=` 那兩列＋stall-kingyo（鼠與 TOUCH=1）、ferry-mj、橋船連動，全過；`ONLY=a,b` 收逗號清單）games／rides／stateful-use；`midway-a` 的舊紅已修（走位改道＋harness 的 `untilZAtLeast`，見 T10 未收的已收項）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
-node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 73 個目標 exact inventory（2026-12-30 +helm-mj、+foodstall-mj）
+sh bin/gate node .verify/verify-experience-demos.mjs # 51/51 targets 到達、可見 bar、場景回應、閉環與重播（2026-12-24 合併後重測：東京五 NPC 與 Niagara 攤位併；2026-12-30 只跑 fukuoka 九列：9/9，shibuya 七列：7/7 鼠、7/7 `TOUCH=1`；現在 53 列）；支持 TOUCH=1
+sh bin/gate node .verify/verify-experience.mjs      # 23 個目標＋澀谷路口走一趟（`ONLY=scramble`：紅燈停在路緣、按燈、綠燈斜穿到對角、對角的燈重來、走回來；鼠與 TOUCH=1 皆過）（2026-12-30 +helm-mj、+foodstall-mj；只跑 `ONLY=` 那幾列＋stall-kingyo、ferry-mj、door-sx、橋船連動，全過；`ONLY=a,b` 收逗號清單）games／rides／stateful-use；`midway-a` 的舊紅已修（走位改道＋harness 的 `untilZAtLeast`，見 T10 未收的已收項）；incline 上下回程、Moji 橋船連動；支持 TOUCH=1
+node --test tests/experience-inventory.test.cjs     # manifest 對十二頁生成結果 75 個目標 exact inventory（2026-12-30 +helm-mj、+foodstall-mj、+signal-sx-far、+screen-sx-far）
 node .verify/verify-play.mjs                     # 12 頁每頁 ≥ 3 個可按的遊玩迴路（game/ride/demo/use-state；照片、record、leave 不算）；紅的點名低於門檻的頁（001-3-4-complete，數秒級）
 sh bin/gate node .verify/verify-press.mjs         # 115/115 巷道自己的控制元件用真滑鼠（1024 × 768）與真手指（390 × 844）按：站點刻度 ≥ 24 px 且按得到站、清單開得了也關得掉（關閉鈕手機 ≥ 44 px；捲到底也是）、清單不橫向捲動、清單裡的圖畫出來的長寬比和檔案一樣（差 ≤ 3 %）、說明卡開關；清單裡的地區卡走得進去（8 頁 × 2，約 6 分鐘）
 sh bin/gate node .verify/verify-targets.mjs       # 19 頁 × 桌機、直拿手機（390 × 844）、橫拿手機（640 × 360），每個看得見的控制元件：中心那一點是它自己的（`COVERED`／`ZERO`／`OFFSCREEN`）、頁面與清單不橫向捲（`WIDE`）、圖都載到（`IMAGE`）、會回應的面積桌機 ≥ 24 × 24、觸控 ≥ 44 × 44（`SMALL`；面積是從中心往外一格一格問出來的，不是框）。站點刻度在 9 站以上的頁是 `DENSE`（≥ 24，不算紅）。約 18 分鐘；`PAGES=`、`VIEW=desk,phone,side` 或任何 `寬x高`（當觸控視窗量）、`DENSE=1`
 sh bin/gate node bin/verify-three.mjs             # 14,930 world + 1,048 water
-sh bin/gate node .verify/verify-collision.cjs     # 48/48（2026-12-24 重測；動到移動／碰撞碼才必跑；2026-12-30 跑到第 5 頁被本機 900 s 上限切斷：含 fukuoka 4/4 共 20/20）
-STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call；2026-12-30 X0 木箱改成框＋板縫之後：fukuoka 0 平（`crate-moji-1`／`-2` sd 23.0／22.2）、rooms 0 平（`crate-nakamise-*` 27.5–35.6））
+sh bin/gate node .verify/verify-collision.cjs     # 48/48（2026-12-24 重測；動到移動／碰撞碼才必跑；2026-12-30 跑到第 5 頁被本機 900 s 上限切斷：含 fukuoka 4/4 共 20/20；`GATE_PAGE=rooms-shibuya` 4/4）
+STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature.json` 上的平面 prop（12 頁；動到 prop／繪法／tile 才必跑，`ROOMS=<頁>` 或 `ROOMS=a,b` 可只跑其中幾頁；不給就是十二頁，一頁一個行程；沙盒上整段會超過 runner 的 9000 s 上限，分頁跑或直接跑 roll call；2026-12-30 X0 木箱改成框＋板縫之後：fukuoka 0 平（`crate-moji-1`／`-2` sd 23.0／22.2）、rooms 0 平（`crate-nakamise-*` 27.5–35.6）；shibuya 0 平（`signal-sx-far` 26.8））
 ```
 
 每支後面的數字是**最後一次跑到的**，不是保證；引用前重跑。
@@ -243,11 +243,11 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 | 地方（頁） | 現有迴路 | 真實的招牌體驗（來源） | 站上狀態 | 計畫 |
 |---|---|---|---|---|
 | 門司港（`rooms-fukuoka`） | 12：池×2（`pool-strait` 是 `tide`）、Blue Wing 開合＋船過、渡輪往返唐戶、售票亭、五棟模型 dusk、**操船**（`helm-mj`）、**叩き売り**（`foodstall-mj`） | ①**操船**：関門海峡ミュージアム 2F「海峡体験ゾーン」的操船シミュレーション——開船橫渡關門海峽的計時賽，潮流快、要技術（kitakyushulife.jp/news/kanmon-museum.html 2025-03-06；fashion-press.net/maps/28636）②**潮流**：每 6 小時反轉、最快 9.4 節、海峽最窄 650 m、每日至多 1,000 艘船，渡輪要一邊避大船一邊抗流（JTA mlit.go.jp/tagengo-db/en/R5-00689.html）③**バナナの叩き売り**：台灣基隆來的香蕉在門司港大量上岸，運送中熟過頭的就地叫賣出清＝叩き売り之始；碑在門司港站前；高價往下喊（荷式拍賣）、整串賣（city.kitakyushu.lg.jp/moji/file_0067.html 2025-10-29；ja.wikipedia バナナの叩き売り） | ①②③已建（`helm`、`tide`、`banana`）；影格待簽核 | X1v、X5 |
-| 澀谷（`rooms-shibuya`） | 6：雙屏、信號、八公、販賣機、門 | **走過 scramble**：全向綠燈時斜穿；週期約 140 s、行人相約 37 s（警方不公布，因時段而變；斜線約 36 m）（asiabylocals.com/japan/tokyo/shibuya-crossing-guide）；另說 40–50 s、最長 44 m（livejapan.com a0002128） | 路口只是 backdrop（kerb 外不能走） | **X2** |
+| 澀谷（`rooms-shibuya`） | 8：雙屏、兩座信號（一個時鐘）、八公、販賣機、門、對角的大螢幕；**走得過 scramble** | **走過 scramble**：全向綠燈時斜穿；週期約 140 s、行人相約 37 s（警方不公布，因時段而變；斜線約 36 m）（asiabylocals.com/japan/tokyo/shibuya-crossing-guide）；另說 40–50 s、最長 44 m（livejapan.com a0002128） | 已建：紅燈停在路緣、綠燈 30 s（壓縮，有寫明）、閃燈不准再進、已在路上的人走完、對角有自己的停點與燈 | X2v |
 | 尼加拉（`rooms-niagara`） | 13：Incline、SkyWheel、旋轉木馬、跳樓機、rapids、五攤遊戲、兩攤 demo | ①**Voyage to the Falls**：Niagara City Cruises 從 Lower Landing 出發、經美國瀑布與新娘面紗瀑布進馬蹄瀑布霧中，約 20 分鐘；售票廣場 5920 Niagara Parkway（白帆，Zipline 塔旁）；5/1–11/30、冬季冰封停航（niagarafallsboattours.com/niagara-city-cruises；notllocal.com 2026-04-29）②**煙火**：2026 年 22:00，5/15–6/14 週五–日、6/19–9/6 每日、9/11–10/11 週五–日（todocanada.ca Hornblower 頁）③夜間照明 | ①**無**（record caveat 寫明「no boats on the water」）②只有 3 圈 × 8 點的環點（`updateFireworks`）③已在（`il` 7 s 一色） | **X3** |
 | 淺草（`rooms.html`） | 12：七道浅草絵巻捲門、販賣機、郵筒、狛犬×2、貓 | 夜間：雷門・宝蔵門・本堂・五重塔每日日沒～23 時點燈（senso-ji.jp/info/lightup.html）；本堂 17:00 閉堂，夜裡門口仍可投賽錢（guidememo.jp/sensoji-asakusa-night）；おみくじ（夜間是否可抽只有一個來源，**建前要第二來源**）；浅草文化観光センター 8F 展望台免費到 22:00、看仲見世與晴空塔（tokyoartsphere.com 2026-12-20） | 場景止於宝蔵門前廣場；寺內儀式全無 | **X4** |
 
-**順序**：X2 → X3 → X4 → X5。X1v 由站主隨時看，看完有意見就插隊。
+**順序**：X3 → X4 → X5。X1v、X2v 由站主隨時看，看完有意見就插隊。
 
 **X1v 門司港新體驗的影格（站主簽核；代理無視覺，數字已量）**：`rooms-fukuoka.html` stop 10 yaw 22 的
 `helm-mj` 舵台（身體是 lane 自己畫的，不穿攤位 costume）、stop 1 yaw −117 的 `foodstall-mj`（攤上青／黃／
@@ -255,10 +255,18 @@ STRICT=1 sh bin/gate node .verify/audit-all.mjs   # 沒有不在 `flat-by-nature
 100 %、按壓落在自己身上；`verify-experience` 兩台玩具鼠與觸控都改變遊戲盤；`tide` demo 鼠與觸控閉環。
 驗收：站主看過三張全尺寸影格（`?render=full`），沒意見就刪這一項。
 
-**X2 澀谷——走過 scramble**：kerb 在行人相時打開，路口成為可走地面（對角到對面角落，那邊有自己的信號），
-紅燈時已在路口的人可走完、不能再進；綠燈長度用壓縮值並寫明（來源相互矛盾，37–50 s）。改 walk 邊界前先讀
-`walk-input`；新增停點（目前 4 個，橫條有空間；lane w 900 d 700、信號 x −330 z 655、停點 z 60／195／415／
-560）。驗收：`verify-walk`／`verify-collision`／`verify-body`／`verify-box`／`verify-island` 不破；新 `verify-experience` 列：等綠→走到對角→回程；夜間全尺寸影格。
+**X2v 澀谷路口的影格（站主簽核；代理無視覺，數字已量）**：`rooms-shibuya.html` 的
+- stop 3 按下信號後約 6 s：兩座燈的人行面板轉綠、鴿子起飛；
+- 路口正中（從 stop 3 朝 30° 走約 12 m）：斑馬線與斜線在腳下；
+- stop 4（對角）回望：對面街角、近側街口兩側新加的城市量體（`city` 的 x ±1700）、車站正面。
+
+已量：
+- `verify-island` stop 4 empty 6.7 %；
+- `verify-box` 32/32；
+- `audit-all STRICT` 0 平；
+- 四個子房間的回程門改 `ry 0` 之後畫成整扇門（fill 42–75 %，原本是側面一條縫）。
+
+驗收：站主看過，沒意見就刪。另一個打磨候選：現在的斑馬線是橫跨整個路口的寬帶（舊 backdrop 的畫法），站在路口上看並不是一條條真實的斑馬線；要改就要先查清楚五條斑馬線加一條斜線的實際排列。
 
 **X3 尼加拉——Voyage to the Falls 與煙火**：①下游河面上一艘雙體船（無人物）沿真實航線往返：Lower Landing
 → 美國瀑布／新娘面紗 → 馬蹄瀑布霧中 → 回；②從 Parkway 的白帆售票廣場搭上 `ridePath: "voyage"`（下降、
@@ -709,6 +717,11 @@ W/↑ 前進、S/↓ 後退、A/← 與 D/→ 轉向、Shift 跑、Space 跳、E
 - 停止點（HTML z）：61 / 1360 / 2842 / 4379 / 4814 / 6177 / 7424（fun row x 300, yaw 90）/
   8584（SkyWheel x 830, yaw 78）/ 10092。
 - 自動走：空線 1,332 cm 用 8.5 s（≈157 cm/s）；判準是「這一步有沒有讓到終點的距離縮短一半以上」。
+- **澀谷路口**（scene cm）：
+  - 路緣在 2040 與 4620（都落在從後牆 −300 起算的 60 cm 切片上；`road` 的邊不在切片上會畫出半片鋪面）；
+  - `ws` 半寬 1300 從 2040 到 5640；`gaps` 從 2040 起沒有側牆；`max_d` 5480，在對角建築立面（`city`，z 5560）前 80 cm；
+  - 對角停點 (0, 5160) 朝 180；兩座燈：(−330, 1899.5) 與 (520, 4680)；
+  - 時鐘 `CROSS`：車綠 0–1.5、黃到 3.5、全紅到 4.5、行人綠 4.5–34.5、閃 34.5–38.5、40 s 回到停住；`DEMOS.signal.hold` 讀的是 `CROSS.end + 0.5`，demos 閘門從程式裡讀 `CROSS`，不留副本。
 - **門司港桌邊的兩顆新實體**（walk 單位）：`helm-mj` x 425–515、z 2825–2895（90 × 150 × 70，solid），東側離
   clamp 566 只剩 **27 cm** 的帶——`_wedge`／stuck 閘門若點名它，就往西移，不要放寬閘門；`foodstall-mj`
   x −380…−300、z 435…605（ry 90，170 × 210 × 80，solid，`reach` 340）。從 stop 10 走向 `booth-ferry` 時池子

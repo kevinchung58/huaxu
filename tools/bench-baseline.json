@@ -90,15 +90,15 @@
     {
       "page": "rooms-shibuya.html",
       "stop": "0",
-      "frameMs": 125.02921273317673,
-      "renderMs": 3.945474299078783,
-      "quads": 315,
-      "calls": 50,
-      "tris": 1708,
+      "frameMs": 103.54310368299072,
+      "renderMs": 2.9073911032583735,
+      "quads": 361,
+      "calls": 52,
+      "tris": 1834,
       "stagedTriangles": 0,
       "waterTriangles": 0,
       "batches": 0,
-      "laneMeshes": 10,
+      "laneMeshes": 8,
       "renderScale": 0.84
     },
     {

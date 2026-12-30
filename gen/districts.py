@@ -3157,10 +3157,23 @@ DISTRICTS = [
         "id": "shibuya", "label": "Shibuya",
         "page": ROOM_BY_ID["shibuya"]["page"],
         "plates": ROOM_BY_ID["shibuya"]["plates"],
-        # 9 m of pavement, 7 m deep, open to the sky the way a street corner is. Sealed (no
-        # `max_d`): the stripes are a view from the kerb, not a floor this lane walks on, and
-        # nothing here pretends the crossing runs underfoot.
-        "lane": {"w": 900, "d": 700, "ceil": 500, "back": 300, "open": True},
+        # 9 m of pavement, 7 m deep, open to the sky the way a street corner is -- and then the
+        # crossing itself (X2, owner 2026-12-28: "澀谷是否也有設計有趣的體驗"). The scramble is
+        # the thing people come to do: wait at the kerb, and when every panel goes green at once,
+        # walk across with the whole corner, diagonals included. Sources read 2026-12-29:
+        # asiabylocals.com/japan/tokyo/shibuya-crossing-guide (a scramble since 1973; five
+        # crosswalks and one diagonal, Hachiko side to the far corner about 36 m; a cycle of about
+        # 140 s with about 37 s of walk; the police publish no timings) and livejapan.com a0002128
+        # (40-50 s of walk, the longest crossing 44 m). The sources disagree, so the model's
+        # green is a stated compression (`crossPhase` in js/site.js: 30 s, opened by a press that
+        # stands for the wait). Scene centimetres: the near kerb at 2040 and the far one at 4620
+        # (25.8 m of road), both on the renderer's 60 cm slices from the back (-300); the far
+        # pavement runs to the frontage at 5520, and the walk stops 40 cm short of it (`max_d`).
+        # `ws` widens the walk to 26 m over the road and the far pavement, where there are no side
+        # walls (`gaps`): the roads leave the corner there, and the walk limit is the only edge.
+        "lane": {"w": 900, "d": 1944.83, "ceil": 500, "back": 300, "open": True, "open_end": True,
+                 "ws": [[703.45, 1944.83, 1300]], "max_d": 5480,
+                 "gaps": [[2040, 5640]], "road": [[2040, 4620]], "kerbs": [2040, 4620]},
         "floor": "paving",
         # Held at its own night, like the Tokyo lane it belongs to: the subject is the crossing
         # after dark, and the hour button would trade it for a morning the record never shows.
@@ -3172,9 +3185,9 @@ DISTRICTS = [
         "cover": "IMG/shibuya-cover.jpg",
         "cover_caption": "The scramble after dark, drawn from the corner: stripes, screens and "
                          "the signals holding.",
-        "blurb": "The corner of the scramble after dark. The signals hold the traffic, the "
-                 "crossing's own lamp waits, and the stripes run away between lit frontage and "
-                 "dark screens.",
+        "blurb": "The corner of the scramble after dark. The signals hold the traffic and the "
+                 "stripes run away between lit frontage and dark screens -- press a signal, and "
+                 "when every panel goes green, walk across to the far corner.",
         "clad_note": (" The lane is the pavement at the crossing's corner: a glazed frontage "
                       "under a blank fascia with two dark screens above it, a run of shuttered "
                       "bays opposite, and what a crossing corner has out at this hour drawn at "
@@ -3184,7 +3197,8 @@ DISTRICTS = [
                       "it. Nothing on any screen, fascia or shutter carries a word."),
         "sight_note": (" At its far end the pavement stops at the kerb and the crossing opens: "
                        "stripes in both directions across wet asphalt, the lit frontage of the "
-                       "far side above them, and the city's blocks behind."),
+                       "far side above them, and the city's blocks behind. When the signals give "
+                       "the crossing, the kerb opens and the road is yours to the far corner."),
         "objects": [
             # The station frontage on the east wall: hugging the wall (`awn` is the canvas over
             # the walk), glazed, lit behind the glass after dark. Its drawn door bay is part of
@@ -3252,8 +3266,10 @@ DISTRICTS = [
              "glow": [{"r": 90, "k": 0.34, "dy": 320, "tint": "rgba(255,120,90,0.4)"}],
              "title": "The crossing's signal",
              "hint": "The post at the kerb: the vehicle lamps above, the crossing's own panel "
-                     "below them. It holds the traffic and the crossing dark, and plays its "
-                     "cycle once when pressed."},
+                     "below them. Press it and the traffic stops, every corner's panel goes "
+                     "green at once and the kerb opens -- 30 s of green in this model, where "
+                     "the real phase runs 37 to 50. Nobody starts across on a flashing panel; "
+                     "anyone already on the stripes finishes."},
             {"id": "utility-sx", "kind": "utility", "x": -434, "z": 655, "y": 0, "ry": 0,
              "w": 30, "h": 120, "d": 30,
              "title": "The signal's controller",
@@ -3282,6 +3298,23 @@ DISTRICTS = [
              "w": 104, "h": 50, "d": 46,
              "title": "The planter across the pavement",
              "hint": "Its pair on the east side, between the frontage and the kerb."},
+            # X2: the far corner. Its signal faces the kerb you came from, the way a crossing's
+            # pedestrian lamps face the people waiting for them, and runs the one crossing clock:
+            # press either post and both change.
+            {"id": "signal-sx-far", "kind": "signal", "x": 520, "z": round(4680 / Z_SCALE, 2), "y": 0,
+             "ry": 0, "w": 40, "h": 360, "d": 40, "demo": "signal",
+             "glow": [{"r": 90, "k": 0.34, "dy": 320, "tint": "rgba(255,120,90,0.4)"}],
+             "title": "The far kerb's signal",
+             "hint": "The post on the far side, its panel turned to the corner you crossed from. "
+                     "It is the same signal as the near post: press either and both run the "
+                     "crossing, so the way back is the same wait and the same walk."},
+            {"id": "screen-sx-far", "demo": "screens", "kind": "sign", "x": -300, "z": round(5496 / Z_SCALE, 2),
+             "y": 250, "ry": 0, "w": 460, "h": 260, "d": 16, "liton": 0.96,
+             "glow": [{"r": 220, "k": 0.2, "dy": 130, "out": 20, "tint": "rgba(180,204,236,0.24)"}],
+             "title": "The big screen over the far corner",
+             "hint": "The far side's great panel, the one the whole crossing faces. Dark here, "
+                     "and blank by rule: a panel that could carry a word, an advertisement or a "
+                     "face may carry none of them."},
             # Round 87: the corner's own character (站主 2026-12-24 「NPC功能」, option A --
             # non-human, the no-people rule intact). This one is history, not dressing: the
             # sitting bronze dog outside Shibuya Station's entrance. Sources read 2026-12-24 --
@@ -3316,6 +3349,9 @@ DISTRICTS = [
         # crossing corner is made of, at the record's depths.
         "marks": [
             {"kind": "tactile", "x0": -440, "x1": 440, "z0": 656, "z1": 670},
+            # X2: the far kerb's own strip, where the far pavement meets the road
+            {"kind": "tactile", "x0": -1250, "x1": 1250, "z0": round(4630 / Z_SCALE, 2),
+             "z1": round(4644 / Z_SCALE, 2)},
             {"kind": "grate", "x0": 402, "x1": 440, "z0": -80, "z1": 640},
             {"kind": "manhole", "x0": -50, "x1": 50, "z0": 380, "z1": 430},
         ],
@@ -3335,23 +3371,37 @@ DISTRICTS = [
             # crossing and, with `diagonals`, along it too: the gesture that says people converge
             # here from every corner rather than one zebra. Only the part the far end's aperture
             # frames is seen; the ground runs on past what any stop can look at.
-            "plaza": {"y": -6, "z0": 2030, "z1": 6600, "half": 3400, "lit": 0.62},
-            "crossing": {"x0": -2400, "x1": 2400, "z0": 2160, "z1": 5400, "y": -6,
+            # X2: the ground now runs under the whole corner (the near side's roads show past the
+            # pavement's walls once you look back from the far kerb), and the stripes lie on the
+            # road the body walks, kerb to kerb, inside the 26 m the walk allows.
+            "plaza": {"y": -6, "z0": -300, "z1": 7200, "half": 3400, "lit": 0.62},
+            "crossing": {"x0": -1250, "x1": 1250, "z0": 2140, "z1": 4520, "y": -6,
                          "width": 190, "stripes": 9, "diagonals": True},
             # The far side's frontage: lit blocks behind the crossing, in two depths so the
             # aperture frames a city rather than one wall. `win` is the share of windows lit.
+            # X2: they stand off the walkable crossing now -- behind the far frontage, flanking
+            # the road on both sides, and behind the near pavement's walls, where the station and
+            # its neighbours rise over the corner you start from.
             "city": [
-                {"x": -800, "z": 5000, "w": 900, "h": 2500, "win": 0.5, "tone": 0.9},
-                {"x": 140, "z": 5300, "w": 1000, "h": 3100, "win": 0.44, "tone": 0.86},
-                {"x": 1050, "z": 4900, "w": 800, "h": 2200, "win": 0.54, "tone": 0.94},
-                {"x": -1700, "z": 4400, "w": 800, "h": 2800, "win": 0.4, "tone": 0.82},
-                {"x": 1850, "z": 4400, "w": 900, "h": 2700, "win": 0.46, "tone": 0.9},
+                {"x": -800, "z": 6300, "w": 900, "h": 2500, "win": 0.5, "tone": 0.9},
+                {"x": 140, "z": 6700, "w": 1000, "h": 3100, "win": 0.44, "tone": 0.86},
+                {"x": 1050, "z": 6200, "w": 800, "h": 2200, "win": 0.54, "tone": 0.94},
+                {"x": -2300, "z": 4300, "w": 800, "h": 2800, "win": 0.4, "tone": 0.82},
+                {"x": 2350, "z": 4400, "w": 900, "h": 2700, "win": 0.46, "tone": 0.9},
+                {"x": -1700, "z": 1500, "w": 1600, "h": 2400, "win": 0.42, "tone": 0.84},
+                {"x": 1700, "z": 1200, "w": 1800, "h": 2000, "win": 0.5, "tone": 0.88},
+                # The building that closes the far pavement, its face 80 cm past the walk limit
+                # (`max_d` 5480): lit windows to the street at the city's own rhythm, with the
+                # dark screen (`screen-sx-far`) hung on it. A prop frontage here measured sd 14.8
+                # from the near kerb (audit-all, 30 m off, hazed flat); the city's own facade is
+                # what the far side is from there.
+                {"x": 0, "z": 5560, "w": 2600, "h": 1400, "win": 0.56, "tone": 0.92},
             ],
             # A nearer row of rooftops flanking the crossing's mouth: silhouette at the height a
             # lane sees roofs, so the aperture opens onto depth before it opens onto the blocks.
             "roofs": [
-                {"x": -760, "z": 3050, "w": 760, "h": 760, "tone": 0.5, "win": 0.18},
-                {"x": 780, "z": 3200, "w": 820, "h": 880, "tone": 0.36, "win": 0.14},
+                {"x": -2000, "z": 2700, "w": 760, "h": 760, "tone": 0.5, "win": 0.18},
+                {"x": 2000, "z": 2900, "w": 820, "h": 880, "tone": 0.36, "win": 0.14},
             ],
         },
         # No wall frames: the plates this space was opened from hang on Nakamise's wall, and a
@@ -3385,9 +3435,15 @@ DISTRICTS = [
             {"z": 195, "yaw": 90, "pitch": -4, "label": "the station frontage and its dark screen"},
             {"x": 200, "z": 415, "yaw": -90, "pitch": 3, "label": "a shuttered bay across the pavement"},
             {"x": 150, "z": 560, "yaw": -54, "pitch": -7, "label": "the signal at the kerb, the crossing beyond"},
+            # X2: the far corner, reached on foot across the stripes (or by the rail's glide)
+            {"x": 0, "z": round(5160 / Z_SCALE, 2), "yaw": 180, "pitch": 2,
+             "label": "the far corner, the crossing behind you"},
         ],
-        # The way back: the same plate that opened this room, at Nakamise's west row.
-        "exit": {"id": "door-back-sx", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+        # The way back: the same plate that opened this room, at Nakamise's west row. X2: ry 0,
+        # like every other way back -- the door painter reads |ry| > 45 as a side wall, so ry 180
+        # drew this door edge-on (from the far stop, verify-box found 2 px of it; from stop 0 a
+        # sliver). The Tokyo Tower, Yufuin and Nakasu doors carried the same 180 and are 0 too.
+        "exit": {"id": "door-back-sx", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "w": 180, "h": 230, "d": 16, "leaf": "#3d4a63",
                  "title": "The way back to Nakamise",
                  "hint": "The pavement's own way back: through it, the lane you came from and "
@@ -3397,7 +3453,11 @@ DISTRICTS = [
                   "directions, the corner's frontage, screens, shutters and signal at the sizes "
                   "the object table commits, and Tokyo's own night sky over them. The stripes, "
                   "the kerb and the tactile strip are drawn; so are the blocks beyond, at "
-                  "window rhythms rather than at any surveyed facade. No screen, shutter, "
+                  "window rhythms rather than at any surveyed facade. The crossing can be walked "
+                  "on the model's own cycle: a press on either signal stands for the wait (the "
+                  "real signals cycle on their own, about 140 s), the panels give 30 s of green "
+                  "where the sources give 37 to 50, and its 25.8 m from kerb to kerb and the far "
+                  "corner's frontage, screen and signal are drawn, not surveyed. No screen, shutter, "
                   "fascia or signal carries lettering; no figure of a person stands on the "
                   "crossing or in it; the bronze dog at the entrance is Hachikō's statue, "
                   "drawn from its public history, and the pigeons that lift at the green are "
@@ -3590,7 +3650,7 @@ DISTRICTS = [
             {"x": 120, "z": 360, "yaw": -55, "pitch": 2, "label": "the park's tree by the wall"},
             {"z": 560, "yaw": 15, "pitch": -6, "label": "the foot of the tower over the roofs"},
         ],
-        "exit": {"id": "door-back-tt", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+        "exit": {"id": "door-back-tt", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "w": 180, "h": 230, "d": 16, "leaf": "#46536e",
                  "title": "The way back to Nakamise",
                  "hint": "The pavement's own way back: through it, the lane you came from and "
@@ -3794,7 +3854,7 @@ DISTRICTS = [
             {"x": -40, "z": 430, "yaw": -98, "pitch": 30, "label": "the spring's water at the wall's foot"},
             {"x": 0, "z": 430, "yaw": 0, "pitch": 8, "label": "the lake's edge and the mountain over it"},
         ],
-        "exit": {"id": "door-back-yf", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+        "exit": {"id": "door-back-yf", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "w": 180, "h": 230, "d": 16, "leaf": "#4a4238",
                  "title": "The way back to the hall",
                  "hint": "The street's own way back: through it, the hall's west wall and the "
@@ -3987,7 +4047,7 @@ DISTRICTS = [
             {"z": 470, "yaw": 148, "pitch": -2, "label": "the buildings' doors and the machine"},
             {"z": 610, "yaw": 0, "pitch": 14, "label": "the water's edge, the island of lights"},
         ],
-        "exit": {"id": "door-back-nk", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 180,
+        "exit": {"id": "door-back-nk", "kind": "door", "x": 0, "z": -46, "y": 0, "ry": 0,
                  "w": 180, "h": 230, "d": 16, "leaf": "#3a4257",
                  "title": "The way back to the hall",
                  "hint": "The walk's own way back: through it, the hall's quay and the yatai "
